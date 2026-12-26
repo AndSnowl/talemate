@@ -131,8 +131,9 @@ def test_world_editor_pick_closes_drawer(app, phone_page):
     )
     left = page.get_by_test_id("drawer-scene")
     # a scene load can still switch to the story tab after we are on the
-    # world tab (then the pick lands on the story list): retry until the
-    # pick has closed the drawer
+    # world tab (then the pick lands on the story list): retry only then; a
+    # drawer that stays open on the world tab is a failure
+    main = page.locator("main.v-main")
     for _ in range(10):
         _open_characters(page)
         page.get_by_test_id("drawer-toggle-left").click()
@@ -142,9 +143,12 @@ def test_world_editor_pick_closes_drawer(app, phone_page):
             expect(left).not_to_have_class(ACTIVE, timeout=3_000)
             break
         except AssertionError:
+            if main.get_attribute("data-tab") == "world":
+                raise
             left.get_by_test_id("drawer-close").click()
             expect(left).not_to_have_class(ACTIVE, timeout=10_000)
-    expect(left).not_to_have_class(ACTIVE)
+    else:
+        raise AssertionError("the pick never reached the World Editor")
     expect(
         page.locator("main.v-main .v-card-title", has_text="Elara").first
     ).to_be_visible(timeout=10_000)

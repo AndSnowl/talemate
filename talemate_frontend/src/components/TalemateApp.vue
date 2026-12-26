@@ -2205,6 +2205,8 @@ export default {
     },
     pinInferenceParams(clientName) {
       if (clientName && this.phone) this.toggleNavigation('params', true);
+      // phone: unpinning from the open panel goes back to the Clients drawer
+      if (!clientName && this.paramsDrawer) this.closeParamsDrawer();
       this.saveAppConfig((config) => {
         config.presets.inference_param_panel.client = clientName;
       }, { label: 'inference presets' });
