@@ -21,7 +21,7 @@
                 v-model="intent.phase.scene_type" 
                 label="Scene Type" 
                 class="text-body-small"
-                density="compact" 
+                :density="phone ? 'default' : 'compact'"
                 @update:model-value="updateSceneIntent()"
             ></v-select>
             

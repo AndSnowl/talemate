@@ -25,6 +25,9 @@
 </template>
 
 <script>
+import { isTouch } from '@/mobile.js';
+import { isPrimaryModifier } from '@/utils/keyboardModifiers';
+
 export default {
     name: 'DirectorConsoleChatInput',
     props: {
@@ -58,11 +61,19 @@ export default {
         },
     },
     emits: ['update:modelValue', 'send', 'interrupt'],
+    data() {
+        return { touch: isTouch() };
+    },
     methods: {
         onEnterKey(event) {
             // Shift+Enter inserts a newline, Enter alone sends
             if (event && event.shiftKey) {
                 return; // allow newline
+            }
+            // on touch a plain Enter is the soft keyboard's new line; the
+            // Send button sends (chords from a hardware keyboard still send)
+            if (this.touch && event && !isPrimaryModifier(event)) {
+                return;
             }
             if (!this.active || !this.modelValue || this.processing) return;
             event && event.preventDefault();

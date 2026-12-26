@@ -192,3 +192,103 @@ def test_tabs_have_labels(app, phone_page):
     assert drawer.get_by_role("tab").first.evaluate(
         "el => getComputedStyle(el).flexDirection"
     ) == "column"
+
+
+def _mark_ready(page):
+    """The app disables chat actions until a client is configured (none is in
+    an e2e run): mark the app ready, as a configured one would be."""
+    page.evaluate(
+        """() => {
+            let c = document.querySelector('[data-testid=drawer-director]').__vueParentComponent;
+            while (c && !('ready' in (c.proxy.$data || {}))) c = c.parent;
+            c.proxy.ready = true;
+        }"""
+    )
+
+
+def _hook_sends(page):
+    page.evaluate(
+        """() => {
+            const s = (window.__e2eSockets || []).filter(
+                (x) => x.readyState === WebSocket.OPEN && x.protocol !== "vite-hmr"
+            ).pop();
+            window.__sent = [];
+            const send = s.send.bind(s);
+            s.send = (d) => { window.__sent.push(d); return send(d); };
+        }"""
+    )
+
+
+def _sent(page, action):
+    import json
+
+    frames = [json.loads(d) for d in page.evaluate("() => window.__sent")]
+    return [f for f in frames if f.get("action") == action]
+
+
+def test_enter_is_newline_and_send_sends(app, phone_page):
+    page = phone_page
+    drawer, chat_id = _open_director(app, page)
+    _history(page, chat_id, _messages(2))
+    box = drawer.locator(".chats-root textarea").first
+    _mark_ready(page)
+    expect(box).to_be_enabled(timeout=TIMEOUT_MS)
+    _hook_sends(page)
+    box.click()
+    page.keyboard.type("first")
+    page.keyboard.press("Enter")
+    page.keyboard.type("second")
+    assert box.input_value() == "first\nsecond"
+    assert _sent(page, "chat_send") == []
+    drawer.get_by_role("button", name="Send").click()
+    assert len(_sent(page, "chat_send")) == 1
+
+
+def test_message_menu_delete_and_regenerate(app, phone_page):
+    page = phone_page
+    drawer, chat_id = _open_director(app, page)
+    _history(page, chat_id, _messages(4))
+    expect(drawer.get_by_text("Message number 3")).to_be_visible(timeout=TIMEOUT_MS)
+    _mark_ready(page)
+    _hook_sends(page)
+    menus = drawer.get_by_test_id("message-actions")
+    # the last message is a user one (odd index): delete only
+    menus.last.click()
+    page.get_by_test_id("message-action-delete").click()
+    dialog = page.get_by_role("dialog")
+    expect(dialog).to_be_visible()
+    assert _sent(page, "chat_remove_message") == []
+    dialog.get_by_role("button", name="Delete").click()
+    sent = _sent(page, "chat_remove_message")
+    assert len(sent) == 1 and sent[0]["message_id"] == "m3", sent
+    # a director message last: regenerate is offered
+    _history(page, chat_id, _messages(3))
+    expect(drawer.get_by_text("Message number 2")).to_be_visible(timeout=TIMEOUT_MS)
+    menus.last.click()
+    page.get_by_test_id("message-action-regenerate").click()
+    page.wait_for_function("() => window.__sent.some(d => d.includes('chat_regenerate'))")
+    assert len(_sent(page, "chat_regenerate")) == 1
+
+
+def test_scene_type_label_does_not_overlap(app, phone_page):
+    page = phone_page
+    drawer, _ = _open_director(app, page)
+    drawer.get_by_role("tab", name="Direction").click()
+    field = drawer.locator(".v-select").first
+    expect(field).to_be_visible(timeout=TIMEOUT_MS)
+    expect(field.locator(".v-select__selection")).to_be_visible(timeout=TIMEOUT_MS)
+    # the glyph boxes of the label and of the chosen value, not their padding
+    info = field.evaluate(
+        """(el) => {
+            const box = (n) => {
+                const r = document.createRange();
+                r.selectNodeContents(n);
+                return r.getBoundingClientRect();
+            };
+            const label = el.querySelector('.v-field-label--floating');
+            const value = el.querySelector('.v-select__selection-text');
+            return { label: box(label), value: box(value) };
+        }"""
+    )
+    assert info["label"]["bottom"] <= info["value"]["top"] + 0.5, info
+    assert info["value"]["top"] - info["label"]["bottom"] >= 2, info

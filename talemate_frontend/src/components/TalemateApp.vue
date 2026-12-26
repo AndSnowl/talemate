@@ -3083,8 +3083,17 @@ html.story-shown body {
 
 /* phone: the close button at the top of each drawer */
 .drawer-close-row {
+  --drawer-close-row: 52px;
   display: flex;
   justify-content: flex-end;
+  align-items: flex-start;
+  box-sizing: border-box;
+  /* a drawer's content below it is sized with the same variable */
+  height: var(--drawer-close-row);
   padding: 4px 4px 0;
+}
+
+.v-navigation-drawer {
+  --drawer-close-row: 52px;
 }
 </style>

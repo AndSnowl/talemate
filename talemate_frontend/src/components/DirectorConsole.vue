@@ -302,11 +302,11 @@ export default {
 </script>
 
 <style scoped>
-/* phone: the console fills the drawer below its close row (a 48 px button
-   and 4 px padding), between the app bar and the bottom nav, so the chat
-   input stays pinned and only the message list scrolls */
+/* phone: the console fills the drawer below its close row (its height is
+   --drawer-close-row, set with .drawer-close-row in TalemateApp), between the
+   app bar and the bottom nav, so the chat input stays pinned and only the
+   message list scrolls */
 .director-console--phone {
-    --drawer-close-row: 52px;
     display: flex;
     flex-direction: column;
     height: calc(100dvh - var(--v-layout-top, 0px) - var(--v-layout-bottom, 0px) - var(--drawer-close-row));
