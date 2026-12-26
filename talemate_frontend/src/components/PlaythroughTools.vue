@@ -1,6 +1,6 @@
 <template>
-    <div class="playthrough-tools mb-2">
-        <div class="d-flex align-center">
+    <div class="playthrough-tools mb-2" :class="{ 'playthrough-tools--phone': phone }">
+        <div class="d-flex align-center toolbar-row">
             <v-btn v-if="busy" size="small" variant="tonal" color="cancel" prepend-icon="mdi-cancel"
                 @click="cancelAction">
                 Cancel
@@ -52,7 +52,7 @@
 
             <span class="progress-readout text-body-small text-medium-emphasis mr-2">{{ revealCount }} / {{ messageCount }}</span>
 
-            <v-tooltip :text="forkHint" location="top" max-width="350">
+            <v-tooltip v-if="!phone" :text="forkHint" location="top" max-width="350">
                 <template v-slot:activator="{ props }">
                     <div v-bind="props">
                         <v-btn size="small" variant="text" color="primary" prepend-icon="mdi-source-fork"
@@ -63,11 +63,31 @@
                 </template>
             </v-tooltip>
 
-            <v-btn size="small" variant="text" prepend-icon="mdi-restart" @click="$emit('restart')">
+            <v-btn v-if="!phone" size="small" variant="text" prepend-icon="mdi-restart" @click="$emit('restart')">
                 Restart
             </v-btn>
 
-            <v-btn size="small" variant="text" color="secondary" prepend-icon="mdi-exit-to-app"
+            <v-spacer v-if="phone" />
+
+            <v-menu v-if="phone">
+                <template v-slot:activator="{ props }">
+                    <v-btn v-bind="props" class="ml-1 phone-btn" size="small" variant="text" icon
+                        data-testid="playthrough-overflow" aria-label="More playthrough actions">
+                        <v-icon>mdi-dots-vertical</v-icon>
+                    </v-btn>
+                </template>
+                <v-list density="compact">
+                    <v-list-item prepend-icon="mdi-source-fork" :disabled="!canFork || busy"
+                        :subtitle="canFork ? '' : forkHint" @click="promptFork">
+                        <v-list-item-title>Fork from here</v-list-item-title>
+                    </v-list-item>
+                    <v-list-item prepend-icon="mdi-restart" @click="$emit('restart')">
+                        <v-list-item-title>Restart</v-list-item-title>
+                    </v-list-item>
+                </v-list>
+            </v-menu>
+
+            <v-btn class="exit-btn" :class="{ 'phone-btn ml-1': phone }" size="small" variant="text" color="secondary" prepend-icon="mdi-exit-to-app"
                 @click="$emit('exit')">
                 Exit
             </v-btn>
@@ -153,6 +173,9 @@ export default {
     emits: ['advance', 'fork', 'fork-cancelled', 'fork-prompt', 'jump', 'restart', 'exit',
         'toggle-auto-advance', 'toggle-narration'],
     computed: {
+        phone() {
+            return this.$vuetify.display.smAndDown;
+        },
         atEnd() {
             return this.revealCount >= this.messageCount;
         },
@@ -251,6 +274,42 @@ export default {
 .scrubber {
     flex: 1 1 auto;
     min-width: 0;
+}
+
+/* phone: the scrubber and readout take a row of their own, on top; the
+   buttons wrap below it and every one is a touch target */
+.playthrough-tools--phone .toolbar-row {
+    flex-wrap: wrap;
+    row-gap: 4px;
+}
+
+.playthrough-tools--phone .scrubber {
+    order: -2;
+    flex: 1 1 0;
+    margin-left: 8px !important;
+    margin-right: 8px !important;
+}
+
+.playthrough-tools--phone .progress-readout {
+    order: -2;
+    min-width: 56px;
+}
+
+/* a full-width break between the scrubber row and the buttons */
+.playthrough-tools--phone .toolbar-row::before {
+    content: '';
+    order: -1;
+    flex: 0 0 100%;
+}
+
+.playthrough-tools--phone .v-btn {
+    min-height: 40px;
+}
+
+.playthrough-tools--phone .v-btn--icon {
+    min-width: 40px;
+    width: 40px;
+    height: 40px;
 }
 
 .progress-readout {
