@@ -80,9 +80,15 @@ export function shouldConnectNow(reconnect, socket) {
 }
 
 // The backend pings every second. A socket that still says OPEN but has
-// been silent this long while the page is visible is dead (a phone that
+// been silent too long while the page is visible is dead (a phone that
 // slept, a network that changed): close it and connect again.
+//
+// Messages only arrive once their whole frame has: on a slow link a ping
+// waits behind a multi-MB image or history frame. The periodic check
+// allows for that; the check right after the page comes back (where a
+// dead socket is likely) uses the short limit.
 export const SOCKET_SILENCE_TIMEOUT_MS = 5000;
+export const SOCKET_SILENCE_PERIODIC_TIMEOUT_MS = 20000;
 
 export function socketLooksDead({ visible, socket, lastMessageAt, now, timeoutMs = SOCKET_SILENCE_TIMEOUT_MS }) {
     if (!visible || !socket || socket.readyState !== OPEN) {
@@ -152,8 +158,14 @@ export function draftKey(kind, scene, chatId = null) {
     return `talemate.draft.scene.${sceneDraftPart(scene)}`;
 }
 
-function isUnsavedDraftKey(key) {
-    return /^talemate\.draft\.(scene|director)\.unsaved/.test(key || '');
+// What a draft key is the draft of within its scene: the chat id for a
+// director chat (ids have no dots), the scene input otherwise.
+function draftSubject(key) {
+    const prefix = 'talemate.draft.director.';
+    if ((key || '').startsWith(prefix)) {
+        return `director:${key.slice(key.lastIndexOf('.') + 1)}`;
+    }
+    return 'scene';
 }
 
 export function loadDraft(storage, key) {
@@ -177,17 +189,19 @@ export function saveDraft(storage, key, text) {
     }
 }
 
-// The input's text when its draft key changes from prevKey to nextKey
-// (a scene or chat shown, a page load, a first save of the scene).
-// Switching to another scene or chat shows that one's draft: the text
-// typed so far was saved under prevKey. Otherwise text being typed is
-// never replaced by a restore; an empty input gets the stored draft. A
-// scene's first save moves its key off `unsaved`, and the text stays.
+// The input's text when its draft key changes from prevKey to nextKey.
+// A switch to another scene resets prevKey to null (the caller does that
+// on scene.loading / a new scene), so a changed key with the same
+// subject is the same scene under a new file (a first save, Save as):
+// the text being typed stays. Switching to another chat shows that
+// chat's own draft (the text typed so far was saved under prevKey).
+// Otherwise an empty input gets the stored draft, and text being typed
+// is never replaced by a restore.
 export function draftAfterKeyChange(prevKey, nextKey, current, stored) {
     if (!nextKey) {
         return current;
     }
-    if (prevKey && prevKey !== nextKey && !isUnsavedDraftKey(prevKey)) {
+    if (prevKey && prevKey !== nextKey && draftSubject(prevKey) !== draftSubject(nextKey)) {
         return stored;
     }
     return current || stored;

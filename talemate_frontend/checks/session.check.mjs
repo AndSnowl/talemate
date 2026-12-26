@@ -22,6 +22,8 @@ import {
     sendIfOpen,
     shouldConnectNow,
     socketLooksDead,
+    SOCKET_SILENCE_PERIODIC_TIMEOUT_MS,
+    SOCKET_SILENCE_TIMEOUT_MS,
 } from '../src/session.js';
 
 let passed = 0;
@@ -172,6 +174,10 @@ check('a_silent_open_socket_looks_dead_only_while_visible', () => {
     }
     assert.equal(socketLooksDead({ ...base, socket: null, now: 99999 }), false);
     assert.equal(socketLooksDead({ ...base, now: 1000 + 1500, timeoutMs: 1000 }), true);
+    // the periodic check allows for a large frame on a slow link
+    assert.equal(socketLooksDead({ ...base, now: 1000 + 15000, timeoutMs: SOCKET_SILENCE_PERIODIC_TIMEOUT_MS }), false);
+    assert.equal(socketLooksDead({ ...base, now: 1000 + 20001, timeoutMs: SOCKET_SILENCE_PERIODIC_TIMEOUT_MS }), true);
+    assert.equal(SOCKET_SILENCE_TIMEOUT_MS, 5000);
 });
 
 check('busy_agent_statuses', () => {
@@ -249,23 +255,35 @@ check('drafts_never_throw_on_broken_storage', () => {
     saveDraft(broken, 'k', '');
 });
 
-check('draft_restore_never_replaces_text_being_typed_except_on_a_switch', () => {
+check('draft_restore_never_replaces_text_being_typed_except_on_a_chat_switch', () => {
     const a = 'talemate.draft.scene.file:p/a.json';
-    const b = 'talemate.draft.scene.file:p/b.json';
+    const renamed = 'talemate.draft.scene.file:p/a-copy.json';
     const unsaved = 'talemate.draft.scene.unsaved:Sim';
-    // page load (no previous key): restore into an empty input only
+    // page load or a new scene (no previous key): restore into an empty input only
     assert.equal(draftAfterKeyChange(null, a, '', 'stored'), 'stored');
     assert.equal(draftAfterKeyChange(null, a, 'typing', 'stored'), 'typing');
     // same key again (a resync): keep what is typed
     assert.equal(draftAfterKeyChange(a, a, 'typing', 'stored'), 'typing');
     assert.equal(draftAfterKeyChange(a, a, '', 'stored'), 'stored');
-    // another scene or chat: its own draft
-    assert.equal(draftAfterKeyChange(a, b, 'typed for a', 'b draft'), 'b draft');
-    assert.equal(draftAfterKeyChange(a, b, 'typed for a', ''), '');
-    // the scene's first save: the text stays
+    // the same scene under a new file (first save, Save as): the text stays
     assert.equal(draftAfterKeyChange(unsaved, a, 'typing', ''), 'typing');
+    assert.equal(draftAfterKeyChange(a, renamed, 'typing', ''), 'typing');
+    assert.equal(draftAfterKeyChange(a, renamed, '', 'stored'), 'stored');
     // no key (no scene): untouched
     assert.equal(draftAfterKeyChange(a, null, 'typing', 'x'), 'typing');
+});
+
+check('director_drafts_switch_with_the_chat_and_move_with_the_scene', () => {
+    const unsavedC1 = 'talemate.draft.director.unsaved:Sim.c1';
+    const unsavedC2 = 'talemate.draft.director.unsaved:Sim.c2';
+    const savedC1 = 'talemate.draft.director.file:p/sim.json.c1';
+    const savedC2 = 'talemate.draft.director.file:p/sim.json.c2';
+    // another chat, saved scene or not: its own draft
+    assert.equal(draftAfterKeyChange(unsavedC1, unsavedC2, 'for c1', 'c2 draft'), 'c2 draft');
+    assert.equal(draftAfterKeyChange(unsavedC1, unsavedC2, 'for c1', ''), '');
+    assert.equal(draftAfterKeyChange(savedC1, savedC2, 'for c1', ''), '');
+    // the same chat after the scene's first save: the text stays
+    assert.equal(draftAfterKeyChange(unsavedC1, savedC1, 'for c1', ''), 'for c1');
 });
 
 if (failures.length > 0) {

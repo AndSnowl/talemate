@@ -151,8 +151,9 @@ def test_silent_socket_is_replaced(app, page):
     # sleep): its messages never reach the app
     page.evaluate(f"() => {_SOCKETS}.forEach((s) => {{ s.onmessage = null; }})")
 
-    # the watchdog gives up on it and connects again
-    _wait_for_new_open_socket(page, before, timeout=15_000)
+    # the watchdog gives up on it (20 s of silence: it allows for a large
+    # frame on a slow link) and connects again
+    _wait_for_new_open_socket(page, before, timeout=35_000)
     open_sockets = page.evaluate(
         f"() => {_SOCKETS}.filter((s) => s.readyState === WebSocket.OPEN).length"
     )

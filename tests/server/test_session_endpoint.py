@@ -236,9 +236,8 @@ class Plugin:
     def __init__(self):
         self.resync_calls = 0
 
-    async def resync(self, images_since=None):
+    async def resync(self):
         self.resync_calls += 1
-        self.resync_images_since.append(images_since)
 
 
 class NoResyncRoute:
