@@ -26,6 +26,9 @@ TAKEN_OVER = {"type": "system", "id": "session.taken_over", "data": {"hidden": T
 
 IMAGE_REPLAY_LIMIT = 20
 
+# how many recent input acknowledgements a resync replays
+INPUT_ACK_REPLAY_LIMIT = 5
+
 # a resume replays the images from this long before the old connection
 # stopped being current (seconds): what that tab may not have received
 RESUME_IMAGE_WINDOW = 60.0
@@ -54,11 +57,14 @@ class SessionMemory:
             maxlen=IMAGE_REPLAY_LIMIT
         )
         self._input_prompt: dict | None = None
-        # the latest `processing_input` that answers a page's own `interact`
-        # (it carries the page's `input_id`); kept until the next one, so a
-        # page whose socket died before it arrived still learns its text was
-        # taken, even if the turn has already ended
-        self._input_ack: dict | None = None
+        # the latest `processing_input`s that answer a page's own `interact`
+        # (they carry the page's `input_id`); a page whose socket died before
+        # its ack arrived still learns its text was taken, even if the turn
+        # has already ended. Several, so another device's ack doesn't push
+        # out this one's; pages match them by id.
+        self._input_acks: collections.deque[dict] = collections.deque(
+            maxlen=INPUT_ACK_REPLAY_LIMIT
+        )
 
     def record(self, message: dict) -> None:
         try:
@@ -93,7 +99,7 @@ class SessionMemory:
             self._input_prompt = message
         elif message_type == "processing_input":
             if message.get("input_id") is not None:
-                self._input_ack = message
+                self._input_acks.append(message)
         elif message_type == "request_action_confirmation":
             confirm_id = data.get("id")
             if confirm_id is not None:
@@ -148,8 +154,7 @@ class SessionMemory:
             *self._errors.values(),
             *self._pending_confirmations(),
         ]
-        if self._input_ack is not None:
-            messages.append(self._input_ack)
+        messages.extend(self._input_acks)
         if waiting_for_input and self._input_prompt is not None:
             messages.append(self._input_prompt)
         messages.extend(
@@ -164,7 +169,7 @@ class SessionMemory:
         self._ux.clear()
         self._confirmations.clear()
         self._input_prompt = None
-        self._input_ack = None
+        self._input_acks.clear()
 
 
 class Session:

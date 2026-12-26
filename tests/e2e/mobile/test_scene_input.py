@@ -349,3 +349,27 @@ def test_reinforcement_menu_offers_edit(app, phone_page):
     phone_page.wait_for_timeout(500)
     expect(editor).to_have_value("She is wary.")
     expect(row.get_by_test_id("edit-save")).to_be_visible()
+
+
+def test_ack_replayed_after_a_reload_clears_the_text(app, phone_page):
+    # sent, the ack never reached the page, the page was reloaded: the text
+    # comes back from the draft, but the replayed ack still says it was taken
+    box = _scene(app, phone_page)
+    input_id = _send_and_get_input_id(phone_page, box, "The door creaks open")
+    phone_page.wait_for_timeout(600)
+    phone_page.reload()
+    dismiss_onboarding(phone_page)
+    expect(_box(phone_page)).to_have_value("The door creaks open", timeout=TIMEOUT_MS)
+    phone_page.wait_for_timeout(1_000)
+    inject_frontend_message(
+        phone_page,
+        {"type": "processing_input", "input_id": input_id, "resync": True},
+    )
+    expect(_box(phone_page)).to_have_value("", timeout=TIMEOUT_MS)
+    phone_page.wait_for_timeout(600)
+    assert _draft_saved(phone_page) == []
+    # and another reload does not bring it back
+    phone_page.reload()
+    dismiss_onboarding(phone_page)
+    phone_page.wait_for_timeout(2_000)
+    expect(_box(phone_page)).to_have_value("")

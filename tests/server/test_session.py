@@ -465,11 +465,20 @@ def test_own_input_ack_is_replayed_even_after_the_next_prompt():
     assert replayed[0]["resync"] is True
 
 
-def test_latest_ack_replaces_the_earlier_one():
+def test_recent_acks_are_all_replayed_so_another_devices_does_not_hide_ours():
     memory = SessionMemory()
     memory.record({"type": "processing_input", "input_id": "a1"})
-    memory.record({"type": "processing_input", "input_id": "a2"})
-    assert [m["input_id"] for m in memory.replay(False, set())] == ["a2"]
+    memory.record({"type": "processing_input", "input_id": "b1"})
+    assert [m["input_id"] for m in memory.replay(False, set())] == ["a1", "b1"]
+
+
+def test_only_the_last_five_acks_are_kept():
+    memory = SessionMemory()
+    for n in range(8):
+        memory.record({"type": "processing_input", "input_id": f"i{n}"})
+    assert [m["input_id"] for m in memory.replay(False, set())] == [
+        f"i{n}" for n in range(3, 8)
+    ]
 
 
 def test_ack_without_input_id_is_not_kept():

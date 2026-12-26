@@ -190,6 +190,14 @@ function draftSubject(key) {
     return 'scene';
 }
 
+// Where the id of the `interact` that sent a draft's text is kept, beside
+// the draft: until the backend's ack for it is seen, the draft is text it
+// may already have taken (a reload must not turn it back into a sendable
+// draft).
+export function sentInputKey(key) {
+    return key.replace('talemate.draft.', 'talemate.sent.');
+}
+
 export function loadDraft(storage, key) {
     try {
         return storage.getItem(key) || '';

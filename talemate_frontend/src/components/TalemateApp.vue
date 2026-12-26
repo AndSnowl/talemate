@@ -636,7 +636,7 @@ import { effectiveActionEnabled } from '@/constants/sceneAgentSettings';
 import { isVisualAgentReady, isImageEditAvailable, isImageCreateAvailable } from '@/constants/visual';
 import { createSceneAssetsRequester } from './VisualAssetsMixin.js';
 import { newUuid } from '@/utils/uuid.js';
-import { clearPlaythrough, draftAfterKeyChange, draftKey, getClientId, guardSocket, helloMessage, loadDraft, loadPlaythrough, modeAfterOpen, nextStateOnAttached, resyncShowsScene, saveDraft, savePlaythrough, sendIfOpen, shouldConnectNow, socketLooksDead, SOCKET_SILENCE_PERIODIC_TIMEOUT_MS, SOCKET_SILENCE_TIMEOUT_MS } from '@/session.js';
+import { clearPlaythrough, draftAfterKeyChange, draftKey, getClientId, guardSocket, helloMessage, loadDraft, loadPlaythrough, sentInputKey, modeAfterOpen, nextStateOnAttached, resyncShowsScene, saveDraft, savePlaythrough, sendIfOpen, shouldConnectNow, socketLooksDead, SOCKET_SILENCE_PERIODIC_TIMEOUT_MS, SOCKET_SILENCE_TIMEOUT_MS } from '@/session.js';
 import AutocompleteMixin from './AutocompleteMixin.js';
 import PlaythroughMixin from './PlaythroughMixin.js';
 import { anchorForReveal, playthroughBlocksNavigation } from '../utils/playthrough.js';
@@ -2070,6 +2070,8 @@ export default {
       }
       this.messageInput = text;
       this.lastSceneDraftKey = key;
+      // text sent but not yet acknowledged (the page may have reloaded since)
+      this.sentInputId = loadDraft(window.localStorage, sentInputKey(key)) || null;
     },
 
     // The typed text stays in the input, and saved as the draft, until the
@@ -2087,6 +2089,9 @@ export default {
         return;
       }
       this.sentInputId = inputId;
+      if (this.sceneDraftKey) {
+        saveDraft(window.localStorage, sentInputKey(this.sceneDraftKey), inputId);
+      }
       this.inputDisabled = true;
       this.waitingForInput = false;
     },
@@ -2096,10 +2101,17 @@ export default {
     // page's own text being taken. The backend replays the latest ack on a
     // resync, so it is seen even if the socket died before it arrived.
     clearSentInput(data) {
-      if (!this.sentInputId || data?.input_id !== this.sentInputId) {
+      // the id is also kept in storage: a replayed ack can come before the
+      // reloaded page has restored its draft
+      const key = this.sceneDraftKey;
+      const pending = this.sentInputId || (key ? loadDraft(window.localStorage, sentInputKey(key)) : '');
+      if (!pending || data?.input_id !== pending) {
         return;
       }
       this.sentInputId = null;
+      if (key) {
+        saveDraft(window.localStorage, sentInputKey(key), '');
+      }
       this.saveSceneDraftDebounced.cancel();
       this.messageInput = '';
       if (this.sceneDraftKey) {
