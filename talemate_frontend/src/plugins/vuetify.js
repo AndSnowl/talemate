@@ -2,13 +2,16 @@
 import { createVuetify } from 'vuetify'
 import colors from 'vuetify/util/colors'
 import { vuetifySlotName } from '@/utils/templateMappings'
-import { isTouch } from '@/mobile'
+import { isTouch, PHONE_MAX_WIDTH } from '@/mobile'
 
 // The groups exist for the theme editor only — vuetify wants every slot at
 // one level.
 const THEME_COLOR_GROUPS = ['app', 'surfaces', 'messages', 'chats'];
 
 const vuetify = createVuetify({
+  // Vuetify 4 starts `md` at 840 px; the app's phone rule (smAndDown) means
+  // "narrower than PHONE_MAX_WIDTH", which keeps a landscape phone (844 px) a phone
+  display: { thresholds: { md: PHONE_MAX_WIDTH } },
   defaults: {
     // tab rows scroll sideways on a phone; arrows show when they overflow
     VTabs: { showArrows: true },

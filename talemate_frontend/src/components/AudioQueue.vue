@@ -1,6 +1,6 @@
 <template>
   <div class="audio-queue text-body-small">
-    <span class="text-medium-emphasis mr-1">{{ queue.length }} sound(s) queued</span>
+    <span v-if="queue.length || !$vuetify.display.smAndDown" class="text-medium-emphasis mr-1 audio-queue__count">{{ queue.length }} sound(s) queued</span>
     
     <v-btn
       icon
@@ -333,6 +333,7 @@ export default {
 .audio-queue {
   display: flex;
   align-items: center;
+  white-space: nowrap;
 }
 
 .volume-control {

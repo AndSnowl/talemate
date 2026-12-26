@@ -618,7 +618,7 @@ export default {
   unmounted() {
     this.unregisterMessageHandler(this.handleMessage);
   },
-  expose: ['addToPendingQueue', 'openWithAsset'],
+  expose: ['addToPendingQueue', 'openWithAsset', 'open'],
 };
 </script>
 

@@ -13,7 +13,7 @@
             leave-active-class="message-leave-active"
             enter-from-class="message-enter-from"
             leave-to-class="message-leave-to">
-            <div v-if="showMessage && latestMessage" class="chip-container">
+            <div v-if="showMessage && latestMessage && !$vuetify.display.smAndDown" class="chip-container">
                 <v-chip
                     v-if="!latestMessage.character"
                     class="message-chip"

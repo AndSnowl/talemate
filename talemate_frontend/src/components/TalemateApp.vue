@@ -4,7 +4,21 @@
     <SceneLeaveWarning :active="connected && sceneActive && !loading" :saved="scene.saved" />
 
     <!-- system bar -->
-    <v-system-bar>
+    <v-system-bar v-if="showSystemBar" class="app-system-bar">
+      <!-- phone: the connection dot, busy clients / agents as icon + count -->
+      <template v-if="phone">
+        <v-icon data-testid="system-bar-connection" size="x-small" :icon="connecting ? 'mdi-progress-helper' : 'mdi-checkbox-blank-circle'" :color="connecting ? 'info' : (connected ? 'success' : 'error')" class="mr-1"></v-icon>
+        <span v-if="busyClientCount" class="d-inline-flex align-center mr-2" data-testid="system-bar-clients-busy">
+          <v-icon icon="mdi-network-outline" size="x-small" color="primary"></v-icon>
+          <span class="ml-1">{{ busyClientCount }}</span>
+        </span>
+        <span v-if="busyAgentCount" class="d-inline-flex align-center mr-2" data-testid="system-bar-agents-busy">
+          <v-icon icon="mdi-transit-connection-variant" size="x-small" color="primary"></v-icon>
+          <span class="ml-1">{{ busyAgentCount }}</span>
+        </span>
+        <v-icon v-if="!ready" icon="mdi-application-cog" size="x-small" color="warning" title="Configuration required"></v-icon>
+      </template>
+      <template v-else>
       <v-icon icon="mdi-network-outline"></v-icon>
 
       <span v-for="name in sortedClientNames" :key="name">
@@ -41,11 +55,12 @@
 
 
       <v-divider class="mr-1" vertical></v-divider>
+      </template>
       <v-spacer></v-spacer>
       <AudioQueue ref="audioQueue" :stale-message-ids="playthroughStaleMessageIds" @message-audio-played="onMessageAudioPlayed" @message-audio-finished="onPlaythroughMessageSpoken" />
-      <v-divider class="ml-2 mr-2" vertical></v-divider>
-      <span v-if="version !== null" class="text-medium-emphasis text-body-small">v{{ version }}</span>
-      <span v-if="!ready">
+      <v-divider v-if="!phone" class="ml-2 mr-2" vertical></v-divider>
+      <span v-if="version !== null && !phone" class="text-medium-emphasis text-body-small">v{{ version }}</span>
+      <span v-if="!ready && !phone">
         <v-icon icon="mdi-application-cog"></v-icon>
         <span class="ml-1">Configuration required</span>
       </span>
@@ -69,7 +84,9 @@
         <v-icon>mdi-exit-to-app</v-icon>
       </v-app-bar-nav-icon>
       
-      <v-tabs v-model="tab" color="primary">
+      <v-app-bar-title v-if="phone" class="app-bar-screen-title" data-testid="app-bar-title">{{ currentTabTitle }}</v-app-bar-title>
+
+      <v-tabs v-if="!phone" v-model="tab" color="primary">
         <v-tab v-for="tab in availableTabs" :key="tab" :value="tab.value" @click.stop="onTabClick(tab)">
           <v-icon class="mr-1">{{ tab.icon() }}</v-icon>
           {{ tab.title() }}
@@ -82,11 +99,14 @@
   
       <v-spacer></v-spacer>
 
-      <v-chip v-if="!connected && reconnect && sceneActive" prepend-icon="mdi-progress-helper" color="warning" size="small" variant="tonal" class="mr-2" label>Reconnecting…</v-chip>
+      <v-chip v-if="!phone && !connected && reconnect && sceneActive" prepend-icon="mdi-progress-helper" color="warning" size="small" variant="tonal" class="mr-2" label>Reconnecting…</v-chip>
 
+      <!-- the right-hand icons stay mounted on a phone (the libraries' dialogs and the
+           theme menu live in these components), hidden: the More sheet drives them -->
+      <div v-show="!phone" style="display: contents">
       <DirectorConsoleWidget v-if="!playthroughActive" :scene-active="sceneActive" @open-director-console="toggleNavigation('directorConsole')" />
 
-      <VoiceLibrary :scene-active="sceneActive" :scene="scene" :app-busy="busy" :app-ready="ready" v-if="agentStatus.tts?.available"/>
+      <VoiceLibrary ref="voiceLibrary" :scene-active="sceneActive" :scene="scene" :app-busy="busy" :app-ready="ready" v-if="agentStatus.tts?.available"/>
 
       <VisualLibrary ref="visualLibrary" :scene-active="sceneActive" :scene="scene" :app-busy="busy" :app-ready="ready" :agent-status="agentStatus" :world-state-templates="worldStateTemplates"/>
 
@@ -103,7 +123,7 @@
         </template>
       </v-tooltip>
 
-      <ThemeSwitcher :immutable-config="appConfig" :world-state-templates="worldStateTemplates" />
+      <ThemeSwitcher ref="themeSwitcher" :immutable-config="appConfig" :world-state-templates="worldStateTemplates" />
 
       <v-tooltip text="Settings" location="top">
         <template v-slot:activator="{ props }">
@@ -117,12 +137,22 @@
           <v-app-bar-nav-icon @click="toggleNavigation('settings')" v-else v-bind="props"><v-icon>mdi-application-cog</v-icon></v-app-bar-nav-icon>
         </template>
       </v-tooltip>
+      </div>
+
+      <template v-if="phone && !connected && reconnect && sceneActive" v-slot:extension>
+        <div class="reconnect-strip" data-testid="reconnecting-strip">
+          <v-icon size="small" class="mr-1">mdi-progress-helper</v-icon>Reconnecting…
+        </div>
+      </template>
 
     </v-app-bar>
 
+    <MobileBottomNav v-if="phone" :items="bottomItems" :active-key="activeNavKey" @select="onBottomNav" />
+    <MobileMoreSheet v-if="phone" v-model="moreSheet" :tabs="moreSheetTabs" :tools="moreSheetTools" @tab="selectTab" @tool="onMoreTool" />
+
     <!-- removed creative mode toolbar; controls moved into NodeEditor toolbar -->
 
-    <v-main style="height: 100%; display: flex; flex-direction: column;">
+    <v-main :data-tab="tab" style="height: 100%; display: flex; flex-direction: column;">
 
       <!-- left side navigation drawer -->
       <v-navigation-drawer :model-value="sceneDrawer && tab !== 'home'" @update:model-value="sceneDrawer = $event" app :width="leftDrawerWidth" :class="{ 'stable-scrollbar-gutter': tab === 'prompts' }">
@@ -185,7 +215,7 @@
 
       </v-navigation-drawer>
       <!-- right side navigation drawer -->
-      <v-navigation-drawer v-model="drawer" app location="right" width="350" disable-resize-watcher>
+      <v-navigation-drawer v-model="drawer" app location="right" width="350" disable-resize-watcher data-testid="drawer-clients">
         <v-alert v-if="!connected" type="error" variant="tonal">
           Not connected to Talemate backend
           <p class="text-body-medium">
@@ -214,17 +244,17 @@
       </v-navigation-drawer>
 
       <!-- director console navigation drawer -->
-      <v-navigation-drawer v-model="directorConsoleDrawer" app location="right" :width="rightToolsDrawerWidth" disable-resize-watcher>
+      <v-navigation-drawer v-model="directorConsoleDrawer" app location="right" :width="rightToolsDrawerWidth" disable-resize-watcher data-testid="drawer-director">
         <DirectorConsole :scene="scene" v-if="sceneActive" :app-busy="busy" :app-ready="ready" :open="directorConsoleDrawer" />
       </v-navigation-drawer>
 
       <!-- help chat navigation drawer -->
-      <v-navigation-drawer v-model="helpDrawer" app location="right" :width="rightToolsDrawerWidth" disable-resize-watcher>
+      <v-navigation-drawer v-model="helpDrawer" app location="right" :width="rightToolsDrawerWidth" disable-resize-watcher data-testid="drawer-help">
         <HelpChat v-if="helpDrawer && connected" :scene-active="sceneActive" :agent-status="agentStatus" :ux-snapshot="buildUxSnapshot" />
       </v-navigation-drawer>
 
       <!-- debug tools navigation drawer -->
-      <v-navigation-drawer v-model="debugDrawer" app location="right" width="450" disable-resize-watcher class="stable-scrollbar-gutter">
+      <v-navigation-drawer v-model="debugDrawer" app location="right" width="450" disable-resize-watcher class="stable-scrollbar-gutter" data-testid="drawer-debug">
         <v-list>
           <v-list-subheader class="text-uppercase"><v-icon>mdi-bug</v-icon> Debug Tools</v-list-subheader>
           <DebugTools ref="debugTools" :scene="scene" :prompts="promptsViewPrompts" :app-config="appConfig" @clear-prompts="clearPrompts"></DebugTools>
@@ -568,6 +598,9 @@ import { perspectiveCharacterValid } from '@/utils/messagePerspective';
 import { OVERRIDE_STATES, overrideState, worstState } from '@/utils/templateCompatibility';
 import PromptsMenu from './prompts/PromptsMenu.vue';
 import ThemeSwitcher from './ThemeSwitcher.vue';
+import MobileBottomNav from './MobileBottomNav.vue';
+import MobileMoreSheet from './MobileMoreSheet.vue';
+import { bottomNavItems, navTarget, moreTabs } from '@/mobile';
 // import debounce
 import { debounce } from 'lodash';
 import { effectiveActionEnabled } from '@/constants/sceneAgentSettings';
@@ -581,6 +614,7 @@ import { SETTINGS_PAGES } from '../utils/appSettingsRegistry.js';
 import { createConfigSaveQueue } from '../utils/configSaveQueue.js';
 import { applyAppConfigTheme } from '../utils/appTheme.js';
 import { buildNameKeyedPayload, hasOwnName } from '../utils/nameKeyedMap.js';
+import { themePickerGroups } from '../utils/themePicker.js';
 import { pinnedPanelClient } from '../utils/inferencePresets.js';
 import { forwardsScrollKey, forwardsWheel, offsetAtBottom, scrollByKey, scrollByWheel, setBottomOffset } from '../utils/sceneScroll.js';
 
@@ -629,6 +663,8 @@ export default {
     PromptsView,
     PromptsMenu,
     ThemeSwitcher,
+    MobileBottomNav,
+    MobileMoreSheet,
   },
   name: 'TalemateApp',
   mixins: [AutocompleteMixin, PlaythroughMixin],
@@ -643,6 +679,7 @@ export default {
       // scene-tools "Immersive" chip promotes when no backdrop is set
       sceneBackdropCandidate: null,
       tab: 'home',
+      moreSheet: false,
       tabs: [
         {
           title: () => { return 'Story' },
@@ -1025,6 +1062,72 @@ export default {
     },
     availableTabs() {
       return this.tabs.filter(tab => tab.condition());
+    },
+    // phone: bottom navigation, More sheet, trimmed bars
+    phone() {
+      return this.$vuetify.display.smAndDown;
+    },
+    // a landscape phone keeps its height for the story
+    showSystemBar() {
+      return !(this.phone && this.$vuetify.display.height < 500);
+    },
+    busyClientCount() {
+      return Object.values(this.clientStatus).filter(c => c.busy).length;
+    },
+    busyAgentCount() {
+      return Object.values(this.agentStatus).filter(a => a.busy).length;
+    },
+    currentTabTitle() {
+      const def = this.tabs.find(t => t.value === this.tab);
+      return def ? def.title() : '';
+    },
+    bottomItems() {
+      return bottomNavItems({ sceneActive: this.sceneActive }).map(item => ({
+        ...item,
+        badge: item.key === 'settings' && !!this.appSettingsDirty,
+      }));
+    },
+    activeNavKey() {
+      return { main: 'story', world: 'world-editor', settings: 'settings' }[this.tab] || null;
+    },
+    moreSheetTabs() {
+      const values = moreTabs(this.availableTabs.map(t => t.value));
+      // Home first, the rest as the app bar lists them
+      values.sort((a, b) => (b === 'home') - (a === 'home'));
+      return values.map(value => {
+        const def = this.availableTabs.find(t => t.value === value);
+        const alert = !!(def.alert && def.alert());
+        return {
+          value,
+          title: def.title(),
+          icon: def.icon(),
+          alert,
+          alertColor: alert && def.alertColor ? def.alertColor() : undefined,
+          alertIcon: alert && def.alertIcon ? def.alertIcon() : undefined,
+        };
+      });
+    },
+    themeSwitcherAvailable() {
+      return !!this.worldStateTemplates?.managed && themePickerGroups(this.worldStateTemplates).length > 0;
+    },
+    moreSheetTools() {
+      const tools = [
+        { key: 'clients', title: 'Clients / Agents', icon: 'mdi-application-cog', color: this.ready ? undefined : 'delete' },
+      ];
+      if (this.sceneActive) {
+        tools.push({ key: 'visual-library', title: 'Visual Library', icon: 'mdi-image-multiple-outline' });
+      }
+      if (this.agentStatus.tts?.available) {
+        tools.push({ key: 'voice-library', title: 'Voice Library', icon: 'mdi-account-voice' });
+      }
+      if (this.helpAvailable) {
+        tools.push({ key: 'help', title: 'Help', icon: 'mdi-help-circle-outline' });
+      }
+      tools.push({ key: 'debug', title: 'Debug Tools', icon: 'mdi-bug' });
+      if (this.themeSwitcherAvailable) {
+        tools.push({ key: 'theme', title: 'Theme', icon: 'mdi-palette-swatch' });
+      }
+      return tools;
     },
     sortedAgentNames() {
       // sort by label
@@ -2361,6 +2464,37 @@ export default {
         }
       });
     },
+    // the app-bar tabs' path (v-tabs sets the model, then the click handler),
+    // for the phone's bottom bar and More sheet
+    selectTab(value) {
+      const tabDef = this.availableTabs.find(t => t.value === value);
+      if (!tabDef) {
+        return;
+      }
+      this.tab = value;
+      this.onTabClick(tabDef);
+    },
+    onBottomNav(key) {
+      const target = navTarget(key);
+      if (target.tab) {
+        this.selectTab(target.tab);
+      } else if (target.drawer) {
+        this.toggleNavigation(target.drawer);
+      } else if (target.sheet) {
+        this.moreSheet = true;
+      }
+    },
+    // each tool does what its app-bar control does on desktop
+    onMoreTool(key) {
+      switch (key) {
+        case 'clients': this.toggleNavigation('settings'); break;
+        case 'visual-library': this.$nextTick(() => this.$refs.visualLibrary?.open()); break;
+        case 'voice-library': this.$nextTick(() => this.$refs.voiceLibrary?.open()); break;
+        case 'help': this.toggleNavigation('help'); break;
+        case 'debug': this.toggleNavigation('debug'); break;
+        case 'theme': this.$nextTick(() => this.$refs.themeSwitcher?.openFromBottom()); break;
+      }
+    },
     onTabClick(tabDef) {
       // the tab's side effect acts on a view the guard may refuse to switch
       // to — leaveSettingsTab() replays it once the user commits
@@ -2565,6 +2699,24 @@ export default {
 </script>
 
 <style scoped>
+/* the system bar is a fixed 24px: nothing in it wraps or grows */
+.app-system-bar {
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* phone: "Reconnecting..." as a full-width strip under the app bar */
+.reconnect-strip {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
+  font-size: 0.8125rem;
+  background-color: rgb(var(--v-theme-warning));
+  color: rgb(var(--v-theme-on-warning));
+}
+
 .logo {
   background-image: url('/src/assets/logo-13.1-transparent.png');
   background-repeat: no-repeat;

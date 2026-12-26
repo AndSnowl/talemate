@@ -1,5 +1,5 @@
 <template>
-    <v-menu v-if="groups.length" location="bottom end" min-width="260">
+    <v-menu v-if="groups.length" v-model="menuOpen" :target="menuTarget" :location="menuTarget ? 'top end' : 'bottom end'" min-width="260" @update:model-value="onMenuToggle">
         <template v-slot:activator="{ props }">
             <v-btn v-bind="props" icon variant="text">
                 <v-icon>mdi-palette-swatch</v-icon>
@@ -55,6 +55,14 @@ export default {
         'getWebsocket',
         'openAppConfig',
     ],
+    data() {
+        return {
+            menuOpen: false,
+            // set when opened from elsewhere (the phone's More sheet): the menu
+            // then opens above the bottom bar instead of under its own button
+            menuTarget: undefined,
+        };
+    },
     computed: {
         groups() {
             if (!this.worldStateTemplates || !this.worldStateTemplates.managed) {
@@ -67,6 +75,15 @@ export default {
         },
     },
     methods: {
+        openFromBottom() {
+            this.menuTarget = [window.innerWidth - 8, window.innerHeight - 64];
+            this.menuOpen = true;
+        },
+        onMenuToggle(open) {
+            if (!open) {
+                this.menuTarget = undefined;
+            }
+        },
         isActive(theme) {
             return isActiveTheme(theme, this.activeThemeId);
         },
