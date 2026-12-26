@@ -182,6 +182,7 @@ import VisualLibraryPendingQueue from './VisualLibraryPendingQueue.vue';
 import VisualLibraryScene from './VisualLibraryScene.vue';
 import ConfirmActionPrompt from './ConfirmActionPrompt.vue';
 import { BACKEND_STATUS } from '@/constants/backendStatus';
+import { isNewImage } from '@/session.js';
 
 export default {
   name: 'VisualLibrary',
@@ -410,9 +411,15 @@ export default {
         const base64 = message.data?.base64 || null;
         const saved = !!message.data?.saved;
 
+        // a reconnect replays the recent images: skip the ones already here
+        if (message.resync && !isNewImage(this.items, message)) {
+          return;
+        }
+
         const img = {
           base64: base64,
           request: req,
+          requestId: req?.id || null,
           backend_name: message.data.backend_name,
           // Backend indicates whether it auto-saved the asset.
           saved: saved,
@@ -421,6 +428,14 @@ export default {
         if (!this.dialog) {
           this.newImages = true;
         }
+
+        if (message.resync) {
+          // an image that finished while the page was away: only the
+          // queue item that asked for it is done, nothing else advances
+          this.onPendingGenerationCompleted(req?.id || null);
+          return;
+        }
+
         // Always select the newest image (index 0) when a new image is generated
         this.selectedIndex = 0;
 
@@ -532,6 +547,8 @@ export default {
         type: 'visual',
         action: 'generate',
         generation_request: {
+          // the queue item's id, so a replayed image can be matched to it
+          id: item.id,
           prompt: item.prompt,
           negative_prompt: item.negative_prompt,
           vis_type: item.vis_type,
@@ -546,9 +563,12 @@ export default {
       this.getWebsocket().send(JSON.stringify(payload));
     },
 
-    onPendingGenerationCompleted() {
+    // requestId: only complete the processing item with that id (a replayed
+    // image); without one, whichever item is processing (a live image)
+    onPendingGenerationCompleted(requestId = undefined) {
       // Remove the processing item from the pending queue.
-      const processingIndex = (this.pendingItems || []).findIndex((it) => it && it.status === 'processing');
+      const processingIndex = (this.pendingItems || []).findIndex((it) => it && it.status === 'processing'
+        && (requestId === undefined || it.id === requestId));
       if (processingIndex === -1) return;
 
       const updated = this.pendingItems.filter((_, idx) => idx !== processingIndex);

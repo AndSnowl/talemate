@@ -344,6 +344,11 @@ export default {
                 vis_type: VIS_TYPE.CHARACTER_CARD,
                 character_name: this.character.name,
                 instructions: this.generateNewPromptInput.trim(),
+                // the backend saves the image (wsh-visualize builds an
+                // AssetAttachmentContext from these), so it is kept even when
+                // it finishes while no page is listening
+                asset_allow_override: true,
+                asset_reference: this.firstCoverReference(),
             };
 
             this.getWebsocket().send(JSON.stringify(payload));
@@ -365,6 +370,13 @@ export default {
                 character_name: this.character.name,
                 reference_assets: [this.selectedReferenceAssetId],
                 inline_reference: null,
+                // Backend-driven save (allow_override=true is the "save this
+                // asset" flag, without message auto-attach)
+                asset_attachment_context: {
+                    allow_override: true,
+                    asset_name: `cover_${this.character.name}_${newUuid().slice(0, 10)}`,
+                    reference: this.firstCoverReference(),
+                },
             };
 
             // Generate image using prompt generation endpoint with IMAGE_EDIT
@@ -375,6 +387,18 @@ export default {
             };
 
             this.getWebsocket().send(JSON.stringify(payload));
+        },
+
+        // the first cover is also the character's portrait reference
+        firstCoverReference() {
+            return this.assets.length === 0 ? [VIS_TYPE.CHARACTER_PORTRAIT, VIS_TYPE.CHARACTER_CARD] : [];
+        },
+
+        clearGenerationFlags() {
+            this.isGeneratingNew = false;
+            this.pendingGenerateNewRequest = null;
+            this.isGenerating = false;
+            this.pendingGenerationRequest = null;
         },
 
         buildBatchRequests(prompts) {
@@ -404,8 +428,12 @@ export default {
 
             this.handleImageGenerationFailed(data);
 
-            // Handle image generation completion
-            if (data.type === 'image_generated') {
+            this.watchGenerationAcrossResync(data, this.clearGenerationFlags);
+
+            // Handle image generation completion. The backend saved the image
+            // (asset_attachment_context); a replay after a reconnect is old
+            // news, not this component's generation finishing.
+            if (data.type === 'image_generated' && !data.resync) {
                 const request = data.data?.request;
                 const base64 = data.data?.base64;
 
@@ -420,20 +448,6 @@ export default {
                         (!request.vis_type || request.vis_type === VIS_TYPE.CHARACTER_CARD);
 
                     if (matchesCharacter && matchesVisType) {
-                        // Use the request directly - it contains all the generation details including the generated prompt
-                        // Ensure character_name is set correctly
-                        const saveRequest = {
-                            ...request,
-                            character_name: this.character.name,
-                            vis_type: request?.vis_type || VIS_TYPE.CHARACTER_CARD,
-                        };
-
-                        // Save the generated image as a scene asset
-                        // If this is the first cover, set reference field to include both CHARACTER_PORTRAIT and CHARACTER_CARD
-                        const isFirstCover = this.assets.length === 0;
-                        const reference = isFirstCover ? [VIS_TYPE.CHARACTER_PORTRAIT, VIS_TYPE.CHARACTER_CARD] : null;
-                        this.saveGeneratedImage(base64, saveRequest, 'cover', reference);
-
                         this.isGeneratingNew = false;
                         this.generateNewDialogOpen = false;
                         this.generateNewPromptInput = '';
@@ -447,12 +461,6 @@ export default {
                     request.character_name === this.character?.name &&
                     request.vis_type === VIS_TYPE.CHARACTER_CARD &&
                     this.isGenerating && this.pendingGenerationRequest) {
-                    // Automatically save the generated image as a scene asset
-                    // If this is the first cover, set reference field to include both CHARACTER_PORTRAIT and CHARACTER_CARD
-                    const isFirstCover = this.assets.length === 0;
-                    const reference = isFirstCover ? [VIS_TYPE.CHARACTER_PORTRAIT, VIS_TYPE.CHARACTER_CARD] : null;
-                    this.saveGeneratedImage(base64, request, 'cover', reference);
-
                     this.isGenerating = false;
                     this.generateDialogOpen = false;
                     this.promptInput = '';

@@ -394,6 +394,7 @@ import { MAX_CONTENT_WIDTH } from '@/constants/layout';
 import { FOLDER_NAME_MAX_LENGTH } from '@/constants/character';
 import { VIS_TYPE } from '@/constants/visual';
 import { isPrimaryModifier, primaryModifierLabel } from '@/utils/keyboardModifiers';
+import { resyncGenerationWatch } from '@/session.js';
 
 export default {
     name: 'WorldStateManagerCharacter',
@@ -438,6 +439,8 @@ export default {
             confirmDelete: null,
             deleteBusy: false,
             coverImageBusy: false,
+            // after a reconnect, waiting for the visual agent's idle status
+            awaitingVisualIdle: false,
             characterColorPicker: false,
             folderInput: '',
             folderMenuOpen: false,
@@ -660,8 +663,16 @@ export default {
         },
 
         handleMessage(message) {
+            // after a reconnect the spinner clears once the visual agent is
+            // idle (its image was saved by the backend meanwhile)
+            const watch = resyncGenerationWatch(this.awaitingVisualIdle, message);
+            this.awaitingVisualIdle = watch.awaiting;
+            if (watch.settled) {
+                this.coverImageBusy = false;
+            }
             if(message.type == "image_generated") {
-                if(this.character && message.data.request.character_name === this.character.name) {
+                // a replay after a reconnect is old news
+                if(!message.resync && this.character && message.data.request.character_name === this.character.name) {
                     this.coverImageBusy = false;
                 }
             } 

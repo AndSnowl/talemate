@@ -398,6 +398,9 @@ export default {
                 action: 'visualize',
                 vis_type: this.visType,
                 instructions: this.generateNewPromptInput.trim(),
+                // the backend saves the image, so it is kept even when it
+                // finishes while no page is listening
+                asset_allow_override: true,
             }));
         },
 
@@ -421,8 +424,21 @@ export default {
             this.getWebsocket().send(JSON.stringify({
                 type: 'visual',
                 action: 'generate',
-                generation_request: this.buildGenerationRequest(this.promptInput.trim()),
+                generation_request: {
+                    ...this.buildGenerationRequest(this.promptInput.trim()),
+                    // backend-driven save (allow_override=true is the "save
+                    // this asset" flag, without message auto-attach)
+                    asset_attachment_context: {
+                        allow_override: true,
+                        asset_name: `${this.typeConfig.namePrefix}_scene_${newUuid().slice(0, 10)}`,
+                    },
+                },
             }));
+        },
+
+        clearGenerationFlags() {
+            this.isGeneratingNew = false;
+            this.isGenerating = false;
         },
 
         buildBatchRequests(prompts) {
@@ -440,7 +456,12 @@ export default {
 
             this.handleImageGenerationFailed(data);
 
-            if (data.type === 'image_generated') {
+            this.watchGenerationAcrossResync(data, this.clearGenerationFlags);
+
+            // The backend saved the image (asset_attachment_context); a replay
+            // after a reconnect is old news, not this component's generation
+            // finishing.
+            if (data.type === 'image_generated' && !data.resync) {
                 const request = data.data?.request;
                 const base64 = data.data?.base64;
 
@@ -450,12 +471,6 @@ export default {
 
                 // Generate New (visualize action)
                 if (this.isGeneratingNew && matchesVisType) {
-                    const saveRequest = {
-                        ...request,
-                        vis_type: request?.vis_type || this.visType,
-                    };
-                    this.saveGeneratedImage(base64, saveRequest, this.typeConfig.namePrefix, null, 'scene');
-
                     this.isGeneratingNew = false;
                     this.generateNewDialogOpen = false;
                     this.generateNewPromptInput = '';
@@ -464,8 +479,6 @@ export default {
 
                 // Generate Variation (IMAGE_EDIT)
                 if (this.isGenerating && request && request.vis_type === this.visType) {
-                    this.saveGeneratedImage(base64, request, this.typeConfig.namePrefix, null, 'scene');
-
                     this.isGenerating = false;
                     this.generateDialogOpen = false;
                     this.promptInput = '';
