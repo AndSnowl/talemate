@@ -6,9 +6,13 @@ import assert from 'node:assert/strict';
 
 import {
     getClientId,
+    guardSocket,
     helloMessage,
     modeAfterOpen,
     nextStateOnAttached,
+    resyncShowsScene,
+    sendIfOpen,
+    shouldConnectNow,
 } from '../src/session.js';
 
 let passed = 0;
@@ -85,6 +89,67 @@ check('attached_clears_the_scene_only_when_the_backend_has_none', () => {
     assert.equal(nextStateOnAttached({ sceneActive: true }, { scene_active: true }).clearScene, false);
     assert.equal(nextStateOnAttached({ sceneActive: false }, { scene_active: false }).clearScene, false);
     assert.equal(nextStateOnAttached({ sceneActive: false }, { scene_active: true }).clearScene, false);
+});
+
+check('attached_stops_a_load_only_when_the_backend_has_no_scene', () => {
+    assert.equal(nextStateOnAttached({ sceneActive: false }, { scene_active: false }).stopLoading, true);
+    assert.equal(nextStateOnAttached({ sceneActive: true }, { scene_active: false }).stopLoading, true);
+    assert.equal(nextStateOnAttached({ sceneActive: false }, { scene_active: true }).stopLoading, false);
+    assert.equal(nextStateOnAttached({ sceneActive: true }, { scene_active: true }).stopLoading, false);
+});
+
+check('resync_opens_the_scene_after_a_page_load_or_from_elsewhere', () => {
+    assert.equal(resyncShowsScene('take', 'home'), true);
+    assert.equal(resyncShowsScene('take', 'main'), true);
+    assert.equal(resyncShowsScene('resume', 'home'), true);
+    assert.equal(resyncShowsScene('resume', 'settings'), true);
+    assert.equal(resyncShowsScene('resume', 'main'), false);
+    assert.equal(resyncShowsScene('resume', 'world'), false);
+    assert.equal(resyncShowsScene('resume', 'package_manager'), false);
+});
+
+function fakeSocket(readyState) {
+    const sent = [];
+    return { readyState, sent, send: (data) => sent.push(data) };
+}
+
+check('send_goes_out_only_on_an_open_socket', () => {
+    const open = fakeSocket(1);
+    assert.equal(sendIfOpen(open, 'a'), true);
+    assert.deepEqual(open.sent, ['a']);
+    for (const state of [0, 2, 3]) {
+        const socket = fakeSocket(state);
+        // a real CONNECTING socket throws on send: never call it
+        socket.send = () => { throw new Error('InvalidStateError'); };
+        assert.equal(sendIfOpen(socket, 'a'), false);
+    }
+    assert.equal(sendIfOpen(null, 'a'), false);
+});
+
+check('guarded_socket_sends_only_while_open_and_reads_through', () => {
+    const socket = fakeSocket(0);
+    const guarded = guardSocket(socket);
+    assert.equal(guarded.readyState, 0);
+    // a CONNECTING socket throws on send: the guard must not call it
+    socket.send = () => { throw new Error('InvalidStateError'); };
+    assert.equal(guarded.send('a'), false);
+    socket.readyState = 1;
+    socket.send = (data) => socket.sent.push(data);
+    assert.equal(guarded.readyState, 1);
+    assert.equal(guarded.send('b'), true);
+    assert.deepEqual(socket.sent, ['b']);
+    // one guard per socket: a component can still tell a reconnect apart
+    assert.notEqual(guardSocket(socket), guarded);
+});
+
+check('page_coming_back_connects_now_only_when_no_socket_is_open_or_opening', () => {
+    assert.equal(shouldConnectNow(true, null), true);
+    assert.equal(shouldConnectNow(true, fakeSocket(3)), true);
+    assert.equal(shouldConnectNow(true, fakeSocket(2)), true);
+    assert.equal(shouldConnectNow(true, fakeSocket(1)), false);
+    assert.equal(shouldConnectNow(true, fakeSocket(0)), false);
+    assert.equal(shouldConnectNow(false, null), false);
+    assert.equal(shouldConnectNow(false, fakeSocket(3)), false);
 });
 
 if (failures.length > 0) {

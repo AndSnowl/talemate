@@ -8,7 +8,8 @@
  * Host component requirements:
  * - `inputDisabled` data property — flipped while an autocomplete is in flight
  *   so other interactions are blocked.
- * - `websocket` data property — used to send the autocomplete request.
+ * - `socketSend(data)` — sends the autocomplete request (dropped while the
+ *   socket is not open).
  * - `getAgents()` method — used to read the creator agent's hints toggle.
  *
  * The host must also forward `autocomplete_suggestion` websocket messages to
@@ -83,7 +84,7 @@ export default {
             param_copy.type = "assistant";
             param_copy.action = "autocomplete";
 
-            this.websocket.send(JSON.stringify(param_copy));
+            this.socketSend(JSON.stringify(param_copy));
         },
 
         autocompleteInfoMessage(active) {

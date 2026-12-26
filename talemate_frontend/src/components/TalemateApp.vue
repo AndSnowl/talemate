@@ -572,7 +572,7 @@ import { debounce } from 'lodash';
 import { effectiveActionEnabled } from '@/constants/sceneAgentSettings';
 import { isVisualAgentReady, isImageEditAvailable, isImageCreateAvailable } from '@/constants/visual';
 import { createSceneAssetsRequester } from './VisualAssetsMixin.js';
-import { getClientId, helloMessage, modeAfterOpen, nextStateOnAttached } from '@/session.js';
+import { getClientId, guardSocket, helloMessage, modeAfterOpen, nextStateOnAttached, resyncShowsScene, sendIfOpen, shouldConnectNow } from '@/session.js';
 import AutocompleteMixin from './AutocompleteMixin.js';
 import PlaythroughMixin from './PlaythroughMixin.js';
 import { playthroughBlocksNavigation } from '../utils/playthrough.js';
@@ -743,6 +743,8 @@ export default {
       // the hello's mode: 'take' on a page load's first connect and after
       // Use here, then 'resume' on every automatic reconnect
       sessionMode: 'take',
+      // the mode this socket's hello was sent with
+      helloMode: null,
       // another tab or device holds the session (session.taken_over)
       takenOver: false,
       errorMessage: null,
@@ -1069,7 +1071,7 @@ export default {
     // The queue outlives individual websockets — its callbacks read
     // `this.websocket` when they run, so reconnects need no re-wiring.
     this.configSaveQueue = createConfigSaveQueue({
-      send: (message) => this.websocket.send(JSON.stringify(message)),
+      send: (message) => this.socketSend(JSON.stringify(message)),
       getConfig: () => this.appConfig,
       notifyError: (error) => this.uxErrorHandler(error),
       resetPendingSaves: () => this.$refs.aiClient?.resetPendingSaves(),
@@ -1084,12 +1086,17 @@ export default {
     document.addEventListener('keydown', this.onDocumentKeydown);
     document.addEventListener('mousedown', this.onDocumentMousedown, true);
     document.addEventListener('wheel', this.onDocumentWheel, { passive: true });
+    // a phone waking up: reconnect at once rather than on the retry timer
+    document.addEventListener('visibilitychange', this.onPageShown);
+    window.addEventListener('pageshow', this.onPageShown);
   },
   beforeUnmount() {
     document.documentElement.classList.remove('story-shown');
     document.removeEventListener('keydown', this.onDocumentKeydown);
     document.removeEventListener('mousedown', this.onDocumentMousedown, true);
     document.removeEventListener('wheel', this.onDocumentWheel, { passive: true });
+    document.removeEventListener('visibilitychange', this.onPageShown);
+    window.removeEventListener('pageshow', this.onPageShown);
     // Cleanup scene assets requester (flushes any pending requests)
     if (this._sceneAssetsRequester) {
       this._sceneAssetsRequester.cleanup({ flush: true });
@@ -1108,7 +1115,10 @@ export default {
   },
   provide() {
     return {
-      getWebsocket: () => this.websocket,
+      // what components send through: the current socket, but a message
+      // sent while it isn't open is dropped (a send on a connecting socket
+      // throws)
+      getWebsocket: () => this._providedSocket || null,
       registerMessageHandler: this.registerMessageHandler,
       unregisterMessageHandler: this.unregisterMessageHandler,
       isInputDisabled: () => this.isInputDisabled(),
@@ -1273,20 +1283,21 @@ export default {
 
 
       this.websocket = new WebSocket(websocketUrl);
+      // one per socket, so a component can still tell a reconnect apart
+      this._providedSocket = guardSocket(this.websocket);
       console.log("Websocket connecting ...")
       this.websocket.onmessage = this.handleMessage;
       
       // Initialize scene assets requester with a sendFn that always uses current websocket
       this._sceneAssetsRequester = createSceneAssetsRequester((message) => {
-        if (this.websocket) {
-          this.websocket.send(JSON.stringify(message));
-        }
+        this.socketSend(JSON.stringify(message));
       });
       
       this.websocket.onopen = () => {
         console.log('WebSocket connection established');
         // the hello must be the socket's first message
-        this.websocket.send(JSON.stringify(helloMessage(getClientId(), this.sessionMode)));
+        this.helloMode = this.sessionMode;
+        this.socketSend(JSON.stringify(helloMessage(getClientId(), this.helloMode)));
         this.sessionMode = modeAfterOpen(this.sessionMode);
         this.connected = true;
         this.connecting = false;
@@ -1330,7 +1341,24 @@ export default {
       };
     },
 
-    // no scene any more (load failure, closed, or gone from the backend)
+    // send a (stringified) message if the socket is open; drop it otherwise
+    socketSend(data) {
+      if (!sendIfOpen(this.websocket, data)) {
+        console.log('WebSocket not open, message dropped', data);
+      }
+    },
+
+    onPageShown() {
+      if (document.visibilityState !== 'visible') {
+        return;
+      }
+      if (shouldConnectNow(this.reconnect, this.websocket)) {
+        this.connect();
+      }
+    },
+
+    // the backend has no scene any more (it was closed while this page was
+    // away, or the backend restarted)
     clearScene() {
       this.loading = false;
       this.sceneActive = false;
@@ -1402,8 +1430,12 @@ export default {
       // Scene loaded
       if (data.type === "system") {
         if (data.id === 'session.attached') {
-          if (nextStateOnAttached({ sceneActive: this.sceneActive }, data.data).clearScene) {
+          const next = nextStateOnAttached({ sceneActive: this.sceneActive }, data.data);
+          if (next.clearScene) {
             this.clearScene();
+          }
+          if (next.stopLoading) {
+            this.loading = false;
           }
         } else if (data.id === 'session.taken_over') {
           this.reconnect = false;
@@ -1425,6 +1457,11 @@ export default {
           this.clearUxInteractions(); // the backend replays the pending ones
           this.$refs.generationErrorDialog.closeAll(); // and the open generation errors
           this.requestAppConfig();
+          if (resyncShowsScene(this.helloMode, this.tab)) {
+            this.$nextTick(() => {
+              this.tab = 'main';
+            });
+          }
         } else if (data.id === 'scene.loaded') {
           this.loading = false;
           this.sceneActive = true;
@@ -1446,7 +1483,13 @@ export default {
             debounce(this.onNodeEditorContainerResize, 500)();
           });
         } else if(data.id === 'scene.load_failure' || data.id === 'scene.closed') {
-          this.clearScene();
+          this.loading = false;
+          this.sceneActive = false;
+          this.actAs = null;
+          this.scene = {};
+          this.$refs.sceneMessages?.clear();
+          this.clearUxInteractions(); // Clear any active UX interactions on load failure
+          this.$refs.generationErrorDialog.closeAll(); // Backend cancelled the outgoing scene's pending generations
         } else if (data.id === 'load_scene_request') {
           // Load the requested scene (e.g., after forking)
           this.resetViews();
@@ -1713,7 +1756,7 @@ export default {
     },
 
     onInputSend({ text, actAs }) {
-      this.websocket.send(JSON.stringify({ type: 'interact', text, act_as: actAs }));
+      this.socketSend(JSON.stringify({ type: 'interact', text, act_as: actAs }));
       this.inputDisabled = true;
       this.waitingForInput = false;
     },
@@ -1788,20 +1831,20 @@ export default {
     },
 
     requestWorldStateTemplates() {
-      this.websocket.send(JSON.stringify({
+      this.socketSend(JSON.stringify({
         type: 'world_state_manager',
         action: 'get_templates'
       }));
     },
     requestPromptOverrideCheck() {
-      this.websocket.send(JSON.stringify({
+      this.socketSend(JSON.stringify({
         type: 'prompts',
         action: 'list_templates'
       }));
     },
 
     requestAgentActions() {
-      this.websocket.send(JSON.stringify({
+      this.socketSend(JSON.stringify({
         type: 'config',
         action: 'request_agent_actions'
       }));
@@ -1830,12 +1873,12 @@ export default {
     },
 
     requestAppConfig() {
-      this.websocket.send(JSON.stringify({ type: 'request_app_config' }));
+      this.socketSend(JSON.stringify({ type: 'request_app_config' }));
     },
 
     // decisions captured before this browser connected only arrive in the snapshot
     requestDecisionLog() {
-      this.websocket.send(JSON.stringify({ type: 'decisions', action: 'snapshot' }));
+      this.socketSend(JSON.stringify({ type: 'decisions', action: 'snapshot' }));
     },
     sendConfigSave(config, options = {}) {
       return this.configSaveQueue.sendConfigSave(config, options);
@@ -1894,7 +1937,7 @@ export default {
       }
     },
     requestAssets(assets) {
-      this.websocket.send(JSON.stringify({ type: 'request_assets', assets: assets }));
+      this.socketSend(JSON.stringify({ type: 'request_assets', assets: assets }));
     },
     setNavigation(navigation) {
       if (navigation == "game")
@@ -1942,7 +1985,7 @@ export default {
     },
     openDirectorWithChat() {
       this.toggleNavigation('directorConsole', true);
-      this.websocket.send(JSON.stringify({ type: 'director', action: 'chat_create' }));
+      this.socketSend(JSON.stringify({ type: 'director', action: 'chat_create' }));
     },
     returnToStartScreen() {
       this.tab = 'home';
@@ -2273,6 +2316,11 @@ export default {
         return true;
       }
 
+      // nothing typed can reach the backend until the socket is back
+      if (!this.connected) {
+        return true;
+      }
+
       return this.inputDisabled || this.notificatioonBusy;
     },
 
@@ -2300,11 +2348,11 @@ export default {
     },
 
     setEnvCreative() {
-      this.websocket.send(JSON.stringify({ type: 'assistant', action: 'set_environment', environment: 'creative' }));
+      this.socketSend(JSON.stringify({ type: 'assistant', action: 'set_environment', environment: 'creative' }));
     },
 
     setEnvScene() {
-      this.websocket.send(JSON.stringify({ type: 'assistant', action: 'set_environment', environment: 'scene' }));
+      this.socketSend(JSON.stringify({ type: 'assistant', action: 'set_environment', environment: 'scene' }));
     },
 
     onMessageAudioPlayed(messageId) {

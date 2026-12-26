@@ -153,7 +153,7 @@ describe("ThemeSwitcher in the app bar", () => {
         // callAgentTool dispatch object, which injection does not read, so a
         // whole-file search passes with the provide entry deleted
         const { body } = methodSource(TALEMATE_APP, "provide", "TalemateApp.vue");
-        expect(body).toContain("getWebsocket: () => this.websocket");
+        expect(body).toContain("getWebsocket: () => this._providedSocket");
         expect(body).not.toContain("const dispatch = {");
         for (const name of names) {
             expect(body, `${name} is not provided`).toMatch(new RegExp(`^\\s*${name}:`, "m"));

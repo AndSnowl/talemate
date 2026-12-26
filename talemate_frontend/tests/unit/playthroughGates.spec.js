@@ -196,7 +196,7 @@ describe("leaving the mode when the scene is replaced", () => {
         const calls = [];
         const host = {
             toggleNavigation: (nav, open_) => calls.push(`open:${nav}:${open_}`),
-            websocket: { send: (frame) => calls.push(`send:${JSON.parse(frame).action}`) },
+            socketSend: (frame) => calls.push(`send:${JSON.parse(frame).action}`),
         };
         open.call(host);
         expect(calls).toEqual(["open:directorConsole:true", "send:chat_create"]);

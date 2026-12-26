@@ -7,6 +7,7 @@ const handleMessage = lift(source, "handleMessage", "TalemateApp.vue");
 const isInputDisabled = lift(source, "isInputDisabled", "TalemateApp.vue");
 
 const app = () => ({
+    connected: true,
     notificatioonBusy: false,
     busy: false,
     playthroughActive: false,
@@ -19,6 +20,11 @@ const app = () => ({
 const send = (state, payload) => handleMessage.call(state, { data: JSON.stringify(payload) });
 
 describe("the busy lock that a cancel has to clear", () => {
+    it("locks the input while the socket is down (the session keeps the scene on screen)", () => {
+        const state = { ...app(), connected: false };
+        expect(isInputDisabled.call(state)).toBe(true);
+    });
+
     it("locks the input while a cancellable operation reports busy", () => {
         const state = app();
         send(state, { type: "status", status: "busy", message: "Determining character name", data: { cancellable: true } });
