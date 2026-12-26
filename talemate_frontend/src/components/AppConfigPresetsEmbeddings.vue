@@ -1,7 +1,7 @@
 <template>
 
-    <v-row>
-        <v-col cols="4">
+    <ListEditorLayout :items="presetItems" :model-value="newPreset !== null ? '$NEW' : (selected[0] ?? null)" label="Preset" :disabled="!!busy" @update:model-value="onSelectPreset">
+        <template #list>
             <!-- list with all presets by key, read from `config` -->
             <v-list slim selectable v-model:selected="selected" color="primary" :disabled="busy">
 
@@ -16,8 +16,8 @@
                     <v-list-item-subtitle>{{ preset.client ? preset.client : preset.embeddings }}</v-list-item-subtitle>
                 </v-list-item>
             </v-list>
-        </v-col>
-        <v-col cols="8">
+        </template>
+        <template #editor>
             <!--
             class EmbeddingFunctionPreset(BaseModel):
                 embeddings: str = "sentence-transformer"
@@ -63,13 +63,13 @@
                     <v-card class="overflow-y-auto">
                         <v-card-title>
                             <v-row no-gutters>
-                                <v-col cols="8">
+                                <v-col cols="12" md="8">
                                     {{ toLabel(selected[0]) }}
                                 </v-col>
-                                <v-col cols="4" class="text-right" v-if="config.embeddings[selected[0]].custom === false">
+                                <v-col cols="12" md="4" class="text-right" v-if="config.embeddings[selected[0]].custom === false">
                                     <v-btn variant="text" size="small" color="warning" prepend-icon="mdi-refresh" @click="config.embeddings[selected[0]] = {...immutableConfig.presets.embeddings_defaults[selected[0]]}">Reset</v-btn>
                                 </v-col>
-                                <v-col cols="4" class="text-right" v-else>
+                                <v-col cols="12" md="4" class="text-right" v-else>
                                     <v-btn variant="text" size="small" color="delete" prepend-icon="mdi-close-box-outline" @click="deleteCustomPreset(selected[0])">Delete</v-btn>
                                 </v-col>
                             </v-row>
@@ -96,13 +96,13 @@
 
 
                             <v-row>
-                                <v-col cols="3">
+                                <v-col cols="12" md="3">
                                     <v-checkbox :disabled="busy" v-model="config.embeddings[selected[0]].fast" label="Fast" @update:model-value="setPresetChanged(selected[0])"></v-checkbox>
                                 </v-col>
-                                <v-col cols="6">
+                                <v-col cols="12" md="6">
                                     <v-checkbox :disabled="busy" v-if="isLocal" v-model="config.embeddings[selected[0]].gpu_recommendation" label="GPU Recommendation" @update:model-value="setPresetChanged(selected[0])"></v-checkbox>
                                 </v-col>
-                                <v-col cols="3">
+                                <v-col cols="12" md="3">
                                     <v-checkbox :disabled="busy" v-model="config.embeddings[selected[0]].local" label="Local" @update:model-value="setPresetChanged(selected[0])"></v-checkbox>
                                 </v-col>
                             </v-row>
@@ -119,15 +119,18 @@
             <div v-else>
                 <v-alert class="text-medium-emphasis" variant="text">Select a preset to edit</v-alert>
             </div>
-        </v-col>
-    </v-row>
+        </template>
+    </ListEditorLayout>
 
 </template>
 <script>
 
+import ListEditorLayout from './ListEditorLayout.vue';
+
 export default {
     name: 'AppConfigPresets',
     components: {
+        ListEditorLayout,
     },
     props: {
         immutableConfig: Object,
@@ -165,6 +168,15 @@ export default {
         'done',
     ],
     computed: {
+        presetItems() {
+            return [
+                { value: '$NEW', title: 'Add new' },
+                ...Object.entries(this.config.embeddings || {}).map(([key, preset]) => ({
+                    value: key,
+                    title: preset.model || preset.client || key,
+                })),
+            ];
+        },
         isLocal() {
 
             if(this.selected.length === 0) {
@@ -243,6 +255,16 @@ export default {
         deleteCustomPreset(presetName) {
             this.selected = [];
             delete this.config.embeddings[presetName];
+        },
+
+        onSelectPreset(value) {
+            if (value === '$NEW') {
+                this.selected = [];
+                this.addNewPreset();
+                return;
+            }
+            this.newPreset = null;
+            this.selected = [value];
         },
 
         addNewPreset() {

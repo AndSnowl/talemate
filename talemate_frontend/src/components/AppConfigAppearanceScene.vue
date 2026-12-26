@@ -9,7 +9,7 @@
                 </template>
             </v-tooltip>
         </div>
-        <v-table density="compact">
+        <v-table density="compact" class="stack-table">
             <thead>
                 <tr>
                     <th class="text-left" style="padding: 8px 12px;">Style</th>
@@ -23,7 +23,7 @@
             <tbody>
                 <template v-for="(styleConfig, typ) in config" :key="typ">
                     <tr v-if="typ.endsWith('_messages') || ['quotes', 'parentheses', 'brackets', 'emphasis', 'entities'].includes(typ)" :data-setting-anchor="typAnchorMap[typ]" :style="colorPickerTarget === typ ? 'background-color: rgba(128, 128, 128, 0.1);' : ''">
-                        <td style="padding: 4px 12px;">
+                        <td class="stack-full" style="padding: 4px 12px;">
                             <div class="d-flex align-center">
                                 <div class="text-body-small font-weight-medium">{{ typLabelMap[typ] || typ }}</div>
                                 <v-chip v-if="typ === 'quotes'" size="x-small" variant="text" class="ml-1">" "</v-chip>
@@ -33,19 +33,19 @@
                                 <v-chip v-if="typ === 'entities'" size="x-small" variant="text" class="ml-1">entity</v-chip>
                             </div>
                         </td>
-                        <td style="padding: 4px 12px;">
+                        <td data-label="Italic" style="padding: 4px 12px;">
                             <v-checkbox color="primary" :disabled="!canSetStyleOn[typ]" density="compact" hide-details v-model="styleConfig.italic" class="ma-0"></v-checkbox>
                         </td>
-                        <td style="padding: 4px 12px;">
+                        <td data-label="Bold" style="padding: 4px 12px;">
                             <v-checkbox color="primary" :disabled="!canSetStyleOn[typ]" density="compact" hide-details v-model="styleConfig.bold" class="ma-0"></v-checkbox>
                         </td>
-                        <td style="padding: 4px 12px;">
+                        <td data-label="Show" style="padding: 4px 12px;">
                             <v-checkbox color="primary" v-if="canSetShowOn[typ]" density="compact" hide-details v-model="styleConfig.show" class="ma-0"></v-checkbox>
                         </td>
-                        <td style="padding: 4px 12px;">
+                        <td data-label="Color override" style="padding: 4px 12px;">
                             <v-checkbox color="primary" v-if="['quotes', 'parentheses', 'brackets', 'emphasis', 'entities'].includes(typ)" density="compact" hide-details v-model="styleConfig.override_color" class="ma-0"></v-checkbox>
                         </td>
-                        <td class="text-right" style="padding: 4px 12px;" v-if="canSetColorOn[typ]">
+                        <td class="text-right stack-full" style="padding: 4px 12px;" v-if="canSetColorOn[typ]">
                             <div class="d-flex align-center justify-end">
                                 <v-btn 
                                     size="x-small" 
@@ -77,7 +77,7 @@
         </div>
     </div>
     <v-row class="ma-5" no-gutters>
-        <v-col cols="8" class="pr-3">
+        <v-col cols="12" md="8" class="pr-md-3">
             <v-card color="background">
                 <v-card-text>
                     <div>
@@ -115,7 +115,7 @@
                             </span>
                         </div>
                         <div class="mt-3">
-                            <v-chip :color="getColor('reinforcement_messages', config.reinforcement_messages?.color)">
+                            <v-chip class="preview-chip" :color="getColor('reinforcement_messages', config.reinforcement_messages?.color)">
                                 <v-icon class="mr-2">mdi-image-auto-adjust</v-icon>
                                 <span>State Update · Elmer — How does Elmer feel right now?</span>
                             </v-chip>
@@ -138,9 +138,9 @@
                 </v-card-text>
             </v-card>
         </v-col>
-        <v-col cols="4">
+        <v-col cols="12" md="4">
             <div :style="'opacity: '+(colorPickerTarget ? 1 : 0)">
-                <v-color-picker mode="hex" :disabled="colorPickerTarget === null" v-model="color" @update:model-value="onColorChange"></v-color-picker>
+                <v-color-picker class="scene-color-picker" mode="hex" :disabled="colorPickerTarget === null" v-model="color" @update:model-value="onColorChange"></v-color-picker>
             </div>
         </v-col>
     </v-row>
@@ -445,5 +445,33 @@ export default {
     text-decoration: underline dotted currentColor;
     text-underline-offset: 3px;
     border-radius: 2px;
+}
+
+@media (max-width: 959px) {
+    .stack-table thead { display: none; }
+    .stack-table tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        column-gap: 12px;
+        padding: 8px 0;
+        border-bottom: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
+    }
+    .stack-table td {
+        display: block;
+        height: auto !important;
+        border: none !important;
+    }
+    .stack-table td:empty { display: none; }
+    .stack-table td.stack-full { flex: 1 0 100%; }
+    .stack-table td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 0.75rem;
+        opacity: 0.7;
+    }
+    .scene-color-picker { width: 100%; max-width: none; }
+    .preview-chip { height: auto !important; max-width: 100%; }
+    .preview-chip :deep(.v-chip__content) { white-space: normal; padding-block: 4px; }
 }
 </style>

@@ -5,18 +5,18 @@
     <template v-if="simple">
       <v-alert v-if="meta.experimental" type="warning" variant="text" density="compact" icon="mdi-flask" class="mb-2">{{ meta.experimental }}</v-alert>
       <v-row>
-        <v-col cols="6">
+        <v-col cols="12" md="6">
           <v-text-field :model-value="typeTitle" label="Client Type" readonly density="compact"></v-text-field>
         </v-col>
-        <v-col cols="6">
+        <v-col cols="12" md="6">
           <v-text-field v-model="nameDraft" @blur="commitName" @keyup.enter="commitName" label="Client Name" :rules="nameRules" density="compact"></v-text-field>
         </v-col>
       </v-row>
       <v-row v-if="requiresAPIUrl || meta.enable_api_auth">
-        <v-col :cols="requiresAPIUrl && meta.enable_api_auth ? 7 : 12">
+        <v-col cols="12" :md="requiresAPIUrl && meta.enable_api_auth ? 7 : 12">
           <v-text-field v-if="requiresAPIUrl" v-model="values.api_url" :rules="[rules.required]" label="API URL" density="compact"></v-text-field>
         </v-col>
-        <v-col cols="5" v-if="requiresAPIUrl && meta.enable_api_auth">
+        <v-col cols="12" md="5" v-if="requiresAPIUrl && meta.enable_api_auth">
           <v-text-field type="password" v-model="values.api_key" label="API Key" density="compact"></v-text-field>
         </v-col>
       </v-row>
@@ -38,21 +38,21 @@
         <v-expansion-panel-text>
           <v-alert v-if="meta.experimental" type="warning" variant="text" density="compact" icon="mdi-flask" class="mb-2">{{ meta.experimental }}</v-alert>
           <v-row>
-            <v-col cols="6">
+            <v-col cols="12" md="6">
               <v-text-field :model-value="typeTitle" label="Client Type" readonly density="compact"
                 messages="The client type is picked when the client is added and cannot be changed afterwards."></v-text-field>
             </v-col>
-            <v-col cols="6" data-setting-anchor="client_name">
+            <v-col cols="12" md="6" data-setting-anchor="client_name">
               <v-text-field v-model="nameDraft" @blur="commitName" @keyup.enter="commitName" label="Client Name" :rules="nameRules" density="compact"></v-text-field>
             </v-col>
           </v-row>
 
           <!-- API URL AND KEY -->
           <v-row v-if="requiresAPIUrl || meta.enable_api_auth" data-setting-anchor="api_url">
-            <v-col :cols="requiresAPIUrl && meta.enable_api_auth ? 7 : 12">
+            <v-col cols="12" :md="requiresAPIUrl && meta.enable_api_auth ? 7 : 12">
               <v-text-field v-if="requiresAPIUrl" v-model="values.api_url" :rules="[rules.required]" label="API URL" density="compact"></v-text-field>
             </v-col>
-            <v-col cols="5" v-if="requiresAPIUrl && meta.enable_api_auth">
+            <v-col cols="12" md="5" v-if="requiresAPIUrl && meta.enable_api_auth">
               <v-text-field type="password" v-model="values.api_key" label="API Key" density="compact"></v-text-field>
             </v-col>
           </v-row>
@@ -151,22 +151,22 @@
         <v-expansion-panel-text>
           <!-- INFERENCE PRESETS -->
           <v-row>
-            <v-col cols="6">
+            <v-col cols="12" md="6">
               <v-select label="Inference Presets" :items="availablePresets" v-model="values.preset_group"></v-select>
             </v-col>
           </v-row>
           <!-- DATA FORMAT & SECTION FORMAT -->
           <v-row>
-            <v-col cols="6">
+            <v-col cols="12" md="6">
               <v-select label="Structured Data Format" :items="dataManageFormatChoices" v-model="values.data_format" messages="Which formatting to use for data structure communication such as function calling or general data management."></v-select>
             </v-col>
-            <v-col cols="6">
+            <v-col cols="12" md="6">
               <v-select label="Section Format" :items="sectionFormatChoices" v-model="values.section_format" messages="How prompt sections are formatted. Markdown uses ## headings, XML uses paired tags like <SECTION>...</SECTION>."></v-select>
             </v-col>
           </v-row>
           <!-- RESPONSE LENGTH ENFORCEMENT -->
           <v-row>
-            <v-col cols="6">
+            <v-col cols="12" md="6">
               <v-select v-model="values.enforce_response_length" label="Response Length Enforcement" :items="enforceResponseLengthChoices"
                 item-title="label" item-value="value" hint="Controls whether token limits and/or length instructions are sent with prompts." persistent-hint>
                 <template v-slot:item="{ props, internalItem: item }">
@@ -177,7 +177,7 @@
                 Not recommended. Any generation length settings will be ignored when this is selected.
               </v-alert>
             </v-col>
-            <v-col cols="6">
+            <v-col cols="12" md="6">
               <v-checkbox v-model="values.optimize_prompt_caching" color="primary" label="Optimize for Prompt Caching" hint="Place volatile context after the scene history for better prompt caching. Recommended for remote API backends. May confuse weaker models." persistent-hint></v-checkbox>
             </v-col>
           </v-row>
@@ -198,10 +198,10 @@
             Automatic retries on response issues before you are notified. (0 = notify immediately)
           </v-alert>
           <v-row>
-            <v-col cols="6">
+            <v-col cols="12" md="6">
               <v-slider v-model="values.retry_empty_response" label="Empty Response" :min="0" :max="5" :step="1" :persistent-hint="true" hint="Automatic retries when the model returns an empty response." thumb-label="always"></v-slider>
             </v-col>
-            <v-col cols="6">
+            <v-col cols="12" md="6">
               <v-slider v-model="values.retry_rate_limit" label="Rate Limited" :min="0" :max="5" :step="1" :persistent-hint="true" hint="Automatic retries when the API reports it is rate limited (HTTP 429), waiting progressively longer between attempts." thumb-label="always"></v-slider>
             </v-col>
           </v-row>
@@ -293,7 +293,7 @@
             </v-col>
           </v-row>
           <v-row v-if="reasonEnabled && requiresReasoningPattern">
-            <v-col :cols="values.reason_failure_behavior === 'fail' ? 6 : 12">
+            <v-col cols="12" :md="values.reason_failure_behavior === 'fail' ? 6 : 12">
               <v-select v-model="values.reason_failure_behavior" label="Pattern Not Found Behavior"
                 :items="[
                   { title: 'Fail - raise an error', value: 'fail' },
@@ -301,7 +301,7 @@
                 ]"
                 hint="What to do when the reasoning pattern is not found in the response." persistent-hint></v-select>
             </v-col>
-            <v-col cols="6" v-if="values.reason_failure_behavior === 'fail'">
+            <v-col cols="12" md="6" v-if="values.reason_failure_behavior === 'fail'">
               <v-slider v-model="values.retry_missing_reasoning" label="Auto Retry" :min="0" :max="5" :step="1" :persistent-hint="true" hint="Automatic retries when the reasoning pattern is missing, before you are notified. (0 = notify immediately)" thumb-label="always"></v-slider>
             </v-col>
           </v-row>

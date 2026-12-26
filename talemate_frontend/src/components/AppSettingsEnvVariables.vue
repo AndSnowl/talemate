@@ -5,28 +5,28 @@
                 No environment variables defined yet — add one below.
             </div>
             <v-row v-for="name in envVariableNames" :key="name" density="compact">
-                <v-col cols="5">
+                <v-col cols="12" sm="5">
                     <v-text-field :model-value="name" label="Name" readonly density="compact" hide-details></v-text-field>
                 </v-col>
-                <v-col cols="6">
+                <v-col cols="12" sm="6">
                     <v-text-field type="password" v-model="config.env[name]" label="Value" density="compact" hide-details></v-text-field>
                 </v-col>
-                <v-col cols="1" class="d-flex align-center">
+                <v-col cols="12" sm="1" class="d-flex align-center">
                     <v-btn icon="mdi-close-circle-outline" variant="text" color="delete" size="small" @click="envVariableRemove(name)"></v-btn>
                 </v-col>
             </v-row>
             <v-divider v-if="envVariableNames.length > 0" class="my-4"></v-divider>
             <v-row density="compact">
-                <v-col cols="5">
+                <v-col cols="12" sm="5">
                     <v-text-field v-model="env_variable_name_input" label="Name" density="compact"
                         :rules="[validateEnvVariableName]" placeholder="MY_API_KEY"
                         @keyup.enter="envVariableAdd"></v-text-field>
                 </v-col>
-                <v-col cols="6">
+                <v-col cols="12" sm="6">
                     <v-text-field type="password" v-model="env_variable_value_input" label="Value" density="compact"
                         @keyup.enter="envVariableAdd"></v-text-field>
                 </v-col>
-                <v-col cols="1" class="d-flex align-center">
+                <v-col cols="12" sm="1" class="d-flex align-center">
                     <v-btn icon="mdi-plus-circle-outline" variant="text" color="primary" size="small"
                         :disabled="!envVariableAddValid" @click="envVariableAdd"></v-btn>
                 </v-col>

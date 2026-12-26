@@ -30,7 +30,8 @@ function context() {
 async function mount(component, ctx) {
     const props = component === Settings ? { config: ctx.config } : component === Hub ? { name: 'Nora' } : { templates: {}, modelValue: true };
     const app = createApp({ ...component, components: Object.fromEntries(Object.entries(component.components).map(([key, value]) =>
-        [key, key === 'KnowledgeEffortSlider' ? value : Container])) }, props);
+        [key, key === 'KnowledgeEffortSlider' || key === 'ListEditorLayout' ? value : Container])) }, props);
+    app.config.globalProperties.$vuetify = { display: { smAndDown: false } };
     const host = document.createElement('div');
     document.body.appendChild(host);
     const injections = {

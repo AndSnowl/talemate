@@ -1,6 +1,6 @@
 <template>
     <v-row>
-        <v-col cols="6" data-setting-anchor="sound_volume">
+        <v-col cols="12" sm="6" data-setting-anchor="sound_volume">
             <v-slider
                 v-model="config.sound.volume"
                 label="Sound volume"

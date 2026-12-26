@@ -3,10 +3,15 @@
         <div class="app-settings-toolbar-pin">
             <v-toolbar rounded="md" density="compact" color="mutedbg" class="pl-2 app-settings-toolbar">
                 <v-icon class="mr-2" color="primary">{{ currentPage?.icon || 'mdi-cog' }}</v-icon>
-                <span class="text-title-small mr-4">{{ currentPage?.group }} <span class="text-muted">/</span> {{ currentPage?.title }}</span>
-                <v-btn color="primary" variant="text" prepend-icon="mdi-check-circle-outline" :disabled="!canSave" @click="saveConfig">Save</v-btn>
-                <v-btn v-if="dirty" color="muted" variant="text" prepend-icon="mdi-undo" @click="discard">Discard</v-btn>
-                <span v-if="dirty" class="text-muted text-body-small mr-2">Unsaved changes.</span>
+                <span v-if="!phone" class="text-title-small mr-4">{{ currentPage?.group }} <span class="text-muted">/</span> {{ currentPage?.title }}</span>
+                <v-btn v-if="phone" color="primary" variant="text" icon="mdi-check-circle-outline" aria-label="Save" data-testid="settings-save" :disabled="!canSave" @click="saveConfig"></v-btn>
+                <v-btn v-else color="primary" variant="text" prepend-icon="mdi-check-circle-outline" :disabled="!canSave" @click="saveConfig">Save</v-btn>
+                <template v-if="dirty">
+                    <v-btn v-if="phone" color="muted" variant="text" icon="mdi-undo" aria-label="Discard" @click="discard"></v-btn>
+                    <v-btn v-else color="muted" variant="text" prepend-icon="mdi-undo" @click="discard">Discard</v-btn>
+                    <v-icon v-if="phone" color="warning" size="x-small" class="mr-2" aria-label="Unsaved changes" title="Unsaved changes">mdi-circle</v-icon>
+                    <span v-else class="text-muted text-body-small mr-2">Unsaved changes.</span>
+                </template>
                 <v-chip v-if="agentApplyPending && !saveErrorIsApplyFailure" size="small" label color="warning" variant="text" prepend-icon="mdi-alert-circle-outline" class="mr-2">
                     Apply pending — press Save to retry.
                 </v-chip>
@@ -25,7 +30,7 @@
         <!-- surface-colored canvas: the reused editors were designed against the
              old modal's card surface — on the bare viewport background their
              internal surfaces read as disconnected grey islands -->
-        <v-sheet class="app-settings-content pa-4" rounded="md">
+        <v-sheet class="app-settings-content pa-1 pa-md-4" rounded="md">
             <!-- the page header for every page — page components carry none of their own -->
             <AppSettingsPageHeader v-if="currentPage" :title="currentPage.title" :icon="currentPage.icon">
                 <div v-if="currentPage.descriptionHtml" v-html="currentPage.descriptionHtml"></div>
@@ -205,6 +210,9 @@ export default {
     },
     inject: ['registerMessageHandler', 'requestAppConfig', 'sendConfigSave'],
     computed: {
+        phone() {
+            return !!this.$vuetify.display.smAndDown;
+        },
         configDirty() {
             if (this.app_config === null || this.snapshot === null) {
                 return false;

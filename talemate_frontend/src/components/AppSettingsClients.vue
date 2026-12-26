@@ -1,9 +1,11 @@
 <template>
-    <v-row>
-        <v-col cols="4">
+    <ListEditorLayout :items="clientItems" :model-value="selectedName" label="Client" @update:model-value="(v) => selected = [v]">
+        <template #before>
             <v-alert v-if="clientNames.length === 0" type="warning" variant="tonal" density="compact" class="mb-2">
                 You have no LLM clients configured. Add one.
             </v-alert>
+        </template>
+        <template #list>
             <v-list slim selectable mandatory v-model:selected="selected" color="primary" density="compact">
                 <v-list-item v-for="name in clientNames" :key="name" :value="name">
                     <template v-slot:prepend>
@@ -22,7 +24,9 @@
                     </template>
                 </v-list-item>
             </v-list>
+        </template>
 
+        <template #after>
             <v-menu v-model="typeMenu" :close-on-content-click="false">
                 <template v-slot:activator="{ props }">
                     <v-btn v-bind="props" variant="text" color="primary" prepend-icon="mdi-plus-box" class="mt-2"
@@ -38,14 +42,31 @@
                     </v-list-item>
                 </v-list>
             </v-menu>
-        </v-col>
+        </template>
 
-        <v-col cols="8">
+        <template #editor>
             <div v-if="selectedClient">
-                <div class="d-flex align-center mb-2">
+                <div class="d-flex align-center flex-wrap mb-2">
                     <v-icon class="mr-2" color="primary">mdi-network-outline</v-icon>
                     <span class="text-body-large">{{ selectedName }}</span>
                     <v-spacer></v-spacer>
+                    <v-menu v-if="phone">
+                        <template v-slot:activator="{ props }">
+                            <v-btn v-bind="props" icon="mdi-dots-vertical" variant="text" size="small" data-testid="client-actions" aria-label="Client actions"></v-btn>
+                        </template>
+                        <v-list density="compact">
+                            <v-list-item :prepend-icon="paramsPinned ? 'mdi-pin-off' : 'mdi-pin'" @click="togglePinnedParams">
+                                <v-list-item-title>{{ paramsPinned ? 'Unpin parameters' : 'Pin parameters' }}</v-list-item-title>
+                            </v-list-item>
+                            <v-list-item prepend-icon="mdi-transit-connection-variant" :disabled="selectedClient.enabled === false" @click="assignToAllAgents">
+                                <v-list-item-title>Assign to all agents</v-list-item-title>
+                            </v-list-item>
+                            <v-list-item prepend-icon="mdi-close-circle-outline" base-color="delete" @click="$refs.confirmDelete.initiateAction({client: selectedName})">
+                                <v-list-item-title>Remove</v-list-item-title>
+                            </v-list-item>
+                        </v-list>
+                    </v-menu>
+                    <template v-else>
                     <v-btn variant="text" size="small" color="primary" :prepend-icon="paramsPinned ? 'mdi-pin-off' : 'mdi-pin'"
                         data-setting-anchor="inference-param-panel" @click="togglePinnedParams">{{ paramsPinned ? 'Unpin parameters' : 'Pin parameters' }}
                         <v-tooltip activator="parent" location="bottom" max-width="400">{{ paramsPinned
@@ -59,6 +80,7 @@
                     </v-btn>
                     <v-btn variant="text" size="small" color="delete" prepend-icon="mdi-close-circle-outline"
                         @click="$refs.confirmDelete.initiateAction({client: selectedName})">Remove</v-btn>
+                    </template>
                 </div>
                 <ClientConfigEditor
                     :client="selectedClient"
@@ -70,14 +92,15 @@
                 />
             </div>
             <v-alert v-else class="text-medium-emphasis" variant="text">Select a client to configure</v-alert>
-        </v-col>
-    </v-row>
+        </template>
+    </ListEditorLayout>
 
     <ConfirmActionPrompt ref="confirmDelete" @confirm="deleteClient" actionLabel="Remove client" icon="mdi-close-circle-outline" confirmText="Remove" cancelText="Cancel" :maxWidth="400" description="Remove the client {client}? It will be disconnected and purged when you save." />
 </template>
 
 <script>
 import ClientConfigEditor from './ClientConfigEditor.vue';
+import ListEditorLayout from './ListEditorLayout.vue';
 import ConfirmActionPrompt from './ConfirmActionPrompt.vue';
 import { buildClientFromDefaults } from '@/utils/clientPresets';
 import { agentsRequiringClient } from '@/utils/agentAssignments';
@@ -98,6 +121,7 @@ export default {
     components: {
         ClientConfigEditor,
         ConfirmActionPrompt,
+        ListEditorLayout,
     },
     props: {
         config: Object,
@@ -114,6 +138,12 @@ export default {
         }
     },
     computed: {
+        phone() {
+            return !!this.$vuetify.display.smAndDown;
+        },
+        clientItems() {
+            return this.clientNames.map((name) => ({ value: name, title: name }));
+        },
         paramsPinned() {
             return !!this.selectedName && pinnedPanelClient(this.config?.presets) === this.selectedName;
         },

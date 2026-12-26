@@ -1,7 +1,14 @@
 <template>
 
-    <v-row>
-        <v-col :cols="(scope == 'client' ? 3 : 4)">
+    <ListEditorLayout :items="promptItems" :model-value="selected[0] ?? null" label="System prompt" :list-cols="scope == 'client' ? 3 : 4" @update:model-value="(v) => selected = [v]">
+        <template #before>
+            <v-tabs v-if="phone" v-model="tab" density="compact" color="highlight5" class="mb-2">
+                <v-tab v-for="t in availableTabs" :key="t.value" :value="t.value">
+                    {{ t.title }}
+                </v-tab>
+            </v-tabs>
+        </template>
+        <template #list>
             <v-list density="compact">
 
                 <v-tabs v-model="tab" density="compact" color="highlight5">
@@ -19,8 +26,8 @@
                     </v-list-item>
                 </v-list>
             </v-list>
-        </v-col>
-        <v-col :cols="(scope == 'client' ? 9 : 8)">
+        </template>
+        <template #editor>
 
             <v-card v-if="selectedKey !== null">
                 <v-card-text>
@@ -63,15 +70,20 @@
                     You can specify global overrides in the <span class="text-primary"><v-icon>mdi-cog</v-icon> Settings</span> tab under <span class="text-primary">Presets → System Prompts</span>.
                 </p>
             </v-alert>
-        </v-col>
-    </v-row>
+        </template>
+    </ListEditorLayout>
 
 </template>
 
 <script>
 
+import ListEditorLayout from './ListEditorLayout.vue';
+
 export default {
     name: 'AppConfigPresetsSystemPrompts',
+    components: {
+        ListEditorLayout,
+    },
     props: {
         immutableConfig: Object,
         systemPromptDefaults: Object,
@@ -101,6 +113,12 @@ export default {
         'update',
     ],
     computed:{
+        phone() {
+            return !!this.$vuetify.display.smAndDown;
+        },
+        promptItems() {
+            return this.systemPromptKindList.map((item) => ({ value: item.value, title: item.label }));
+        },
         availableTabs() {
             return this.tabs.filter(t => t.condition());
         },

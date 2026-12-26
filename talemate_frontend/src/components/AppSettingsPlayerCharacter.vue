@@ -1,10 +1,10 @@
 <template>
     <v-row>
-        <v-col cols="6">
+        <v-col cols="12" sm="6">
             <v-text-field v-model="config.game.default_player_character.name"
                 label="Name"></v-text-field>
         </v-col>
-        <v-col cols="6">
+        <v-col cols="12" sm="6">
             <v-text-field v-model="config.game.default_player_character.gender"
                 label="Gender"></v-text-field>
         </v-col>

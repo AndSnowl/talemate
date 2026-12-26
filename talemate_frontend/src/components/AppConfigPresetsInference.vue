@@ -12,14 +12,14 @@
     <v-card elevation="0" density="compact">
         <v-card-text>
             <v-row>
-                <v-col cols="4">
+                <v-col cols="12" md="4">
                     <v-select v-model="group" :items="groupItems" label="Group" variant="underlined">
                         <template v-slot:append-inner>
                             <v-icon color="delete" v-if="group !== ''" @click="$refs.confirmDeleteGroup.initiateAction({group: group})">mdi-close-circle-outline</v-icon>
                         </template>
                     </v-select>
                 </v-col>
-                <v-col cols="8" class="text-right">
+                <v-col cols="12" md="8" class="text-right">
                     <v-text-field v-model="newGroupName" @keydown.enter="createGroup" label="New Group Name" variant="underlined" messages="[Enter] to create a new group. Parameters will be copied from current group.">
                     </v-text-field>
                 </v-col>
@@ -30,25 +30,25 @@
 
 
 
-    <v-row>
-        <v-col cols="4">
+    <ListEditorLayout :items="presetItems" :model-value="selected[0] ?? null" label="Action type" @update:model-value="(v) => selected = [v]">
+        <template #list>
             <!-- list with all presets by key, read from `config` -->
             <v-list slim selectable v-model:selected="selected" color="primary">
                 <v-list-item v-for="(preset, preset_key) in config.inference" :key="preset_key" :value="preset_key" prepend-icon="mdi-tune">
                     <v-list-item-title>{{ toLabel(preset_key) }}</v-list-item-title>
                 </v-list-item>
             </v-list>
-        </v-col>
-        <v-col cols="8">
+        </template>
+        <template #editor>
             <div v-if="selected.length === 1">
                 <v-form>
                     <v-card>
                         <v-card-title>
                             <v-row no-gutters>
-                                <v-col cols="6">
+                                <v-col cols="12" md="6">
                                     {{ toLabel(selected[0]) }}
                                 </v-col>
-                                <v-col cols="6" class="text-right">
+                                <v-col cols="12" md="6" class="text-right">
                                     <v-btn variant="text" size="small" color="primary" prepend-icon="mdi-content-copy" @click="$refs.confirmApplyToAll.initiateAction({preset: toLabel(selected[0])})">Apply to all</v-btn>
                                     <v-btn variant="text" size="small" color="warning" prepend-icon="mdi-refresh" @click="$refs.confirmReset.initiateAction({preset: toLabel(selected[0])})">Reset</v-btn>
                                 </v-col>
@@ -64,8 +64,8 @@
             <div v-else>
                 <v-alert class="text-medium-emphasis" variant="text">Select an action type to edit</v-alert>
             </div>
-        </v-col>
-    </v-row>
+        </template>
+    </ListEditorLayout>
 
     <ConfirmActionPrompt ref="confirmApplyToAll" @confirm="applyToAll" actionLabel="Apply to all action types" icon="mdi-content-copy" color="primary" confirmText="Apply" cancelText="Cancel" :maxWidth="400" description="Apply the parameter values of {preset} to all other action types in this group? This will overwrite their current values." />
 
@@ -78,6 +78,7 @@
 
 import ConfirmActionPrompt from './ConfirmActionPrompt.vue';
 import InferenceParamsForm from './InferenceParamsForm.vue';
+import ListEditorLayout from './ListEditorLayout.vue';
 import { hasOwnName } from '@/utils/nameKeyedMap';
 import {
     addPresetGroup,
@@ -92,11 +93,15 @@ export default {
     components: {
         ConfirmActionPrompt,
         InferenceParamsForm,
+        ListEditorLayout,
     },
     props: {
         immutableConfig: Object,
     },
     computed: {
+        presetItems() {
+            return Object.keys(this.config.inference || {}).map((key) => ({ value: key, title: this.toLabel(key) }));
+        },
         groupItems() {
             return presetGroupItems(this.config);
         },

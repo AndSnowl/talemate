@@ -14,7 +14,7 @@
         
         <v-divider class="mb-3"></v-divider>
         
-        <v-table density="compact">
+        <v-table density="compact" class="stack-table stack-table--rows">
             <thead>
                 <tr>
                     <th class="text-left" style="padding: 8px 12px;">Visual Type</th>
@@ -31,7 +31,7 @@
                             <div class="text-body-small font-weight-medium">Portrait</div>
                         </div>
                     </td>
-                    <td style="padding: 4px 12px;">
+                    <td data-label="Render Cadence" style="padding: 4px 12px;">
                         <v-select
                             v-model="config.avatar.cadence"
                             :items="cadenceOptions"
@@ -41,7 +41,7 @@
                             style="max-width: 200px;"
                         ></v-select>
                     </td>
-                    <td style="padding: 4px 12px;">
+                    <td data-label="Display Size" style="padding: 4px 12px;">
                         <v-select
                             v-model="config.avatar.size"
                             :items="sizeOptions"
@@ -51,7 +51,7 @@
                             style="max-width: 200px;"
                         ></v-select>
                     </td>
-                    <td></td>
+                    <td data-label="Auto Backdrop"></td>
                 </tr>
                 <tr>
                     <td style="padding: 4px 12px;">
@@ -60,7 +60,7 @@
                             <div class="text-body-small font-weight-medium">Card</div>
                         </div>
                     </td>
-                    <td style="padding: 4px 12px;">
+                    <td data-label="Render Cadence" style="padding: 4px 12px;">
                         <v-select
                             v-model="config.card.cadence"
                             :items="cadenceOptionsNoChange"
@@ -70,7 +70,7 @@
                             style="max-width: 200px;"
                         ></v-select>
                     </td>
-                    <td style="padding: 4px 12px;">
+                    <td data-label="Display Size" style="padding: 4px 12px;">
                         <v-select
                             v-model="config.card.size"
                             :items="sizeOptions"
@@ -80,7 +80,7 @@
                             style="max-width: 200px;"
                         ></v-select>
                     </td>
-                    <td></td>
+                    <td data-label="Auto Backdrop"></td>
                 </tr>
                 <tr>
                     <td style="padding: 4px 12px;">
@@ -89,7 +89,7 @@
                             <div class="text-body-small font-weight-medium">Scene Illustration</div>
                         </div>
                     </td>
-                    <td style="padding: 4px 12px;">
+                    <td data-label="Render Cadence" style="padding: 4px 12px;">
                         <v-select
                             v-model="config.scene_illustration.cadence"
                             :items="cadenceOptionsNoChange"
@@ -99,7 +99,7 @@
                             style="max-width: 200px;"
                         ></v-select>
                     </td>
-                    <td style="padding: 4px 12px;">
+                    <td data-label="Display Size" style="padding: 4px 12px;">
                         <v-select
                             v-model="config.scene_illustration.size"
                             :items="sizeOptions"
@@ -109,7 +109,7 @@
                             style="max-width: 200px;"
                         ></v-select>
                     </td>
-                    <td style="padding: 4px 12px;">
+                    <td data-label="Auto Backdrop" style="padding: 4px 12px;">
                         <v-checkbox
                             v-model="config.scene_illustration.auto_backdrop"
                             color="primary"
@@ -125,7 +125,7 @@
                             <div class="text-body-small font-weight-medium">Scene Background</div>
                         </div>
                     </td>
-                    <td style="padding: 4px 12px;">
+                    <td data-label="Render Cadence" style="padding: 4px 12px;">
                         <v-select
                             v-model="config.scene_background.cadence"
                             :items="cadenceOptionsNoChange"
@@ -135,7 +135,7 @@
                             style="max-width: 200px;"
                         ></v-select>
                     </td>
-                    <td style="padding: 4px 12px;">
+                    <td data-label="Display Size" style="padding: 4px 12px;">
                         <v-select
                             v-model="config.scene_background.size"
                             :items="sizeOptions"
@@ -145,7 +145,7 @@
                             style="max-width: 200px;"
                         ></v-select>
                     </td>
-                    <td></td>
+                    <td data-label="Auto Backdrop"></td>
                 </tr>
             </tbody>
         </v-table>
@@ -341,3 +341,30 @@ export default {
     },
 }
 </script>
+
+<style scoped>
+@media (max-width: 959px) {
+    .stack-table thead { display: none; }
+    .stack-table tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        padding: 8px 0;
+        border-bottom: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
+    }
+    .stack-table td {
+        display: block;
+        height: auto !important;
+        border: none !important;
+    }
+    .stack-table td:empty { display: none; }
+    .stack-table td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 0.75rem;
+        opacity: 0.7;
+    }
+    .stack-table--rows td { flex: 1 0 100%; }
+    .stack-table :deep(.v-select) { max-width: none !important; }
+}
+</style>

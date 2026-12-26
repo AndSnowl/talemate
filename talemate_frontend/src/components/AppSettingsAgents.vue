@@ -1,9 +1,11 @@
 <template>
-    <v-row ref="settingsContent">
-        <v-col cols="4">
+    <ListEditorLayout ref="settingsContent" :items="agentItems" :model-value="selectedName" label="Agent" @update:model-value="(v) => selected = [v]">
+        <template #before>
             <v-alert v-if="agents.length === 0" color="muted" variant="text" density="compact" icon="mdi-information-outline" class="mb-2">
                 Waiting for agent status.
             </v-alert>
+        </template>
+        <template #list>
             <v-list slim selectable mandatory v-model:selected="selected" color="primary" density="compact">
                 <v-list-item v-for="agent in agents" :key="agent.name" :value="agent.name" :data-setting-anchor="`agent-${agent.name}`">
                     <template v-slot:prepend>
@@ -34,11 +36,11 @@
                     </template>
                 </v-list-item>
             </v-list>
-        </v-col>
+        </template>
 
-        <v-col cols="8">
+        <template #editor>
             <div v-if="selectedAgent">
-                <div class="d-flex align-center mb-2">
+                <div class="d-flex align-center flex-wrap mb-2">
                     <v-icon class="mr-2" color="primary">mdi-transit-connection-variant</v-icon>
                     <span class="text-body-large">{{ selectedAgent.label || selectedAgent.name }}</span>
                     <v-spacer></v-spacer>
@@ -167,8 +169,8 @@
                 </v-expansion-panels>
             </div>
             <v-alert v-else class="text-medium-emphasis" variant="text">Select an agent to configure</v-alert>
-        </v-col>
-    </v-row>
+        </template>
+    </ListEditorLayout>
 
     <RequestInput
         ref="namingDialog"
@@ -187,6 +189,7 @@ import { agentActionConditionMet } from '@/utils/uxConditions';
 import { scrollSettingIntoView } from '@/utils/settingsScroll';
 import { countOverrides } from '@/utils/agentActionOverrides';
 import { hasOwnName } from '@/utils/nameKeyedMap';
+import ListEditorLayout from './ListEditorLayout.vue';
 import AgentConfigSection from './AgentConfigSection.vue';
 import AgentSceneSettings from './AgentSceneSettings.vue';
 import KnowledgeEffortSlider from './KnowledgeEffortSlider.vue';
@@ -259,6 +262,7 @@ const REGISTRY_COMPONENTS = {
 export default {
     name: 'AppSettingsAgents',
     components: {
+        ListEditorLayout,
         AgentConfigSection,
         AgentSceneSettings,
         DynamicAgentRegistry,
@@ -321,6 +325,9 @@ export default {
         }
     },
     computed: {
+        agentItems() {
+            return this.agents.map((agent) => ({ value: agent.name, title: agent.label || agent.name }));
+        },
         agents() {
             // same ordering the agent drawer uses — by label
             return Object.values(this.liveAgents).sort((a, b) => (a.label || a.name).localeCompare(b.label || b.name));

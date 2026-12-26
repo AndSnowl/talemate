@@ -10,7 +10,7 @@
         </v-col>
     </v-row>
     <v-row>
-        <v-col cols="6" data-setting-anchor="max_backscroll">
+        <v-col cols="12" sm="6" data-setting-anchor="max_backscroll">
             <v-number-input v-model="config.game.general.max_backscroll" label="Max backscroll" messages="Maximum number of messages to keep in the scene backscroll"></v-number-input>
         </v-col>
     </v-row>
@@ -25,10 +25,10 @@
         </v-col>
     </v-row>
     <v-row>
-        <v-col cols="6" data-setting-anchor="scene_header_slot_a">
+        <v-col cols="12" sm="6" data-setting-anchor="scene_header_slot_a">
             <v-select v-model="config.game.scene_header.slot_a" :items="headerItems" :item-props="headerItemProps" label="Left of the title" multiple chips closable-chips messages="Information items shown left of the scene title."></v-select>
         </v-col>
-        <v-col cols="6" data-setting-anchor="scene_header_slot_b">
+        <v-col cols="12" sm="6" data-setting-anchor="scene_header_slot_b">
             <v-select v-model="config.game.scene_header.slot_b" :items="headerItems" :item-props="headerItemProps" label="Right of the title" multiple chips closable-chips messages="Information items shown right of the scene title."></v-select>
         </v-col>
     </v-row>
