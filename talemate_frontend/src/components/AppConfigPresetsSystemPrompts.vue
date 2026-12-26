@@ -117,7 +117,11 @@ export default {
             return !!this.$vuetify.display.smAndDown;
         },
         promptItems() {
-            return this.systemPromptKindList.map((item) => ({ value: item.value, title: item.label }));
+            return this.systemPromptKindList.map((item) => ({
+                value: item.value,
+                title: item.label,
+                marks: this.hasOverride(item.value) ? [{ icon: 'mdi-pencil', color: 'highlight5', text: 'Overridden' }] : [],
+            }));
         },
         availableTabs() {
             return this.tabs.filter(t => t.condition());

@@ -142,7 +142,18 @@ export default {
             return !!this.$vuetify.display.smAndDown;
         },
         clientItems() {
-            return this.clientNames.map((name) => ({ value: name, title: name }));
+            return this.clientNames.map((name) => {
+                const hint = this.modelHint(name);
+                const type = this.typeTitle(this.config.clients[name].type);
+                return {
+                    value: name,
+                    title: name,
+                    busy: this.statusOf(name) === 'busy',
+                    color: this.statusColor(name),
+                    subtitle: hint ? `${type} — ${hint}` : type,
+                    chips: this.liveStatus[name] ? [] : [{ text: 'Unsaved', color: 'warning' }],
+                };
+            });
         },
         paramsPinned() {
             return !!this.selectedName && pinnedPanelClient(this.config?.presets) === this.selectedName;

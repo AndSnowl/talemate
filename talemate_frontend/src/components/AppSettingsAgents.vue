@@ -326,7 +326,22 @@ export default {
     },
     computed: {
         agentItems() {
-            return this.agents.map((agent) => ({ value: agent.name, title: agent.label || agent.name }));
+            return this.agents.map((agent) => {
+                const marks = [];
+                if (agent.data.experimental) marks.push({ icon: 'mdi-flask-outline', color: 'warning', text: 'Experimental' });
+                if (agent.meta && agent.meta.essential === false) marks.push({ icon: 'mdi-circle-outline', color: 'muted', text: 'Optional — Talemate runs without it' });
+                let subtitle = this.clientHint(agent);
+                if (!subtitle) subtitle = agent.data.requires_llm_client ? 'No client assigned' : 'No LLM client needed';
+                return {
+                    value: agent.name,
+                    title: agent.label || agent.name,
+                    busy: this.isBusy(agent),
+                    busyColor: agent.status === 'busy_bg' ? 'secondary' : 'primary',
+                    color: this.statusColor(agent),
+                    subtitle,
+                    marks,
+                };
+            });
         },
         agents() {
             // same ordering the agent drawer uses — by label

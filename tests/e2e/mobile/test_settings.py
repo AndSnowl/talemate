@@ -111,22 +111,85 @@ def test_clients_page_fits(phone_page):
         assert box["x"] >= 0 and box["x"] + box["width"] <= PHONE_W, name
 
 
+def test_list_select_keeps_item_status(phone_page):
+    page = phone_page
+    _close_clients_if_open(page)
+    _settings_page(page, "Clients")
+    _add_client(page)
+    select = _select(page)
+    # the selection shows the status dot, the type hint and the Unsaved marker
+    selection = select.get_by_test_id("list-select-selection")
+    expect(selection.get_by_test_id("item-status")).to_be_visible()
+    expect(selection.get_by_test_id("item-chip")).to_have_text("Unsaved")
+    expect(selection.locator(".text-body-small")).to_be_visible()
+    # and so does the open list
+    select.click()
+    row = page.locator(".v-overlay--active .v-list-item").first
+    expect(row.get_by_test_id("item-status")).to_be_visible()
+    expect(row.get_by_test_id("item-chip")).to_have_text("Unsaved")
+    expect(row.locator(".v-list-item-subtitle")).to_be_visible()
+    page.keyboard.press("Escape")
+    # agents without a client say so
+    _settings_page(page, "Agents")
+    select = _select(page)
+    select.click()
+    rows = page.locator(".v-overlay--active .v-list-item")
+    rows.first.wait_for(state="visible", timeout=TIMEOUT_MS)
+    expect(rows.get_by_text("No client assigned").first).to_be_visible()
+    expect(rows.first.get_by_test_id("item-status")).to_be_visible()
+
+
+def test_unsaved_marker_is_a_label(phone_page):
+    page = phone_page
+    _close_clients_if_open(page)
+    _settings_page(page, "Clients")
+    _add_client(page)
+    expect(page.get_by_test_id("settings-unsaved")).to_have_text("Unsaved")
+
+
+def test_onboarding_close_clear_of_title(app, browser):
+    context = browser.new_context(
+        viewport={"width": PHONE_W, "height": 915}, is_mobile=True, has_touch=True
+    )
+    try:
+        page = context.new_page()
+        page.goto(app.frontend_url)
+        close = page.locator(".wizard-close")
+        close.wait_for(state="visible", timeout=TIMEOUT_MS)
+        page.wait_for_timeout(600)
+        title = page.get_by_text("Welcome to Talemate")
+        c = close.bounding_box()
+        t = title.evaluate(
+            """(el) => { const r = document.createRange(); r.selectNodeContents(el);
+                const b = r.getBoundingClientRect(); return {x: b.x, right: b.right, y: b.y, bottom: b.bottom}; }"""
+        )
+        assert t["right"] <= c["x"] or t["bottom"] <= c["y"], (c, t)
+        assert page.locator(".wizard-card").bounding_box()["width"] == PHONE_W
+    finally:
+        context.close()
+
+
 def test_agents_page_fits(phone_page):
     page = phone_page
     _close_clients_if_open(page)
     _settings_page(page, "Agents")
     select = _select(page)
     expect(select).to_be_visible(timeout=TIMEOUT_MS)
-    text = select.locator(".v-select__selection-text")
+    text = select.locator(".list-select-selection .text-truncate").first
     expect(text).to_be_visible()
-    assert text.evaluate("(e) => e.scrollWidth <= e.clientWidth")
+    assert text.evaluate("(e) => e.scrollWidth <= e.clientWidth"), text.evaluate("(e) => [e.textContent, e.scrollWidth, e.clientWidth, e.className]")
     assert _width(select) >= 300
     # the open list shows whole names too
     select.click()
     items = page.locator(".v-overlay--active .v-list-item-title")
     items.first.wait_for(state="visible", timeout=10_000)
     assert items.count() >= 3
-    assert all(items.nth(i).evaluate("(e) => e.scrollWidth <= e.clientWidth") for i in range(items.count()))
+    cut = [
+        items.nth(i).evaluate("(e) => [e.textContent, e.scrollWidth, e.clientWidth]")
+        for i in range(items.count())
+        if not items.nth(i).evaluate("(e) => e.scrollWidth <= e.clientWidth")
+    ]
+    assert not cut, cut
     page.keyboard.press("Escape")
     # editor fields use the full width
     field = page.locator(".app-settings-content .v-expansion-panel .v-field").first

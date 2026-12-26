@@ -6,7 +6,7 @@
         :scrollable="scrollable"
         :persistent="persistent"
         :fullscreen="phone"
-        v-bind="dialogAttrs"
+        v-bind="dialogAttrs()"
         @update:model-value="$emit('update:modelValue', $event)">
         <template v-for="(_, name) in $slots" #[name]="slotProps">
             <slot :name="name" v-bind="slotProps || {}" :phone="phone"></slot>
@@ -29,7 +29,10 @@ export default {
         phone() {
             return !!this.$vuetify.display.smAndDown;
         },
-        // a fullscreen dialog fills the screen: fixed widths would win over it
+    },
+    methods: {
+        // a fullscreen dialog fills the screen: fixed widths would win over it.
+        // A method, not a computed: $attrs is not reactive, so this is read at render time.
         dialogAttrs() {
             if (!this.phone) {
                 return this.$attrs;

@@ -9,7 +9,7 @@
                 <template v-if="dirty">
                     <v-btn v-if="phone" color="muted" variant="text" icon="mdi-undo" aria-label="Discard" @click="discard"></v-btn>
                     <v-btn v-else color="muted" variant="text" prepend-icon="mdi-undo" @click="discard">Discard</v-btn>
-                    <v-icon v-if="phone" color="warning" size="x-small" class="mr-2" aria-label="Unsaved changes" title="Unsaved changes">mdi-circle</v-icon>
+                    <v-chip v-if="phone" size="x-small" label color="warning" variant="text" class="mr-1" data-testid="settings-unsaved">Unsaved</v-chip>
                     <span v-else class="text-muted text-body-small mr-2">Unsaved changes.</span>
                 </template>
                 <v-chip v-if="agentApplyPending && !saveErrorIsApplyFailure" size="small" label color="warning" variant="text" prepend-icon="mdi-alert-circle-outline" class="mr-2">

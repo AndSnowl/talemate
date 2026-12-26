@@ -170,10 +170,12 @@ export default {
     computed: {
         presetItems() {
             return [
-                { value: '$NEW', title: 'Add new' },
+                { value: '$NEW', title: 'Add new', icon: 'mdi-plus' },
                 ...Object.entries(this.config.embeddings || {}).map(([key, preset]) => ({
                     value: key,
                     title: preset.model || preset.client || key,
+                    subtitle: preset.client ? preset.client : preset.embeddings,
+                    icon: 'mdi-tune',
                 })),
             ];
         },
