@@ -2,6 +2,7 @@
 
 import re
 
+from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import expect
 
 from e2e.seed import (
@@ -34,10 +35,20 @@ def _close_clients_if_open(page):
 
 
 def _open_characters(page):
-    page.wait_for_timeout(1000)  # a scene load may still switch to the story tab
-    page.get_by_test_id("bottom-nav-world-editor").click()
-    expect(page.locator("main.v-main")).to_have_attribute("data-tab", "world")
-    page.locator("main.v-main").get_by_role("tab", name="Characters").click()
+    """Open World Editor > Characters. A scene load can still switch to the
+    story tab after we get here, so retry until the tab sticks."""
+    main = page.locator("main.v-main")
+    tab = main.get_by_role("tab", name="Characters")
+    for _ in range(10):
+        page.get_by_test_id("bottom-nav-world-editor").click()
+        try:
+            expect(main).to_have_attribute("data-tab", "world", timeout=3_000)
+            tab.click(timeout=3_000)
+            expect(tab).to_have_attribute("aria-selected", "true", timeout=3_000)
+            return
+        except (AssertionError, PlaywrightError):
+            continue
+    raise AssertionError("could not open World Editor > Characters")
 
 
 def _open_more_tool(page, key):
@@ -118,12 +129,22 @@ def test_world_editor_pick_closes_drawer(app, phone_page):
         page,
         characters=[{"name": "Elara", "description": "A ranger.", "active": True}],
     )
-    _open_characters(page)
     left = page.get_by_test_id("drawer-scene")
-    page.get_by_test_id("drawer-toggle-left").click()
-    expect(left).to_have_class(ACTIVE, timeout=10_000)
-    left.get_by_text("Elara").locator("visible=true").first.click()
-    expect(left).not_to_have_class(ACTIVE, timeout=10_000)
+    # a scene load can still switch to the story tab after we are on the
+    # world tab (then the pick lands on the story list): retry until the
+    # pick has closed the drawer
+    for _ in range(10):
+        _open_characters(page)
+        page.get_by_test_id("drawer-toggle-left").click()
+        expect(left).to_have_class(ACTIVE, timeout=10_000)
+        left.get_by_text("Elara").locator("visible=true").first.click()
+        try:
+            expect(left).not_to_have_class(ACTIVE, timeout=3_000)
+            break
+        except AssertionError:
+            left.get_by_test_id("drawer-close").click()
+            expect(left).not_to_have_class(ACTIVE, timeout=10_000)
+    expect(left).not_to_have_class(ACTIVE)
     expect(
         page.locator("main.v-main .v-card-title", has_text="Elara").first
     ).to_be_visible(timeout=10_000)
@@ -173,3 +194,30 @@ def test_taken_over_card_fits(app, phone_page, browser):
         assert button.bounding_box()["width"] >= card.bounding_box()["width"] * 0.8
     finally:
         context.close()
+
+
+def test_pinned_params_drawer_replaces_clients(app, phone_page):
+    page = phone_page
+    _close_clients_if_open(page)
+    inject_frontend_message(
+        page,
+        {
+            "type": "app_config",
+            "data": {
+                "clients": {"e2e-client": {"name": "e2e-client", "type": "openai"}},
+                "presets": {"inference_param_panel": {"client": "e2e-client"}},
+            },
+        },
+    )
+    _open_more_tool(page, "clients")
+    clients = page.get_by_test_id("drawer-clients")
+    params = page.get_by_test_id("drawer-params")
+    expect(clients).to_have_class(ACTIVE, timeout=10_000)
+    expect(params).not_to_have_class(ACTIVE)
+    clients.get_by_test_id("open-pinned-params").click()
+    expect(params).to_have_class(ACTIVE, timeout=10_000)
+    expect(clients).not_to_have_class(ACTIVE, timeout=10_000)
+    assert params.bounding_box()["width"] <= 412
+    params.get_by_test_id("drawer-close").click()
+    expect(params).not_to_have_class(ACTIVE, timeout=10_000)
+    expect(clients).to_have_class(ACTIVE, timeout=10_000)

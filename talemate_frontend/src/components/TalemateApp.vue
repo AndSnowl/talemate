@@ -237,6 +237,7 @@
         </v-alert>
 
         <v-list>
+          <v-list-item v-if="phone && inferenceParamsClient" prepend-icon="mdi-tune" title="Pinned parameters" :subtitle="inferenceParamsClient" data-testid="open-pinned-params" @click="toggleNavigation('params', true)"></v-list-item>
           <AIClient ref="aiClient" @clients-updated="saveClients" @client-assigned="saveAgents" @open-app-config="openAppConfig" @pin-inference-params="pinInferenceParams" :immutable-config="appConfig" :app-config="appConfig"></AIClient>
           <v-divider></v-divider>
           <template v-if="decisionModelStatus">
@@ -249,7 +250,8 @@
       </v-navigation-drawer>
 
       <!-- inference parameter panel, beside the clients drawer -->
-      <v-navigation-drawer v-if="inferenceParamsClient" :model-value="drawer" app location="right" width="360" disable-resize-watcher>
+      <v-navigation-drawer v-if="inferenceParamsClient" :model-value="phone ? paramsDrawer : drawer" app location="right" width="360" disable-resize-watcher data-testid="drawer-params" @update:model-value="phone && !$event && closeParamsDrawer()">
+        <div v-if="phone" class="drawer-close-row"><v-btn icon="mdi-close" variant="text" aria-label="Close" data-testid="drawer-close" @click="closeParamsDrawer"></v-btn></div>
         <ClientInferenceParamsPanel :immutable-config="appConfig" :client-name="inferenceParamsClient" @unpin="pinInferenceParams(null)" />
       </v-navigation-drawer>
 
@@ -626,6 +628,7 @@ const DRAWER_FLAGS = {
   debug: 'debugDrawer',
   directorConsole: 'directorConsoleDrawer',
   help: 'helpDrawer',
+  params: 'paramsDrawer',
 };
 // import debounce
 import { debounce } from 'lodash';
@@ -797,6 +800,8 @@ export default {
       sceneDrawer: window.innerWidth >= PHONE_MAX_WIDTH,
       // the unconfigured-app Clients drawer opens by itself once per page load
       clientsDrawerAutoOpened: false,
+      // phone: the pinned inference parameters panel, shown instead of the Clients drawer
+      paramsDrawer: false,
       debugDrawer: false,
       directorConsoleDrawer: false,
       helpDrawer: false,
@@ -2199,6 +2204,7 @@ export default {
       return this.configSaveQueue.saveAppConfig(mutate, options);
     },
     pinInferenceParams(clientName) {
+      if (clientName && this.phone) this.toggleNavigation('params', true);
       this.saveAppConfig((config) => {
         config.presets.inference_param_panel.client = clientName;
       }, { label: 'inference presets' });
@@ -2273,6 +2279,11 @@ export default {
         if (name !== keep) this[flag] = false;
       }
     },
+    // phone: closing the pinned parameters panel goes back to the Clients drawer
+    closeParamsDrawer() {
+      this.paramsDrawer = false;
+      this.drawer = true;
+    },
     closeDrawer(navigation) {
       this[DRAWER_FLAGS[navigation]] = false;
     },
@@ -2293,6 +2304,8 @@ export default {
         this.directorConsoleDrawer = open || !this.directorConsoleDrawer;
       else if (navigation == "help")
         this.helpDrawer = open || !this.helpDrawer;
+      else if (navigation == "params")
+        this.paramsDrawer = open || !this.paramsDrawer;
       this.closeOtherDrawers(navigation);
     },
     buildUxSnapshot() {
