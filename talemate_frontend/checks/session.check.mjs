@@ -98,14 +98,9 @@ check('attached_stops_a_load_only_when_the_backend_has_no_scene', () => {
     assert.equal(nextStateOnAttached({ sceneActive: true }, { scene_active: true }).stopLoading, false);
 });
 
-check('resync_opens_the_scene_after_a_page_load_or_from_elsewhere', () => {
-    assert.equal(resyncShowsScene('take', 'home'), true);
-    assert.equal(resyncShowsScene('take', 'main'), true);
-    assert.equal(resyncShowsScene('resume', 'home'), true);
-    assert.equal(resyncShowsScene('resume', 'settings'), true);
-    assert.equal(resyncShowsScene('resume', 'main'), false);
-    assert.equal(resyncShowsScene('resume', 'world'), false);
-    assert.equal(resyncShowsScene('resume', 'package_manager'), false);
+check('resync_opens_the_scene_only_after_a_page_load', () => {
+    assert.equal(resyncShowsScene('take'), true);
+    assert.equal(resyncShowsScene('resume'), false);
 });
 
 function fakeSocket(readyState) {

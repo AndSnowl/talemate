@@ -753,6 +753,8 @@ export default {
       ready: false,
       messageInput: '',
       reconnectInterval: 3000,
+      // the retry onclose scheduled, until it fires or a connect starts
+      reconnectTimer: null,
       passiveCharacters: [],
       inactiveCharacters: [],
       activeCharacters: [],
@@ -1097,6 +1099,7 @@ export default {
     document.removeEventListener('wheel', this.onDocumentWheel, { passive: true });
     document.removeEventListener('visibilitychange', this.onPageShown);
     window.removeEventListener('pageshow', this.onPageShown);
+    clearTimeout(this.reconnectTimer);
     // Cleanup scene assets requester (flushes any pending requests)
     if (this._sceneAssetsRequester) {
       this._sceneAssetsRequester.cleanup({ flush: true });
@@ -1260,6 +1263,9 @@ export default {
         return;
       }
 
+      // a connect started early (the page woke up) replaces the pending retry
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
       this.connecting = true;
       let currentUrl = new URL(window.location.href);
       let envWebsocketUrl = import.meta.env.VITE_TALEMATE_BACKEND_WEBSOCKET_URL;
@@ -1326,7 +1332,9 @@ export default {
         this.connecting = false;
         if (this.reconnect) {
           // Wait for the configured reconnectInterval before trying again to reduce rapid retry loops
-          setTimeout(() => {
+          clearTimeout(this.reconnectTimer);
+          this.reconnectTimer = setTimeout(() => {
+            this.reconnectTimer = null;
             this.connect();
           }, this.reconnectInterval);
         }
@@ -1457,7 +1465,7 @@ export default {
           this.clearUxInteractions(); // the backend replays the pending ones
           this.$refs.generationErrorDialog.closeAll(); // and the open generation errors
           this.requestAppConfig();
-          if (resyncShowsScene(this.helloMode, this.tab)) {
+          if (resyncShowsScene(this.helloMode)) {
             this.$nextTick(() => {
               this.tab = 'main';
             });

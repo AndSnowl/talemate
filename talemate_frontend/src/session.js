@@ -48,14 +48,10 @@ export function nextStateOnAttached(state, data) {
     };
 }
 
-// The tabs that only exist while a scene is loaded.
-const SCENE_TABS = ['main', 'world', 'package_manager'];
-
 // On a resync `scene.loaded`: open the scene's tab after a page load (or
-// Use here), or when the page shows something else than the scene; a tab
-// already in the scene that just reconnected stays where it is.
-export function resyncShowsScene(helloMode, tab) {
-    return helloMode === 'take' || !SCENE_TABS.includes(tab);
+// Use here); a tab that just reconnected stays on whatever it shows.
+export function resyncShowsScene(helloMode) {
+    return helloMode === 'take';
 }
 
 // WebSocket.OPEN / CONNECTING, without needing the browser global.
