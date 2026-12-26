@@ -1,4 +1,6 @@
-from talemate.server.session import SessionMemory
+import json
+
+from talemate.server.session import TAKEN_OVER, Session, SessionMemory
 
 
 def ux_present(ux_id):
@@ -102,3 +104,83 @@ def test_record_never_raises_on_malformed_messages():
     ):
         memory.record(message)
     assert memory.replay(True, set()) == []
+
+
+class FakeSocket:
+    def __init__(self):
+        self.sent: list[dict] = []
+        self.closed = False
+
+    async def send(self, data):
+        self.sent.append(json.loads(data))
+
+    async def close(self):
+        self.closed = True
+
+
+async def test_first_resume_attaches_when_no_owner():
+    session = Session()
+    a = FakeSocket()
+    assert await session.attach(a, "a", "resume") is True
+    assert session.socket is a
+    assert session.owner_id == "a"
+    assert a.sent == []
+
+
+async def test_resume_from_owner_attaches():
+    session = Session()
+    a1, a2 = FakeSocket(), FakeSocket()
+    await session.attach(a1, "a", "take")
+    session.detach(a1)
+    assert await session.attach(a2, "a", "resume") is True
+    assert session.socket is a2
+
+
+async def test_resume_from_other_id_refused_while_detached_owner_exists():
+    session = Session()
+    a, b = FakeSocket(), FakeSocket()
+    await session.attach(a, "a", "take")
+    session.detach(a)
+    assert await session.attach(b, "b", "resume") is False
+    assert b.sent == [TAKEN_OVER]
+    assert b.closed
+    assert session.owner_id == "a"
+    assert session.socket is None
+
+
+async def test_take_displaces_live_owner():
+    session = Session()
+    a, b = FakeSocket(), FakeSocket()
+    await session.attach(a, "a", "take")
+    assert await session.attach(b, "b", "take") is True
+    assert a.sent == [TAKEN_OVER]
+    assert a.closed
+    assert session.socket is b
+    assert session.owner_id == "b"
+
+
+async def test_same_owner_replaces_its_own_stale_socket():
+    session = Session()
+    a1, a2 = FakeSocket(), FakeSocket()
+    await session.attach(a1, "a", "resume")
+    await session.attach(a2, "a", "resume")
+    assert a1.closed
+    assert a1.sent == []
+    assert session.socket is a2
+
+
+async def test_attach_discards_queued_messages():
+    session = Session()
+    for i in range(3):
+        session.queue.put_nowait({"n": i})
+    await session.attach(FakeSocket(), "a", "resume")
+    assert session.queue.empty()
+
+
+async def test_detach_of_old_socket_is_ignored():
+    session = Session()
+    a, b = FakeSocket(), FakeSocket()
+    await session.attach(a, "a", "take")
+    await session.attach(b, "b", "take")
+    session.detach(a)
+    assert session.socket is b
