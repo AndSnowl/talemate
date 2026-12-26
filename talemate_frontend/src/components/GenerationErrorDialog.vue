@@ -10,6 +10,10 @@
                     {{ errorMessage }}
                     <span v-if="statusCode" class="text-muted"> (HTTP {{ statusCode }})</span>
                 </v-alert>
+                <p v-if="touch" class="text-body-small text-warning mb-2" data-testid="ignore-warning">
+                    <v-icon icon="mdi-debug-step-over" size="x-small" class="mr-1"></v-icon>
+                    Ignore proceeds with an empty response, which may cause consistency issues.
+                </p>
                 <p v-if="queue.length" class="text-muted text-body-small mb-0">
                     <v-icon icon="mdi-layers" size="x-small" class="mr-1"></v-icon>
                     {{ queue.length }} more error{{ queue.length > 1 ? 's' : '' }} pending
@@ -17,7 +21,7 @@
             </v-card-text>
             <v-card-actions>
                 <v-btn :disabled="responding" @click="respond('cancel')" prepend-icon="mdi-cancel" color="delete">Cancel</v-btn>
-                <v-tooltip location="top" text="Proceeds with an empty response, which may cause consistency issues.">
+                <v-tooltip :disabled="touch" location="top" text="Proceeds with an empty response, which may cause consistency issues.">
                     <template v-slot:activator="{ props }">
                         <v-btn v-bind="props" :disabled="responding" @click="respond('ignore')" prepend-icon="mdi-debug-step-over" color="warning" variant="text">Ignore</v-btn>
                     </template>
@@ -30,10 +34,13 @@
 </template>
 
 <script>
+import { isTouch } from '@/mobile.js';
+
 export default {
     name: 'GenerationErrorDialog',
     data() {
         return {
+            touch: isTouch(),
             dialog: false,
             queue: [],
             requestId: null,

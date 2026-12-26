@@ -8,7 +8,7 @@
         @dragover.prevent
         @drop.prevent="onDrop"
       >
-        <div class="d-flex align-center">
+        <div class="d-flex align-center flex-wrap">
           <v-icon class="mr-2">mdi-tray-arrow-down</v-icon>
           <span>Drag & drop or paste an image here, or</span>
           <v-btn variant="text" class="ml-2" @click="$refs.file.click()">browse</v-btn>

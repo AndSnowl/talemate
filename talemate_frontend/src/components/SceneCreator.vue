@@ -1,5 +1,5 @@
 <template>
-    <v-dialog v-model="dialog" scrollable max-width="50%" @update:model-value="submit('edit')">
+    <ResponsiveDialog v-model="dialog" scrollable max-width="50%" @update:model-value="submit('edit')">
         <v-window>
             <v-card density="compact">
                 <v-card-text>
@@ -21,12 +21,15 @@
                 </v-card-actions>
             </v-card>
         </v-window>
-    </v-dialog> 
+    </ResponsiveDialog> 
 </template>
 
 <script>
+import ResponsiveDialog from './ResponsiveDialog.vue';
+
 export default {
     components: {
+        ResponsiveDialog,
     },
     name: 'SceneCreator',
     data() {

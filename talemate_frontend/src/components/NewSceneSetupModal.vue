@@ -1,5 +1,5 @@
 <template>
-  <v-dialog :model-value="modelValue" max-width="900" @update:model-value="$emit('update:modelValue', $event)">
+  <ResponsiveDialog :model-value="modelValue" max-width="900" @update:model-value="$emit('update:modelValue', $event)">
     <v-card>
       <v-card-title class="text-title-large">
         <v-icon class="mr-2">mdi-script</v-icon>
@@ -94,17 +94,18 @@
         <v-btn color="primary" @click="create">Continue</v-btn>
       </v-card-actions>
     </v-card>
-  </v-dialog>
+  </ResponsiveDialog>
 </template>
 
 <script>
+import ResponsiveDialog from './ResponsiveDialog.vue';
 import CharacterKnowledgeModeComparison from './CharacterKnowledgeModeComparison.vue';
 import KnowledgeEffortSlider from './KnowledgeEffortSlider.vue';
 import { effortMode, globalEffortAgents, stopForMode } from '@/utils/knowledgeEffort';
 
 export default {
   name: 'NewSceneSetupModal',
-  components: { CharacterKnowledgeModeComparison, KnowledgeEffortSlider },
+  components: { ResponsiveDialog, CharacterKnowledgeModeComparison, KnowledgeEffortSlider },
   props: {
     modelValue: {
       type: Boolean,

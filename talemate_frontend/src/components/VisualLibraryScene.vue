@@ -1,6 +1,6 @@
 <template>
   <v-row>
-    <v-col cols="3">
+    <v-col cols="12" md="3">
       <VisualLibraryUpload :scene="scene" />
       <v-card elevation="2">
         <v-card-title>Assets</v-card-title>
@@ -17,7 +17,7 @@
             hide-details="auto"
           ></v-text-field>
         </v-toolbar>
-        <v-card-text style="max-height: 720px; overflow-y: auto;">
+        <v-card-text class="scene-assets-list" style="max-height: 720px; overflow-y: auto;">
           <VisualAssetsTree
             :assets-map="filteredAssetsMap"
             mode="leaf"
@@ -31,7 +31,7 @@
         </v-card-text>
       </v-card>
     </v-col>
-    <v-col cols="9">
+    <v-col cols="12" md="9">
       <div v-if="selectedAsset">
         <div class="d-flex mb-2 flex-wrap">
           <v-btn color="delete" variant="text" @click="confirmDelete" prepend-icon="mdi-close-box-outline">Delete</v-btn>
@@ -533,6 +533,10 @@ export default {
 </script>
 
 <style scoped>
+@media (max-width: 959px) {
+  .scene-assets-list { max-height: 240px !important; }
+}
+
 </style>
 
 

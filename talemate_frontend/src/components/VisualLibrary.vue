@@ -9,7 +9,7 @@
   </v-tooltip>
 
   <!-- Dialog for visual library -->
-  <v-dialog v-model="dialogModel" max-width="1920" min-height="600">
+  <ResponsiveDialog v-model="dialogModel" max-width="1920" min-height="600">
     <v-card>
       <v-toolbar density="comfortable" color="mutedbg">
         <v-toolbar-title class="d-flex align-center">
@@ -162,7 +162,7 @@
         </v-row>
       </v-card-text>
     </v-card>
-  </v-dialog>
+  </ResponsiveDialog>
   <ConfirmActionPrompt
     ref="unsavedChangesConfirm"
     action-label="Unsaved Changes"
@@ -177,6 +177,7 @@
 
 <script>
 import { newUuid } from '@/utils/uuid';
+import ResponsiveDialog from './ResponsiveDialog.vue';
 import VisualLibraryQueue from './VisualLibraryQueue.vue';
 import VisualLibraryPendingQueue from './VisualLibraryPendingQueue.vue';
 import VisualLibraryScene from './VisualLibraryScene.vue';
@@ -186,7 +187,7 @@ import { isNewImage } from '@/session.js';
 
 export default {
   name: 'VisualLibrary',
-  components: { VisualLibraryQueue, VisualLibraryPendingQueue, VisualLibraryScene, ConfirmActionPrompt },
+  components: { ResponsiveDialog, VisualLibraryQueue, VisualLibraryPendingQueue, VisualLibraryScene, ConfirmActionPrompt },
   props: {
     sceneActive: {
       type: Boolean,

@@ -1,5 +1,5 @@
 <template>
-  <v-dialog :model-value="wizardSessionActive" persistent scrollable max-width="960" @update:model-value="onDialogUpdate">
+  <ResponsiveDialog :model-value="wizardSessionActive" persistent scrollable max-width="960" @update:model-value="onDialogUpdate">
     <v-card class="pa-4 wizard-card">
       <v-btn
         class="wizard-close"
@@ -8,7 +8,7 @@
         color="muted"
         @click="dismissWizard"
       />
-      <v-card-title class="text-headline-small text-center mb-6">
+      <v-card-title class="text-headline-small text-center mb-6 wizard-title">
         <v-icon icon="mdi-book-open-page-variant-outline" size="small" class="mr-2" color="primary"></v-icon>
         Welcome to Talemate
       </v-card-title>
@@ -524,11 +524,12 @@
         <v-btn variant="text" color="muted" @click="dismissWizard">Skip setup for now</v-btn>
       </v-card-actions>
     </v-card>
-  </v-dialog>
+  </ResponsiveDialog>
 </template>
 
 <script>
 import { getProperty, setProperty } from 'dot-prop';
+import ResponsiveDialog from './ResponsiveDialog.vue';
 import ClientConfigEditor from './ClientConfigEditor.vue';
 import ModelExpectationsPanel from './ModelExpectationsPanel.vue';
 import { SMALL_CONTEXT_NOTE } from '@/constants/modelExpectations';
@@ -538,6 +539,7 @@ import { cloneNameKeyedMap, isReservedName } from '@/utils/nameKeyedMap';
 export default {
   name: 'OnboardingWizard',
   components: {
+    ResponsiveDialog,
     ClientConfigEditor,
     ModelExpectationsPanel,
   },
@@ -1069,6 +1071,14 @@ export default {
   flex: 1 1 auto;
   overflow-y: auto;
   min-height: 0;
+}
+
+@media (max-width: 959px) {
+  /* keep the title clear of the close button */
+  .wizard-title {
+    padding-inline: 44px;
+    white-space: normal;
+  }
 }
 
 .wizard-close {
