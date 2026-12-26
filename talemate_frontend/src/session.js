@@ -38,7 +38,46 @@ export function modeAfterOpen(mode) {
     return 'resume';
 }
 
-// On session.attached: drop the frontend's scene if the backend has none.
+// On session.attached: drop the frontend's scene if the backend has none,
+// and stop showing a load the backend isn't doing (a load still running
+// is announced by the `scene.loading` that follows).
 export function nextStateOnAttached(state, data) {
-    return { clearScene: Boolean(state.sceneActive) && !data.scene_active };
+    return {
+        clearScene: Boolean(state.sceneActive) && !data.scene_active,
+        stopLoading: !data.scene_active,
+    };
+}
+
+// The tabs that only exist while a scene is loaded.
+const SCENE_TABS = ['main', 'world', 'package_manager'];
+
+// On a resync `scene.loaded`: open the scene's tab after a page load (or
+// Use here), or when the page shows something else than the scene; a tab
+// already in the scene that just reconnected stays where it is.
+export function resyncShowsScene(helloMode, tab) {
+    return helloMode === 'take' || !SCENE_TABS.includes(tab);
+}
+
+// WebSocket.OPEN / CONNECTING, without needing the browser global.
+const OPEN = 1;
+const CONNECTING = 0;
+
+// Send `data` (a string) only on an open socket; anything else drops it.
+// Returns whether it went out.
+export function sendIfOpen(socket, data) {
+    if (!socket || socket.readyState !== OPEN) {
+        return false;
+    }
+    socket.send(data);
+    return true;
+}
+
+// On the page coming back (visible, or restored from the back/forward
+// cache): connect at once instead of waiting for the retry timer, unless
+// the session was taken over or a socket is already open or opening.
+export function shouldConnectNow(reconnect, socket) {
+    if (!reconnect) {
+        return false;
+    }
+    return !socket || (socket.readyState !== OPEN && socket.readyState !== CONNECTING);
 }

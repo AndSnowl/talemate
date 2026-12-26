@@ -2708,6 +2708,8 @@ export const useWorldsStore = defineStore('worlds', {
         // a reattach's open world: the same one keeps its page and
         // refreshes its lists, another one opens, none closes it
         sessionWorld(info) {
+            // a reattach: nothing asked on the lost connection gets its reply
+            this.dropInFlight();
             if (!info) {
                 this.currentWorld = null;
                 Object.assign(this, worldState());
@@ -2720,6 +2722,37 @@ export const useWorldsStore = defineStore('worlds', {
             } else {
                 this.worldOpened(info);
             }
+        },
+
+        // end every wait for a reply (spinners, Accepts, lookups): after a
+        // reattach none sent before it will come. A language being made or
+        // changed runs on in the server and reports to the new connection.
+        dropInFlight() {
+            const unpend = (slot) => (slot && slot.pending ? { ...slot, pending: false } : slot);
+            this.pending = {};
+            this.previewPending = false;
+            this.setupPending = false;
+            this.proseRegenerating = null;
+            this.proseRegeneratingSection = null;
+            this.acceptingChange = false;
+            this.nameItPicking = false;
+            this.nameItBuilding = false;
+            this.nameItAsked = null;
+            this.nameItPartPending = {};
+            this.nameItMeaning = unpend(this.nameItMeaning);
+            this.nameLookups = {};
+            this.merge = unpend(this.merge);
+            this.languageQuestions = unpend(this.languageQuestions);
+            this.languageNames = unpend(this.languageNames);
+            this.languageDefinition = unpend(this.languageDefinition);
+            this.nameInResult = unpend(this.nameInResult);
+            if (this.draft && (this.draft.accepting || this.draft.selecting)) {
+                this.draft = { ...this.draft, accepting: false, selecting: null };
+            }
+            this.synopses = Object.fromEntries(Object.entries(this.synopses).map(([key, slot]) => [key, unpend(slot)]));
+            this.smallDrafts = Object.fromEntries(
+                Object.entries(this.smallDrafts).map(([key, slot]) => [key, { ...slot, pending: false, accepting: false, switching: false }]),
+            );
         },
 
         // the queued other names of `thing` (a `get_thing` reply), written

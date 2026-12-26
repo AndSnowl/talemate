@@ -1088,6 +1088,29 @@ check('a reattach to the same world keeps its page and refreshes its lists', () 
     assert.ok(sent.some((m) => m.action === 'list_scenes'));
 });
 
+check('a reattach ends every wait for a reply sent before it', () => {
+    const { store } = freshStore();
+    store.handleMessage(reply('open_world', WORLD));
+    store.previewThing('lore', 'a treaty');
+    assert.equal(store.previewPending, true);
+    store.pending = { ...store.pending, open_world: true };
+    store.setupPending = true;
+    store.proseRegenerating = 't1';
+    store.merge = { fromId: 'a', intoId: 'b', preview: null, pending: true };
+    store.synopses = { g: { pending: true, error: null } };
+    store.disconnected();
+    // still waiting while the connection is down
+    assert.equal(store.previewPending, true);
+    store.connect(() => {});
+    store.handleMessage(reply('session_world', WORLD));
+    assert.deepEqual(store.pending, {});
+    assert.equal(store.previewPending, false);
+    assert.equal(store.setupPending, false);
+    assert.equal(store.proseRegenerating, null);
+    assert.equal(store.merge.pending, false);
+    assert.equal(store.synopses.g.pending, false);
+});
+
 check('a reattach to another world opens it', () => {
     const { store } = freshStore();
     store.handleMessage(reply('open_world', WORLD));
