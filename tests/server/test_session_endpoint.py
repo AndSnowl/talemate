@@ -22,12 +22,14 @@ class StubHandler:
         self.scenes_tree_requests = 0
         self.resync_messages = []
         self.closed_scene_while = []
+        self.resync_images_since = []
 
     def queue_put(self, data, record=True):
         self.out_queue.put_nowait(data)
 
-    async def resync(self):
+    async def resync(self, images_since=None):
         self.resync_calls += 1
+        self.resync_images_since.append(images_since)
         for message in self.resync_messages:
             self.queue_put(message)
 
@@ -277,7 +279,18 @@ def handler_state(monkeypatch):
 
     monkeypatch.setattr(instance, "emit_clients_status", async_noop)
     monkeypatch.setattr(instance, "emit_agents_status", lambda: None)
-    return HandlerState()
+    import talemate.server.websocket_server as websocket_server
+
+    state = HandlerState()
+    state.decision_status_emits = 0
+
+    def emit_decision_model_status():
+        state.decision_status_emits += 1
+
+    monkeypatch.setattr(
+        websocket_server, "emit_decision_model_status", emit_decision_model_status
+    )
+    return state
 
 
 async def test_queue_put_records_into_memory(handler_state):
@@ -412,3 +425,79 @@ async def test_resync_of_a_loading_scene_with_its_history_shown_shows_it_again(
         "scene.history_ready",
     ]
     assert scene.calls == ["status", "history"]
+
+
+async def test_queue_put_only_records_while_no_frontend_is_attached(handler_state):
+    from talemate.server.websocket_server import WebsocketHandler
+
+    handler_state.frontend_attached = False
+    prompt = {"type": "request_input", "message": "?"}
+    WebsocketHandler.queue_put(handler_state, prompt)
+
+    assert await handler_state.sent() == []
+    assert handler_state.memory.replay(True, set())[0]["message"] == "?"
+
+
+async def test_session_handler_starts_without_a_frontend():
+    session = api.get_session()
+    assert session.handler.frontend_attached is False
+    socket = ScriptedSocket(hello("a"), hold_until_sent=0)
+    await run_endpoint(socket)
+    # attached for the connection, off again after it dropped
+    assert session.handler.frontend_attached is False
+    assert session.socket is None
+
+
+async def test_resync_gets_the_attach_image_window():
+    session = api.get_session()
+    await run_endpoint(ScriptedSocket(hello("a")))
+    dropped_at = session.detached_at
+    await run_endpoint(ScriptedSocket(hello("a", mode="resume")))
+
+    first, second = session.handler.resync_images_since
+    assert first is None
+    assert second == dropped_at - 60
+
+
+async def test_receive_loop_failure_closes_and_detaches_the_connection():
+    socket = ScriptedSocket(hello("a"))
+    # after the hello, a frame that isn't JSON breaks the receive loop
+    socket.messages.append("not json")
+    # the failure still ends the endpoint (and its server closes the socket)
+    with pytest.raises(json.JSONDecodeError):
+        await run_endpoint(socket)
+
+    session = api.get_session()
+    assert socket.closed
+    assert session.socket is None
+
+
+async def test_messages_from_a_displaced_connection_are_ignored():
+    session = api.get_session()
+    first = ScriptedSocket(hello("a"))
+    # the second tab takes over before the first one's next frame is read
+    first.messages.append(json.dumps({"type": "request_scenes_tree"}))
+    original_recv = first.recv
+    calls = {"n": 0}
+
+    async def recv():
+        calls["n"] += 1
+        if calls["n"] == 2:
+            await session.attach(ScriptedSocket(), "b", "take")
+        return await original_recv()
+
+    first.recv = recv
+    await run_endpoint(first)
+
+    assert session.owner_id == "b"
+    assert session.handler.scenes_tree_requests == 0
+
+
+async def test_resync_sends_the_decision_model_status(handler_state):
+    """Upstream sends it only when the handler is made, which the session's
+    handler outlives: every attaching page needs it again."""
+    from talemate.server.websocket_server import WebsocketHandler
+
+    await WebsocketHandler.resync(handler_state)
+
+    assert handler_state.decision_status_emits == 1
