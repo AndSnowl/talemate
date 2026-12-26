@@ -36,10 +36,16 @@
                 <v-list-item-title>Reset Scene State</v-list-item-title>
                 <v-list-item-subtitle>Clear history, agent states, reinforcements, etc.</v-list-item-subtitle>
             </v-list-item>
+            <v-list-item @click="closeScenePrompt" prepend-icon="mdi-close-box-outline">
+                <v-list-item-title>Close scene</v-list-item-title>
+                <v-list-item-subtitle>Leave the scene and return to the start page</v-list-item-subtitle>
+            </v-list-item>
         </v-list>
     </v-menu>
 
     <ConfirmActionPrompt ref="confirmRestoreScene" @confirm="restoreScene" actionLabel="Reset Scene" icon="mdi-restore" description="Are you sure you want to restore  the scene? All unsaved changes will be lost." />
+
+    <ConfirmActionPrompt ref="confirmCloseScene" @confirm="closeScene" actionLabel="Close scene" icon="mdi-close-box-outline" description="Unsaved changes will be lost." />
 
     <SceneStateResetDialog ref="sceneStateReset" />
 </template>
@@ -112,6 +118,18 @@ export default {
                 scene: this.scene.name,
                 restore_from: this.scene.data.restore_from,
             }));
+        },
+
+        closeScenePrompt() {
+            if (this.saveRequired) {
+                this.$refs.confirmCloseScene.initiateAction();
+                return;
+            }
+            this.closeScene();
+        },
+
+        closeScene() {
+            this.getWebsocket().send(JSON.stringify({ type: 'close_scene' }));
         },
 
         openSceneStateReset() {
