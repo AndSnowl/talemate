@@ -1,5 +1,5 @@
 <template>
-  <div class="audio-queue text-body-small">
+  <div class="audio-queue text-body-small" :class="{ 'audio-queue--phone': $vuetify.display.smAndDown }">
     <span v-if="queue.length || !$vuetify.display.smAndDown" class="text-medium-emphasis mr-1 audio-queue__count">{{ queue.length }} sound(s) queued</span>
     
     <v-btn
@@ -333,6 +333,9 @@ export default {
 .audio-queue {
   display: flex;
   align-items: center;
+}
+
+.audio-queue--phone {
   white-space: nowrap;
 }
 

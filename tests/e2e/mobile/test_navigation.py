@@ -194,3 +194,19 @@ def test_main_area_leaves_room_for_bottom_nav(phone_page):
     )
     assert padding == pytest.approx(height, abs=1)
     assert var.strip() == f"{height:g}px"
+
+
+def test_audio_queue_reachable_in_landscape(phone_page):
+    """The system bar is hidden under 500 px of height; the queue controls stay."""
+    page = phone_page
+    page.get_by_test_id("bottom-nav").wait_for(state="visible", timeout=TIMEOUT_MS)
+    page.set_viewport_size({"width": 844, "height": 390})
+    expect(page.locator(".v-system-bar")).to_have_count(0)
+    mute = page.locator(".audio-queue button").first
+    expect(mute).to_be_visible()
+    box = mute.bounding_box()
+    assert 0 <= box["x"] and box["x"] + box["width"] <= 844
+    assert 0 <= box["y"] and box["y"] + box["height"] <= 390
+    # back in portrait the queue returns to the system bar
+    page.set_viewport_size({"width": 412, "height": 915})
+    expect(page.locator(".v-system-bar .audio-queue")).to_have_count(1)

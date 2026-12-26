@@ -4,7 +4,7 @@
     <SceneLeaveWarning :active="connected && sceneActive && !loading" :saved="scene.saved" />
 
     <!-- system bar -->
-    <v-system-bar v-if="showSystemBar" class="app-system-bar">
+    <v-system-bar v-if="systemBarMounted" :class="{ 'app-system-bar--phone': phone }">
       <!-- phone: the connection dot, busy clients / agents as icon + count -->
       <template v-if="phone">
         <v-icon data-testid="system-bar-connection" size="x-small" :icon="connecting ? 'mdi-progress-helper' : 'mdi-checkbox-blank-circle'" :color="connecting ? 'info' : (connected ? 'success' : 'error')" class="mr-1"></v-icon>
@@ -57,7 +57,7 @@
       <v-divider class="mr-1" vertical></v-divider>
       </template>
       <v-spacer></v-spacer>
-      <AudioQueue ref="audioQueue" :stale-message-ids="playthroughStaleMessageIds" @message-audio-played="onMessageAudioPlayed" @message-audio-finished="onPlaythroughMessageSpoken" />
+      <span id="audio-queue-bar" style="display: contents"></span>
       <v-divider v-if="!phone" class="ml-2 mr-2" vertical></v-divider>
       <span v-if="version !== null && !phone" class="text-medium-emphasis text-body-small">v{{ version }}</span>
       <span v-if="!ready && !phone">
@@ -139,6 +139,9 @@
       </v-tooltip>
       </div>
 
+      <!-- landscape phone: the system bar is gone, the audio queue lives here -->
+      <span v-if="phone" id="audio-queue-appbar" style="display: contents"></span>
+
       <template v-if="phone && !connected && reconnect && sceneActive" v-slot:extension>
         <div class="reconnect-strip" data-testid="reconnecting-strip">
           <v-icon size="small" class="mr-1">mdi-progress-helper</v-icon>Reconnecting…
@@ -146,6 +149,11 @@
       </template>
 
     </v-app-bar>
+
+    <!-- one audio queue, moved (not remounted) between the system bar and the app bar -->
+    <Teleport defer :to="queueInSystemBar ? '#audio-queue-bar' : '#audio-queue-appbar'">
+      <AudioQueue ref="audioQueue" :stale-message-ids="playthroughStaleMessageIds" @message-audio-played="onMessageAudioPlayed" @message-audio-finished="onPlaythroughMessageSpoken" />
+    </Teleport>
 
     <MobileBottomNav v-if="phone" :items="bottomItems" :active-key="activeNavKey" @select="onBottomNav" />
     <MobileMoreSheet v-if="phone" v-model="moreSheet" :tabs="moreSheetTabs" :tools="moreSheetTools" @tab="selectTab" @tool="onMoreTool" />
@@ -680,6 +688,9 @@ export default {
       sceneBackdropCandidate: null,
       tab: 'home',
       moreSheet: false,
+      // the audio queue changes place before the system bar it leaves is removed
+      systemBarMounted: true,
+      queueInSystemBar: true,
       tabs: [
         {
           title: () => { return 'Story' },
@@ -897,6 +908,18 @@ export default {
       if(active) {
         this.directorConsoleDrawer = false;
       }
+    },
+    showSystemBar: {
+      immediate: true,
+      handler(show) {
+        if (show) {
+          this.systemBarMounted = true;
+          this.$nextTick(() => { this.queueInSystemBar = true; });
+        } else {
+          this.queueInSystemBar = false;
+          this.$nextTick(() => { this.systemBarMounted = false; });
+        }
+      },
     },
     availableTabs(tabs) {
       // check if tab still exists
@@ -2700,7 +2723,7 @@ export default {
 
 <style scoped>
 /* the system bar is a fixed 24px: nothing in it wraps or grows */
-.app-system-bar {
+.app-system-bar--phone {
   white-space: nowrap;
   overflow: hidden;
 }
