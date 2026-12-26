@@ -47,7 +47,10 @@ scratch folder and are gone). This document turns them into one plan.
 
 ## Approach
 
-### Decisions for the user
+### Decisions (made by the user, 2026-12-25)
+
+Chosen: **A. bottom navigation bar** and **Enter inserts a newline on touch devices** (send button sends).
+
 
 1. **Mobile navigation** (S1, S2, W3, D1). Options:
    - **A. Bottom navigation bar (recommended):** on phones, the main screens
