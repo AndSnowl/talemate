@@ -2742,6 +2742,7 @@ export const useWorldsStore = defineStore('worlds', {
             this.nameItMeaning = unpend(this.nameItMeaning);
             this.nameLookups = {};
             this.merge = unpend(this.merge);
+            this.mixLookup = null;
             this.languageQuestions = unpend(this.languageQuestions);
             this.languageNames = unpend(this.languageNames);
             this.languageDefinition = unpend(this.languageDefinition);

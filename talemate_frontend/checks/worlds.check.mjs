@@ -1098,6 +1098,7 @@ check('a reattach ends every wait for a reply sent before it', () => {
     store.proseRegenerating = 't1';
     store.merge = { fromId: 'a', intoId: 'b', preview: null, pending: true };
     store.synopses = { g: { pending: true, error: null } };
+    store.mixLookup = { parents: ['s1', 's2'] };
     store.disconnected();
     // still waiting while the connection is down
     assert.equal(store.previewPending, true);
@@ -1109,6 +1110,7 @@ check('a reattach ends every wait for a reply sent before it', () => {
     assert.equal(store.proseRegenerating, null);
     assert.equal(store.merge.pending, false);
     assert.equal(store.synopses.g.pending, false);
+    assert.equal(store.mixLookup, null);
 });
 
 check('a reattach to another world opens it', () => {
