@@ -1075,6 +1075,7 @@ class MakeAssetAttachmentContext(Node):
     - current_avatar: whether to set the current avatar image
     - override_default_avatar: whether to override the default avatar image (requires default_avatar=true)
     - override_current_avatar: whether to override the current avatar image (requires current_avatar=true)
+    - reference: vis types the saved asset is a reference image for
 
     Outputs:
     - context: the asset attachment context object
@@ -1194,6 +1195,12 @@ class MakeAssetAttachmentContext(Node):
             type="bool",
             default=False,
         )
+        reference = PropertyField(
+            name="reference",
+            description="Vis types the saved asset is a reference image for",
+            type="list",
+            default=[],
+        )
 
     def __init__(self, title="Make Asset Attachment Context", **kwargs):
         super().__init__(title=title, **kwargs)
@@ -1213,6 +1220,7 @@ class MakeAssetAttachmentContext(Node):
         self.add_input("current_avatar", socket_type="bool", optional=True)
         self.add_input("override_default_avatar", socket_type="bool", optional=True)
         self.add_input("override_current_avatar", socket_type="bool", optional=True)
+        self.add_input("reference", socket_type="list", optional=True)
 
         self.set_property("asset_name", "")
         self.set_property("tags", [])
@@ -1228,6 +1236,7 @@ class MakeAssetAttachmentContext(Node):
         self.set_property("current_avatar", False)
         self.set_property("override_default_avatar", False)
         self.set_property("override_current_avatar", False)
+        self.set_property("reference", [])
 
         self.add_output("context", socket_type="asset_attachment_context")
         self.add_output("asset_name", socket_type="str")
@@ -1262,6 +1271,7 @@ class MakeAssetAttachmentContext(Node):
         current_avatar = self.normalized_input_value("current_avatar")
         override_default_avatar = self.normalized_input_value("override_default_avatar")
         override_current_avatar = self.normalized_input_value("override_current_avatar")
+        reference = self.normalized_input_value("reference")
 
         context = AssetAttachmentContext(
             asset_name=asset_name,
@@ -1278,6 +1288,7 @@ class MakeAssetAttachmentContext(Node):
             current_avatar=current_avatar,
             override_default_avatar=override_default_avatar,
             override_current_avatar=override_current_avatar,
+            reference=reference or [],
         )
 
         self.set_output_values(

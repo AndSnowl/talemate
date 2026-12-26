@@ -689,6 +689,21 @@
       "inherited": false,
       "registry": "core/Switch",
       "base_type": "core/Node"
+    },
+    "e4b1c7a2-5d3f-4a8e-9b61-7f2c0d9a4e15": {
+      "title": "GET obj.asset_reference",
+      "id": "e4b1c7a2-5d3f-4a8e-9b61-7f2c0d9a4e15",
+      "properties": {
+        "attribute": "asset_reference"
+      },
+      "x": 352,
+      "y": 2830,
+      "width": 210,
+      "height": 98,
+      "collapsed": false,
+      "inherited": false,
+      "registry": "data/Get",
+      "base_type": "core/Node"
     }
   },
   "edges": {
@@ -783,7 +798,8 @@
       "23d60621-2b0a-444b-bba7-96ffddceffed.object",
       "d9cc2c5b-51e2-4296-83b6-b8c0027a1b5a.object",
       "7dd0877a-67ca-4989-bab0-88b17764979d.object",
-      "b7e1a3c2-1f44-4d90-9a2e-7c6d5e0f1234.object"
+      "b7e1a3c2-1f44-4d90-9a2e-7c6d5e0f1234.object",
+      "e4b1c7a2-5d3f-4a8e-9b61-7f2c0d9a4e15.object"
     ],
     "b7e1a3c2-1f44-4d90-9a2e-7c6d5e0f1234.value": [
       "d9a3c5e4-3b66-4f12-9c40-2e3f7a8b3456.a"
@@ -846,6 +862,9 @@
     ],
     "6ca5cf1d-16f2-4dea-826e-f78c2ad0d268.yes": [
       "b480707b-8da6-4658-900b-0811b2a9b905.object"
+    ],
+    "e4b1c7a2-5d3f-4a8e-9b61-7f2c0d9a4e15.value": [
+      "5527d9cb-6ffd-461e-bb08-0f915e06da18.reference"
     ]
   },
   "groups": [

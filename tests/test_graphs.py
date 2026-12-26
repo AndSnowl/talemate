@@ -220,3 +220,27 @@ async def test_graph_assets(mock_scene_with_assets):
 async def test_graph_add_message_version(mock_scene):
     fn = make_graph_test("test-harness-add-message-version", False)
     await fn(mock_scene)
+
+
+def test_visualize_module_passes_asset_reference_to_the_attachment_context():
+    # the world editor's cover "Generate New" sends `asset_reference` so the
+    # backend-saved first cover is tagged as a reference image
+    path = os.path.join(
+        BASE_DIR,
+        "..",
+        "src",
+        "talemate",
+        "agents",
+        "visual",
+        "modules",
+        "wsh-visualize.json",
+    )
+    graph, _ = load_graph_from_file(path)
+    context_node = next(
+        node
+        for node in graph.nodes.values()
+        if node.registry == "assets/MakeAssetAttachmentContext"
+    )
+    reference = next(i for i in context_node.inputs if i.name == "reference")
+    assert reference.source is not None
+    assert reference.source.node.get_property("attribute") == "asset_reference"
