@@ -20,12 +20,23 @@ class StubHandler:
         self.resync_calls = 0
         self.disconnect_calls = 0
         self.scenes_tree_requests = 0
+        self.resync_messages = []
+        self.closed_scene_while = []
 
     def queue_put(self, data, record=True):
         self.out_queue.put_nowait(data)
 
     async def resync(self):
         self.resync_calls += 1
+        for message in self.resync_messages:
+            self.queue_put(message)
+
+    async def close_scene(self):
+        self.closed_scene_while.append(
+            "task running"
+            if api.get_session().scene_task is not None
+            else "task cleared"
+        )
 
     def disconnect(self):
         self.disconnect_calls += 1
@@ -37,14 +48,23 @@ class StubHandler:
 class ScriptedSocket:
     """Yields the given messages from `recv`, then reports a closed connection."""
 
-    def __init__(self, *messages):
+    def __init__(self, *messages, raw=None, hold_until_sent=0):
         self.messages = [json.dumps(message) for message in messages]
+        if raw is not None:
+            self.messages.insert(0, raw)
         self.sent = []
         self.closed = False
+        # stay open until this many non-ping messages were sent
+        self.hold_until_sent = hold_until_sent
+
+    def sent_messages(self):
+        return [m for m in self.sent if m.get("type") != "ping"]
 
     async def recv(self):
         await asyncio.sleep(0)
         if not self.messages:
+            while len(self.sent_messages()) < self.hold_until_sent:
+                await asyncio.sleep(0.01)
             raise websockets.exceptions.ConnectionClosedOK(None, None)
         return self.messages.pop(0)
 
@@ -129,6 +149,50 @@ async def test_refused_resume_does_not_resync():
     assert session.owner_id == "a"
     assert session.handler.resync_calls == 1
     assert refused.closed
+
+
+@pytest.mark.parametrize("raw", ["not json", "[1, 2]"])
+async def test_malformed_first_message_never_attaches(raw):
+    await run_endpoint(ScriptedSocket(raw=raw))
+
+    session = api.get_session()
+    assert session.owner_id is None
+    assert session.handler.resync_calls == 0
+
+
+async def test_unserialisable_message_is_skipped_and_sending_goes_on():
+    bad = {"type": "bad"}
+    bad["self"] = bad  # circular: json.dumps raises ValueError
+    good = {"type": "good"}
+    api.get_session().handler.resync_messages = [bad, good]
+
+    socket = ScriptedSocket(hello("a"), hold_until_sent=1)
+    await run_endpoint(socket)
+
+    assert socket.sent_messages() == [good]
+
+
+async def test_close_scene_waits_for_the_cancelled_scene_task():
+    session = api.get_session()
+    session.handler.scene = type("Scene", (), {"continue_scene": True})()
+    unwound = []
+
+    async def scene_loop():
+        try:
+            await asyncio.sleep(60)
+        finally:
+            await asyncio.sleep(0.05)
+            unwound.append(len(session.handler.closed_scene_while))
+
+    session.scene_task = asyncio.create_task(scene_loop())
+    await asyncio.sleep(0)
+
+    await run_endpoint(ScriptedSocket(hello("a"), {"type": "close_scene"}))
+
+    # the task finished unwinding before the scene was closed
+    assert unwound == [0]
+    assert session.handler.closed_scene_while == ["task cleared"]
+    assert session.handler.scene.continue_scene is False
 
 
 async def test_get_active_frontend_handler_is_the_session_handler():
@@ -265,3 +329,57 @@ async def test_close_scene_replaces_scene_and_forgets_its_prompt(
     assert await handler_state.sent() == [
         {"type": "system", "id": "scene.closed", "data": {"hidden": True}}
     ]
+
+
+class StubWorldState:
+    def __init__(self, calls):
+        self.calls = calls
+
+    def emit(self):
+        self.calls.append("world_state")
+
+
+class StubScene:
+    def __init__(self, loading=False):
+        self.active = True
+        self.loading = loading
+        self.environment = "scene"
+        self.calls = []
+        self.world_state = StubWorldState(self.calls)
+
+    def emit_status(self):
+        self.calls.append("status")
+
+    async def emit_history(self):
+        self.calls.append("history")
+
+
+async def test_resync_of_an_active_scene_sends_loaded_then_its_state(handler_state):
+    from talemate.server.websocket_server import WebsocketHandler
+
+    scene = StubScene()
+    handler_state.scene = scene
+    await WebsocketHandler.resync(handler_state)
+
+    sent = await handler_state.sent()
+    assert [m.get("id") for m in sent[:2]] == ["session.attached", "scene.loaded"]
+    assert sent[0]["data"]["scene_active"] is True
+    assert sent[1]["data"] == {
+        "hidden": True,
+        "environment": "scene",
+        "resync": True,
+    }
+    assert scene.calls == ["status", "history", "world_state"]
+
+
+async def test_resync_of_a_loading_scene_sends_loading_not_loaded(handler_state):
+    from talemate.server.websocket_server import WebsocketHandler
+
+    scene = StubScene(loading=True)
+    handler_state.scene = scene
+    await WebsocketHandler.resync(handler_state)
+
+    sent = await handler_state.sent()
+    assert [m.get("id") for m in sent] == ["session.attached", "scene.loading"]
+    assert sent[1]["status"] == "loading"
+    assert scene.calls == []

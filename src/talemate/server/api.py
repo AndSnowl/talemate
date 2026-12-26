@@ -66,8 +66,16 @@ async def websocket_endpoint(websocket):
     # whatever they send first, taken over and then processed. A connection
     # that closes before saying anything (a readiness probe) never attaches.
     try:
-        first_message = json.loads(await websocket.recv())
+        raw_first_message = await websocket.recv()
     except CONNECTION_CLOSED:
+        return
+    try:
+        first_message = json.loads(raw_first_message)
+    except (TypeError, ValueError) as exc:
+        log.error("frontend first message is not JSON", error=exc)
+        return
+    if not isinstance(first_message, dict):
+        log.error("frontend first message is not an object")
         return
 
     if first_message.get("type") == "session.hello":
@@ -119,6 +127,15 @@ async def websocket_endpoint(websocket):
                 await websocket.send(json.dumps(message, cls=JSONEncoder))
             except CONNECTION_CLOSED as exc:
                 await frontend_disconnect(exc)
+            except Exception as exc:
+                # one bad message must not leave the connection open but mute
+                log.error(
+                    "could not send frontend message, skipped",
+                    message_type=message.get("type")
+                    if isinstance(message, dict)
+                    else None,
+                    error=exc,
+                )
 
     # Create a task to send regular client status updates
     async def send_status():
@@ -136,6 +153,13 @@ async def websocket_endpoint(websocket):
             except Exception as e:
                 await frontend_disconnect(e)
             await asyncio.sleep(1)
+
+    async def cancel_scene_task():
+        # let the cancelled task unwind (its `finally` touches
+        # `handler.scene`) before the scene is torn down or swapped
+        task = session.scene_task
+        task.cancel()
+        await asyncio.wait({task}, timeout=2)
 
     # process a message from the frontend
     async def process_message(data: dict):
@@ -155,7 +179,7 @@ async def websocket_endpoint(websocket):
                     if session.scene_task:
                         log.info("Unloading current scene")
                         handler.scene.continue_scene = False
-                        session.scene_task.cancel()
+                        await cancel_scene_task()
 
                     # pending error dialogs belong to the outgoing scene's
                     # generations - cancel them so their coroutines don't hang
@@ -210,7 +234,7 @@ async def websocket_endpoint(websocket):
                     log.info("close_scene")
                     if session.scene_task:
                         handler.scene.continue_scene = False
-                        session.scene_task.cancel()
+                        await cancel_scene_task()
                         session.scene_task = None
                     await handler.close_scene()
 

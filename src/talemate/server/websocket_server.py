@@ -270,7 +270,12 @@ class WebsocketHandler(SceneAssetsBatchingMixin, Receiver):
         )
 
         with ActiveScene(self.scene):
-            if scene_active:
+            if scene_active and getattr(self.scene, "loading", False):
+                # the load's own `scene.loaded` follows when it is done
+                self.queue_put(
+                    {"type": "system", "id": "scene.loading", "status": "loading"}
+                )
+            elif scene_active:
                 self.queue_put(
                     {
                         "type": "system",
