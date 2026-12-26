@@ -1,19 +1,19 @@
 <template>
     <div class="scene-header-anchor" :class="{ 'scene-header-anchor--backdrop': overBackdrop }">
-        <section class="scene-header" :class="{ 'scene-header--title-only': titleOnly }" aria-label="Scene header">
-            <div v-if="!titleOnly" class="scene-header__actions scene-header__actions--slot_a">
+        <section class="scene-header" :class="{ 'scene-header--title-only': titleOnly, 'scene-header--phone': collapsible }" aria-label="Scene header">
+            <div v-if="!titleOnly" v-show="detailsShown" class="scene-header__actions scene-header__actions--slot_a">
                 <SceneHeaderItemMenu :definition="slotDefinitions[0]" :catalog="catalog" :shown="slotIds('slot_a')" @toggle="(itemId) => toggle(slotDefinitions[0], itemId)" />
             </div>
-            <SceneHeaderSlot v-if="!titleOnly" class="scene-header__slot scene-header__slot--slot_a" :entries="slotEntries('slot_a')" :scene="scene" />
-            <v-tooltip :text="title" location="bottom" max-width="480">
+            <SceneHeaderSlot v-if="!titleOnly" v-show="detailsShown" class="scene-header__slot scene-header__slot--slot_a" :entries="slotEntries('slot_a')" :scene="scene" />
+            <v-tooltip :text="title" location="bottom" max-width="480" :disabled="touch">
                 <template v-slot:activator="{ props }">
-                    <h1 v-bind="props" class="scene-header__title">{{ title }}</h1>
+                    <h1 v-bind="props" class="scene-header__title" :class="{ 'scene-header__title--toggle': collapsible }" :role="collapsible ? 'button' : null" :tabindex="collapsible ? 0 : null" :aria-expanded="collapsible ? String(expanded) : null" @click="toggleDetails" @keydown.enter="toggleDetails">{{ title }}<v-icon v-if="collapsible" class="scene-header__chevron" size="small">{{ expanded ? 'mdi-chevron-up' : 'mdi-chevron-down' }}</v-icon></h1>
                 </template>
             </v-tooltip>
-            <SceneHeaderSlot v-if="!titleOnly" class="scene-header__slot scene-header__slot--slot_b" :entries="slotEntries('slot_b')" :scene="scene" />
-            <div v-if="!titleOnly" class="scene-header__actions scene-header__actions--slot_b">
+            <SceneHeaderSlot v-if="!titleOnly" v-show="detailsShown" class="scene-header__slot scene-header__slot--slot_b" :entries="slotEntries('slot_b')" :scene="scene" />
+            <div v-if="!titleOnly" v-show="detailsShown" class="scene-header__actions scene-header__actions--slot_b">
                 <SceneHeaderItemMenu :definition="slotDefinitions[1]" :catalog="catalog" :shown="slotIds('slot_b')" @toggle="(itemId) => toggle(slotDefinitions[1], itemId)" />
-                <v-tooltip text="Hide the scene header (turn it back on in Settings > Game)" location="bottom">
+                <v-tooltip text="Hide the scene header (turn it back on in Settings > Game)" location="bottom" :disabled="touch">
                     <template v-slot:activator="{ props }">
                         <v-btn
                             v-bind="props"
@@ -51,6 +51,7 @@ import SceneHeaderItemMenu from './SceneHeaderItemMenu.vue';
 import SceneHeaderSlot from './SceneHeaderSlot.vue';
 import { SCENE_HEADER_ITEMS, SCENE_HEADER_SLOTS, applySlotEdit, resolveSlotItems } from '@/utils/sceneHeaderItems.js';
 import { perspectiveHeaderLabel } from '@/utils/messagePerspective';
+import { isTouch } from '@/mobile';
 
 // the container query below that moves the title onto its own line
 const NARROW_HEADER_WIDTH = 640;
@@ -102,9 +103,19 @@ export default {
             // set_done, so the displayed list is the saved one plus these
             pending: { slot_a: [], slot_b: [] },
             narrow: false,
+            // phone: only the title row shows until it is tapped
+            expanded: false,
+            touch: isTouch(),
         };
     },
     computed: {
+        // phone-only: the title row toggles the rest of the header
+        collapsible() {
+            return !this.titleOnly && !!this.$vuetify?.display?.smAndDown;
+        },
+        detailsShown() {
+            return !this.collapsible || this.expanded;
+        },
         title() {
             return this.scene?.title || this.scene?.name || 'Untitled Scenario';
         },
@@ -132,6 +143,11 @@ export default {
         this.resizeObserver.disconnect();
     },
     methods: {
+        toggleDetails() {
+            if (this.collapsible) {
+                this.expanded = !this.expanded;
+            }
+        },
         slotIds(slotId) {
             return this.pending[slotId].reduce(applySlotEdit, this.settings?.[slotId] ?? []);
         },
@@ -300,6 +316,20 @@ export default {
     justify-content: center;
     margin-left: 50%;
     padding-bottom: 6px;
+}
+
+.scene-header__chevron {
+    margin-left: 4px;
+    vertical-align: middle;
+}
+
+.scene-header__title--toggle {
+    cursor: pointer;
+}
+
+/* phone: the collapsed header is the title row alone */
+.scene-header--phone {
+    min-height: 44px;
 }
 
 @container (max-width: 640px) {

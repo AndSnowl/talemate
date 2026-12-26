@@ -1,6 +1,6 @@
 <template>
 
-    <v-sheet color="transparent" class="mb-2">
+    <v-sheet color="transparent" class="mb-2 scene-quick-settings">
         <v-spacer></v-spacer>
         <!-- quick settings as v-chips -->
         <v-tooltip v-for="(option, index) in visibleQuickSettings" :key="index" :text="option.description" location="top">
@@ -119,7 +119,7 @@
                     max-width="300px">
                     <template v-slot:activator="{ props }">
                         <v-btn class="hotkey mr-3" v-bind="props"
-                            @click="interruptScene" color="primary" icon>
+                            @click="interruptScene" color="primary" aria-label="Interrupt generation" icon>
                             <v-icon>mdi-stop-circle-outline</v-icon>
                         </v-btn>
                     </template>
@@ -134,31 +134,32 @@
                             @click="cancelAudioQueue" 
                             :color="audioPlayedForMessageId ? 'play_audio' : ''"
                             :disabled="!audioPlayedForMessageId" 
+                            aria-label="Stop audio"
                             icon>
                             <v-icon>mdi-volume-high</v-icon>
                         </v-btn>
                     </template>
                 </v-tooltip>
 
-                <v-tooltip :disabled="appBusy || !appReady" location="top"
+                <v-tooltip :disabled="touch || appBusy || !appReady" location="top"
                     :text="regenTooltip(`Redo most recent AI message.\n[${primaryModifierLabel}: Provide instructions, +Alt: Rewrite]`)"
                     class="pre-wrap"
                     max-width="300px">
                     <template v-slot:activator="{ props }">
                         <v-btn class="hotkey" v-bind="props" :disabled="appBusy || !appReady || !canRegenerate"
-                            @click="regenerate" color="primary" icon>
+                            @click="regenerate" color="primary" aria-label="Regenerate" icon>
                             <v-icon>mdi-refresh</v-icon>
                         </v-btn>
                     </template>
                 </v-tooltip>
 
-                <v-tooltip :disabled="appBusy || !appReady" location="top"
+                <v-tooltip :disabled="touch || appBusy || !appReady" location="top"
                     :text="regenTooltip(`Redo most recent AI message (Nuke Option - use this to attempt to break out of repetition) \n[${primaryModifierLabel}: Provide instructions, +Alt: Rewrite]`)"
                     class="pre-wrap"
                     max-width="300px">
                     <template v-slot:activator="{ props }">
                         <v-btn class="hotkey" v-bind="props" :disabled="appBusy || !appReady || !canRegenerate"
-                            @click="regenerateNuke" color="primary" icon>
+                            @click="regenerateNuke" color="primary" aria-label="Regenerate (nuke option)" icon>
                             <v-icon>mdi-nuke</v-icon>
                         </v-btn>
                     </template>
@@ -169,7 +170,7 @@
                     text="Abort / end action.">
                     <template v-slot:activator="{ props }">
                         <v-btn class="hotkey mr-1" v-bind="props" :disabled="!isWaitingForInput()"
-                            @click="sendHotButtonMessage('!abort')" color="primary" icon>
+                            @click="sendHotButtonMessage('!abort')" color="primary" aria-label="Abort action" icon>
                             <v-icon>mdi-cancel</v-icon>
                             
                         </v-btn>
@@ -303,6 +304,7 @@ import SceneToolsTime from './SceneToolsTime.vue';
 import SceneToolShortcutModal from './SceneToolShortcutModal.vue';
 import RequestInput from './RequestInput.vue';
 import { mergeProps } from 'vue';
+import { isTouch } from '@/mobile';
 import { isPrimaryModifier, primaryModifierLabel } from '@/utils/keyboardModifiers';
 import { applyShortcutTemplateMessage } from '@/utils/sceneToolShortcuts';
 import { playthroughAvailable } from '@/utils/playthrough';
@@ -418,6 +420,8 @@ export default {
     },
     data() {
         return {
+            // touch: tooltips that set their own `disabled` must still stay off
+            touch: isTouch(),
             primaryModifierLabel,
             commandActive: false,
             commandName: null,
@@ -802,6 +806,51 @@ export default {
         width: 36px !important;
         height: 36px !important;
         margin: 1px !important;
+    }
+}
+
+/* phone: both cards become one row of icons that scrolls sideways, and the
+   quick-setting chips are big enough to tap */
+@media (max-width: 959.98px) {
+    .hotbuttons-section {
+        flex-direction: row;
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: 0;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+    }
+
+    .hotbuttons-section-1,
+    .hotbuttons-section-2,
+    .hotbuttons-section-3 {
+        width: auto;
+        margin-bottom: 0;
+        flex: none;
+    }
+
+    .hotbuttons-section .v-card {
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .hotbuttons-section .v-btn.hotkey {
+        min-width: 48px !important;
+        width: 48px !important;
+        height: 48px !important;
+        margin: 0 !important;
+    }
+
+    .hotbuttons-section-2 .d-flex {
+        flex-wrap: nowrap !important;
+        justify-content: flex-start;
+    }
+
+    .scene-quick-settings .v-chip {
+        min-height: 40px;
+        height: 40px;
+        font-size: 0.8125rem;
     }
 }
 

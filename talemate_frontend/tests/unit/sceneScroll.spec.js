@@ -140,7 +140,9 @@ describe("the Story tab", () => {
             committedTab,
             $refs: { sceneMessageInput: { scrollIntoView } },
             $nextTick: (fn) => fn(),
+            phone: false,
         };
+        vm.scrollToInput = lift(app, "scrollToInput", "TalemateApp.vue").bind(vm);
         lift(app, "onStoryTabClick", "TalemateApp.vue").call(vm);
         return scrollIntoView;
     }

@@ -3,7 +3,7 @@
         <template v-slot:activator="{ props }">
             <v-progress-circular class="ml-1 mr-1" size="24" v-if="agentStatus.visual && agentStatus.visual.busy" indeterminate="disable-shrink"
             color="secondary"></v-progress-circular>   
-            <v-btn v-else class="hotkey mx-1" v-bind="props" :disabled="disabled" color="primary" icon variant="text">
+            <v-btn v-else class="hotkey mx-1" v-bind="props" aria-label="Visual actions" :disabled="disabled" color="primary" icon variant="text">
                 <v-icon>mdi-image-frame</v-icon>
             </v-btn>
         </template>

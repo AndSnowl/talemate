@@ -2942,6 +2942,23 @@ export default {
     -webkit-line-clamp: unset;
     line-clamp: unset;
 }
+/* phone: messages use the width - tighter alert padding, and the delete
+   button floats over the corner instead of taking a column of its own */
+@media (max-width: 959.98px) {
+    .message-container :deep(.v-alert) {
+        position: relative;
+        padding-inline: 4px;
+    }
+
+    .message-container :deep(.v-alert > .v-alert__close) {
+        position: absolute;
+        top: 0;
+        right: 0;
+        margin: 0;
+        z-index: 1;
+    }
+}
+
 .message-container {
     overflow-y: auto;
 }

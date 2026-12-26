@@ -1,7 +1,7 @@
 <template>
     <v-menu>
         <template v-slot:activator="{ props }">
-            <v-btn class="hotkey mx-1" v-bind="props" :disabled="disabled" color="primary" icon variant="text">
+            <v-btn class="hotkey mx-1" v-bind="props" aria-label="Advance time" :disabled="disabled" color="primary" icon variant="text">
                 <v-icon>mdi-clock</v-icon>
             </v-btn>
         </template>

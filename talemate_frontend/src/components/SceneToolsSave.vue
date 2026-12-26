@@ -3,11 +3,11 @@
     <v-menu :disabled="appBusy">
         <template v-slot:activator="{ props }">
             <v-badge v-if="saveRequired" color="warning" dot>
-                <v-btn class="hotkey mx-1" v-bind="props" :disabled="appBusy" :color="saveRequired ? 'highlight6' : 'primary'" icon variant="text">
+                <v-btn class="hotkey mx-1" v-bind="props" aria-label="Save" :disabled="appBusy" :color="saveRequired ? 'highlight6' : 'primary'" icon variant="text">
                     <v-icon>mdi-content-save</v-icon>
                 </v-btn>
             </v-badge>
-            <v-btn v-else class="hotkey mx-1" v-bind="props" :disabled="appBusy" color="primary" icon variant="text">
+            <v-btn v-else class="hotkey mx-1" v-bind="props" aria-label="Save" :disabled="appBusy" color="primary" icon variant="text">
                 <v-icon>mdi-content-save</v-icon>
             </v-btn>
         </template>

@@ -276,7 +276,7 @@
         </v-list>
       </v-navigation-drawer>
 
-      <v-container fluid style="height: 100%;">
+      <v-container fluid style="height: 100%;" :class="{ 'story-container': tab === 'main' }">
 
         <v-tabs-window v-model="tab" style="height: 100%;" :class="{ 'settings-pinned-window': tab === 'settings' }">
           <!-- HOME -->
@@ -2120,12 +2120,24 @@ export default {
         return;
       }
       this.$nextTick(() => {
-        this.$refs.sceneMessageInput?.scrollIntoView(false);
+        this.scrollToInput();
       });
     },
 
+    // The input lines up with the bottom edge. On a phone the input is pinned
+    // there already, so scrolling it into view would do nothing: take the
+    // story to its end instead.
+    scrollToInput() {
+      const scroller = this.$refs.sceneScroller;
+      if (this.phone && scroller) {
+        scroller.scrollTop = scroller.scrollHeight;
+        return;
+      }
+      this.$refs.sceneMessageInput?.scrollIntoView(false);
+    },
+
     scrollInputIntoView() {
-      const scroll = () => this.$refs.sceneMessageInput?.scrollIntoView(false);
+      const scroll = () => this.scrollToInput();
       this.$nextTick(scroll);
 
       // Images (character portraits, scene art) load asynchronously and can
@@ -2948,6 +2960,58 @@ export default {
 .scene-controls--locked {
   pointer-events: none;
   opacity: 0.6;
+}
+
+/* phone: the story column is as tall as the scroller (the layout variables
+   already leave out the app bar, system bar and bottom navigation), so the
+   message list takes what the controls leave and the input stays at the foot
+   of the screen. The scroller stays the one place the story scrolls. */
+@media (max-width: 959.98px) {
+  .scene-column {
+    min-height: calc(100dvh - var(--v-layout-top, 64px) - var(--v-layout-bottom, 0px) - 16px);
+  }
+
+  .scene-container {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    /* an overflow value makes this a scrollport, which a sticky child
+       would stick to instead of the screen */
+    overflow: visible;
+  }
+
+  .scene-view {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .scene-controls {
+    flex: none;
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding-bottom: env(safe-area-inset-bottom);
+    background-color: rgb(var(--v-theme-background));
+  }
+
+  .scene-backdrop-active .scene-controls {
+    background-color: rgba(var(--v-theme-background), 0.85);
+    backdrop-filter: blur(6px);
+  }
+}
+
+/* extra small: the story uses the width */
+@media (max-width: 599.98px) {
+  .scene-scroller > .v-row {
+    padding: 8px;
+  }
+
+  /* the story scrolls in its own scroller, over the container's padding */
+  .story-container {
+    padding: 0;
+  }
 }
 </style>
 

@@ -115,7 +115,7 @@ describe("scene header document look", () => {
 
     it("is a region named Scene header, read in the order it is shown", () => {
         const template = header.slice(0, header.indexOf("</template>\n\n<script>"));
-        expect(template).toContain('<section class="scene-header" :class="{ \'scene-header--title-only\': titleOnly }" aria-label="Scene header">');
+        expect(template).toContain('<section class="scene-header" :class="{ \'scene-header--title-only\': titleOnly, \'scene-header--phone\': collapsible }" aria-label="Scene header">');
         const order = ["scene-header__actions--slot_a", "scene-header__slot--slot_a", "<h1", "scene-header__slot--slot_b", "scene-header__actions--slot_b"]
             .map((marker) => template.indexOf(marker));
         expect(order.every((index) => index > -1)).toBe(true);
@@ -125,7 +125,7 @@ describe("scene header document look", () => {
     });
 
     it("sets the title as the page heading in Lora 500 with a Georgia fallback", () => {
-        expect(header).toMatch(/<h1 v-bind="props" class="scene-header__title">\{\{ title \}\}<\/h1>/);
+        expect(header).toMatch(/<h1 v-bind="props" class="scene-header__title"[^>]*>\{\{ title \}\}/);
         const rule = /\.scene-header__title \{([^}]*)\}/.exec(header)[1];
         expect(rule).toContain("font-family: 'Lora', Georgia, 'Times New Roman', serif;");
         expect(rule).toContain("font-weight: 500;");
@@ -152,8 +152,8 @@ describe("scene header document look", () => {
         expect(item).toContain('<v-icon v-if="part.trailingIcon"');
         expect(item).toContain('<span v-if="part.srText" class="d-sr-only">{{ part.srText }}</span>');
         expect(header.match(/<SceneHeaderSlot [^>]*\/>/g)).toEqual([
-            '<SceneHeaderSlot v-if="!titleOnly" class="scene-header__slot scene-header__slot--slot_a" :entries="slotEntries(\'slot_a\')" :scene="scene" />',
-            '<SceneHeaderSlot v-if="!titleOnly" class="scene-header__slot scene-header__slot--slot_b" :entries="slotEntries(\'slot_b\')" :scene="scene" />',
+            '<SceneHeaderSlot v-if="!titleOnly" v-show="detailsShown" class="scene-header__slot scene-header__slot--slot_a" :entries="slotEntries(\'slot_a\')" :scene="scene" />',
+            '<SceneHeaderSlot v-if="!titleOnly" v-show="detailsShown" class="scene-header__slot scene-header__slot--slot_b" :entries="slotEntries(\'slot_b\')" :scene="scene" />',
         ]);
     });
 

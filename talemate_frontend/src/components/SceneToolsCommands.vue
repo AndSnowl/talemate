@@ -3,7 +3,7 @@
         <template v-slot:activator="{ props }">
             <v-progress-circular class="ml-1 mr-1" size="24" v-if="pendingRequestId" indeterminate="disable-shrink"
                 color="secondary"></v-progress-circular>
-            <v-btn v-else class="hotkey mx-1" v-bind="props" :disabled="disabled" color="primary" icon variant="text">
+            <v-btn v-else class="hotkey mx-1" v-bind="props" aria-label="Custom commands" :disabled="disabled" color="primary" icon variant="text">
                 <v-icon>mdi-console-line</v-icon>
                 <v-tooltip activator="parent" location="top">Custom commands</v-tooltip>
             </v-btn>
