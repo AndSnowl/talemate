@@ -1,6 +1,6 @@
 <template>
   <v-alert  v-if="show" @mouseover="hovered=true" @mouseleave="hovered=false" @click="toggle()" class="clickable" variant="text" density="compact" :style="{ opacity: revisionBusy ? 0.65 : 1, transition: 'opacity 0.2s ease' }" :color="getMessageColor('context_investigation')">
-    <template v-slot:close>
+    <template v-if="!touch" v-slot:close>
       <MessageCloseButton :disabled="uxLocked" @click="deleteMessage" />
     </template>
     <v-alert-title v-if="title !== ''" class="muted-title text-body-small">{{ title }}</v-alert-title>
@@ -53,7 +53,7 @@
       </div>
     </div>
 
-    <v-sheet v-if="hovered" rounded="sm" color="transparent">
+    <v-sheet v-if="hovered || touch" rounded="sm" color="transparent">
       <MessageToolbar
         :message-id="message.id"
         :editing="editing"
@@ -70,6 +70,8 @@
         :show-visualize="showVisualize"
         :visualize-busy="visualizeBusy"
         :show-illustration-menu="illustrationMenuAvailable"
+        @edit="startEdit"
+        @delete="deleteMessage"
         @open-illustration-menu="openIllustrationMenu"
       />
     </v-sheet>
@@ -91,6 +93,7 @@ import MessageToolbar from './MessageToolbar.vue';
 import AutocompleteRedoChip from './AutocompleteRedoChip.vue';
 import HistoryEditNotice from './HistoryEditNotice.vue';
 import MessageCloseButton from './MessageCloseButton.vue';
+import { isTouch } from '@/mobile.js';
 
 export default {
   name: 'ContextInvestigationMessage',
@@ -109,6 +112,7 @@ export default {
       editing: false,
       editing_text: "",
       hovered: false,
+      touch: isTouch(),
       minimized: false,
       autocompleteField: null,
     }

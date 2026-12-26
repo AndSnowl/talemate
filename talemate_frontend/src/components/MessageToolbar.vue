@@ -5,6 +5,11 @@
     Editing - Press `enter` to submit. Click anywhere to cancel.
   </v-chip>
 
+  <!-- touch: the same actions behind one always-visible menu -->
+  <div v-else-if="touch" class="message-toolbar-touch" @click.stop>
+    <MessageActionsMenu :actions="menuActions" @action="onMenuAction" />
+  </div>
+
   <template v-else>
     <!-- edit hint -->
     <v-chip size="x-small" color="mutedheader" variant="text" class="mr-1">
@@ -80,6 +85,8 @@
 
 <script>
 import { memoryPassChipTooltip } from '@/utils/memoryPass';
+import { isTouch } from '@/mobile.js';
+import MessageActionsMenu from './MessageActionsMenu.vue';
 
 // Short chip labels for the editor agent's revision methods. Values mirror
 // `revision_method` choices in src/talemate/agents/editor/revision.py.
@@ -98,6 +105,7 @@ export default {
   // Renders a fragment (multiple sibling chips) — consumers must wrap it
   // (e.g. in a <v-sheet>); inheritAttrs is off so stray attrs don't warn.
   inheritAttrs: false,
+  components: { MessageActionsMenu },
   props: {
     // id passed to the action handlers
     messageId: {
@@ -191,8 +199,24 @@ export default {
       type: Boolean,
       default: false,
     },
+    // touch menu only: the consumer's own actions (what it puts in the
+    // extra-actions slot), [{key, title, icon, disabled?}]; picked ones come
+    // back as `extra-action`
+    extraActions: {
+      type: Array,
+      default: () => [],
+    },
+    // touch menu only: offer Edit (the consumer starts the edit on `edit`)
+    // and Delete (`delete`)
+    canEdit: {
+      type: Boolean,
+      default: true,
+    },
   },
-  emits: ['open-illustration-menu', 'open-memory-pass'],
+  emits: ['open-illustration-menu', 'open-memory-pass', 'extra-action', 'edit', 'delete'],
+  data() {
+    return { touch: isTouch() };
+  },
   inject: [
     'createPin',
     'reviseMessage',
@@ -202,6 +226,46 @@ export default {
     'visualizeMessage',
   ],
   computed: {
+    // what the chips above offer, as menu rows, then Edit and Delete
+    menuActions() {
+      const locked = this.uxLocked || this.appBusy;
+      const actions = [];
+      if (this.showPin) {
+        actions.push({ key: 'pin', title: 'Create Pin', icon: 'mdi-pin', disabled: locked });
+      }
+      if (this.showRevision && this.editorRevisionsEnabled && this.isLastMessage) {
+        actions.push({ key: 'revise', title: this.revisionLabel, icon: 'mdi-typewriter', disabled: locked });
+      }
+      if (this.showFork) {
+        actions.push({
+          key: 'fork',
+          title: this.canCopyUnsaved ? 'Copy from here' : 'Fork',
+          icon: 'mdi-source-fork',
+          disabled: !this.forkable || locked,
+        });
+      }
+      actions.push(...this.extraActions);
+      if (this.showIllustrationMenu) {
+        actions.push({ key: 'illustration', title: 'Illustration', icon: 'mdi-image-frame', disabled: locked });
+      }
+      if (this.showVisualize) {
+        actions.push({ key: 'visualize', title: 'Visualize', icon: 'mdi-image-plus', disabled: locked || this.visualizeBusy });
+      }
+      if (this.showTts && this.ttsAvailable) {
+        actions.push({ key: 'tts', title: 'TTS', icon: 'mdi-account-voice', disabled: locked || this.ttsBusy });
+      }
+      if (this.memoryPass) {
+        actions.push({ key: 'memories', title: `Memories (${this.memoryPass.kept.length})`, icon: 'mdi-head-lightbulb-outline' });
+      }
+      if (this.showTimePassage) {
+        actions.push({ key: 'time-passage', title: 'Time Passage', icon: 'mdi-clock-plus-outline', disabled: locked });
+      }
+      if (this.canEdit) {
+        actions.push({ key: 'edit', title: 'Edit', icon: 'mdi-pencil', disabled: locked });
+      }
+      actions.push({ key: 'delete', title: 'Delete', icon: 'mdi-delete', disabled: this.uxLocked });
+      return actions;
+    },
     forkable() {
       return this.canCopyUnsaved || (Number.isInteger(this.rev) && this.rev >= 0 && this.rev <= this.sceneRev);
     },
@@ -217,5 +281,30 @@ export default {
       return memoryPassChipTooltip(this.memoryPass, this.memoryPassCharacter);
     },
   },
+  methods: {
+    onMenuAction(key, event) {
+      const id = this.messageId;
+      switch (key) {
+        case 'pin': return this.createPin(id);
+        case 'revise': return this.reviseMessage(id);
+        case 'fork': return this.forkSceneInitiate(id);
+        case 'illustration': return this.$emit('open-illustration-menu', event);
+        case 'visualize': return this.visualizeMessage(id);
+        case 'tts': return this.generateTTS(id);
+        case 'memories': return this.$emit('open-memory-pass');
+        case 'time-passage': return this.insertTimePassage(id);
+        case 'edit': return this.$emit('edit');
+        case 'delete': return this.$emit('delete');
+        default: return this.$emit('extra-action', key);
+      }
+    },
+  },
 }
 </script>
+
+<style scoped>
+.message-toolbar-touch {
+  display: flex;
+  justify-content: flex-end;
+}
+</style>

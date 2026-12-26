@@ -1,5 +1,31 @@
 <template>
   <div class="position-relative scene-message-input-root">
+    <!-- touch: no Tab key, so the speaker is picked from a menu -->
+    <v-menu v-if="touch && isWaitingForDialogInput && !disabled" location="top start">
+      <template #activator="{ props: menuProps }">
+        <v-chip
+          v-bind="menuProps"
+          class="act-as-chip mb-1"
+          data-testid="act-as"
+          size="default"
+          label
+          variant="tonal"
+          :color="actAsColor || 'primary'"
+          prepend-icon="mdi-account-switch-outline">
+          {{ actAsDisplayName }}
+          <v-icon end>mdi-menu-down</v-icon>
+        </v-chip>
+      </template>
+      <v-list density="comfortable">
+        <v-list-item
+          v-for="option in actAsOptions"
+          :key="option.label"
+          :active="option.value === actAs"
+          :title="option.label"
+          min-height="48"
+          @click="$emit('update:actAs', option.value)" />
+      </v-list>
+    </v-menu>
     <v-textarea
       v-model="inputValue"
       :label="inputHint"
@@ -7,12 +33,13 @@
       auto-grow
       outlined
       ref="textarea"
-      @keydown.enter.prevent="onEnter"
+      @keydown.enter="onEnterKey"
       @keydown.ctrl.up.prevent="onHistoryUp"
       @keydown.meta.up.prevent="onHistoryUp"
       @keydown.ctrl.down.prevent="onHistoryDown"
       @keydown.meta.down.prevent="onHistoryDown"
       @keydown.tab.prevent="cycleActAs"
+      :enterkeyhint="touch ? 'enter' : undefined"
       :hint="inputLongHint"
       :disabled="disabled"
       :loading="autocompleteField?.state.autocompleting || false"
@@ -24,7 +51,9 @@
         </v-btn>
       </template>
       <template v-slot:append>
-        <v-btn @click="onEnter" color="primary" icon variant="tonal" :disabled="disabled">
+        <!-- mousedown.prevent: the textarea keeps focus (and the soft keyboard stays
+             up); its hint collapsing on blur moved this button out from under the tap -->
+        <v-btn @click="onEnter" @mousedown.prevent color="primary" icon variant="tonal" :disabled="disabled">
           <v-icon v-if="inputValue">mdi-send</v-icon>
           <v-icon v-else>mdi-skip-next</v-icon>
         </v-btn>
@@ -50,8 +79,12 @@
 import { isPrimaryModifier, primaryModifierLabel } from '@/utils/keyboardModifiers';
 import AutocompleteRedoChip from './AutocompleteRedoChip.vue';
 import { createAutocompleteField } from '@/utils/autocompleteField';
+import { isTouch } from '@/mobile.js';
 
 const INPUT_HISTORY_MAX = 10;
+
+// shared tail of the keyboard hint: what the two action prefixes do
+const PREFIX_HINT = "'@' writes out an action (e.g., '@look at the door'), '~' directs the character's turn.";
 
 // Prefix-mode table: when the user's message starts with one of these
 // sequences, the input surfaces a mode-specific label / icon / color so they
@@ -158,6 +191,7 @@ export default {
       historyIndex: 0,
       draftBeforeHistoryBrowse: '',
       autocompleteField: null,
+      touch: isTouch(),
     };
   },
   created() {
@@ -242,6 +276,17 @@ export default {
       }
       return null;
     },
+    // who the act-as menu offers: the player, the other active characters,
+    // the narrator (the order Tab cycles in)
+    actAsOptions() {
+      const player = this.playerCharacterName;
+      const options = [{ label: player || 'Player', value: null }];
+      for (const name of this.activeCharacters || []) {
+        if (name !== player) options.push({ label: name, value: name });
+      }
+      options.push({ label: 'Narrator', value: '$narrator' });
+      return options;
+    },
     // Display name for whoever we're currently speaking/acting as. Resolves
     // '$narrator' → 'Narrator', null → the player character name.
     actAsDisplayName() {
@@ -274,7 +319,10 @@ export default {
     inputLongHint() {
       if (this.inputMode) return this.inputMode.longHint;
       if (this.waitingForInput && this.inputRequestInfo?.reason === 'talk') {
-        return `${primaryModifierLabel}+Enter to autocomplete, Shift+Enter for newline, ${primaryModifierLabel}+Up/Down for history, Tab to act as another character. Start messages with '@' to do an action. (e.g., '@look at the door')`;
+        if (this.touch) {
+          return `Enter adds a new line, the send button sends. ${PREFIX_HINT}`;
+        }
+        return `${primaryModifierLabel}+Enter to autocomplete, Shift+Enter for newline, ${primaryModifierLabel}+Up/Down for history, Tab to act as another character. ${PREFIX_HINT}`;
       }
       return '';
     },
@@ -316,6 +364,15 @@ export default {
       // exposed focus() method and delegates to the inner textarea.
       this.autocompleteField.request(this, 100);
     },
+    // On touch a plain Enter is the soft keyboard's new line; the send
+    // button sends. Modifier chords (a hardware keyboard) work as on desktop.
+    onEnterKey(event) {
+      if (this.touch && !event.shiftKey && !isPrimaryModifier(event)) {
+        return;
+      }
+      event.preventDefault();
+      this.onEnter(event);
+    },
     onEnter(event) {
       if (event && isPrimaryModifier(event) && event.key === 'Enter') {
         return this.triggerAutocomplete();
@@ -342,7 +399,8 @@ export default {
         }
         this.draftBeforeHistoryBrowse = '';
         this.historyIndex = 0;
-        this.inputValue = '';
+        // the text stays (and stays saved as the draft) until the parent
+        // sees the backend take it: it clears the input then
       }
     },
     onHistoryUp() {

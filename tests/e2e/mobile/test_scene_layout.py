@@ -151,9 +151,10 @@ def test_playthrough_controls_render(app, phone_page):
     assert box["y"] + box["height"] <= nav["y"] + 1
 
 
-def test_delete_button_does_not_cover_text(app, phone_page):
+def test_message_actions_button_does_not_cover_text(app, phone_page):
+    # on touch the delete "x" is replaced by the "⋮" menu button (Task 6)
     _scene(app, phone_page, messages=1)
-    close = phone_page.locator(".message-close-button").first
+    close = phone_page.get_by_test_id("message-actions").first
     text = phone_page.get_by_text("Message 0.").first
     expect(close).to_be_visible()
     c, t = _box(close), _box(text)

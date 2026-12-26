@@ -1,6 +1,6 @@
 <template>
   <v-alert variant="text" color="narrator" elevation="0" density="compact" :style="{ opacity: revisionBusy ? 0.65 : 1, transition: 'opacity 0.2s ease' }" @mouseover="hovered=true" @mouseleave="hovered=false">
-    <template v-slot:close>
+    <template v-if="!touch" v-slot:close>
       <MessageCloseButton :placeholder="message_id == null" :disabled="uxLocked" @click="deleteMessage" />
     </template>
     <!-- Scene illustration (big) renders above message -->
@@ -52,7 +52,7 @@
       <div v-if="!editing" class="narrator-text" @dblclick="startEdit()" v-html="renderedText">
       </div>
     </div>
-    <v-sheet v-if="hovered" rounded="sm" color="transparent">
+    <v-sheet v-if="hovered || touch" rounded="sm" color="transparent">
       <div v-if="message_id">
         <MessageToolbar
           :message-id="message_id"
@@ -69,6 +69,10 @@
           :can-copy-unsaved="canCopyUnsaved"
           :immutable-save="immutableSave"
           :show-illustration-menu="illustrationMenuAvailable"
+          :extra-actions="touchExtraActions"
+          @extra-action="onExtraAction"
+          @edit="startEdit"
+          @delete="deleteMessage"
           @open-illustration-menu="openIllustrationMenu"
         >
           <template #extra-actions>
@@ -86,7 +90,7 @@
       <div v-else>
         <span class="text-muted text-body-small">To edit the intro message open the <v-btn size="x-small" variant="text" color="primary" @click="openWorldStateManager('scene')"><v-icon>mdi-script</v-icon>Scene Editor</v-btn></span>
         <!-- generate tts -->
-        <v-chip size="x-small" class="ml-2" label color="secondary" v-if="!editing && hovered && ttsAvailable" variant="tonal" @click="generateTTS('intro')" :disabled="uxLocked || appBusy || ttsBusy">
+        <v-chip size="x-small" class="ml-2" label color="secondary" v-if="!editing && (hovered || touch) && ttsAvailable" variant="tonal" @click="generateTTS('intro')" :disabled="uxLocked || appBusy || ttsBusy">
           <v-icon class="mr-1">mdi-account-voice</v-icon>
           TTS
           <v-progress-circular v-if="ttsBusy" class="ml-2" size="14" indeterminate="disable-shrink"
@@ -113,6 +117,7 @@ import MessageToolbar from './MessageToolbar.vue';
 import AutocompleteRedoChip from './AutocompleteRedoChip.vue';
 import HistoryEditNotice from './HistoryEditNotice.vue';
 import MessageCloseButton from './MessageCloseButton.vue';
+import { isTouch } from '@/mobile.js';
 export default {
   components: {
     MessageCloseButton,
@@ -220,6 +225,14 @@ export default {
     'generateTTS',
   ],
   computed: {
+    // the toolbar's Continue chip, as a row of the touch menu
+    touchExtraActions() {
+      if (!this.isLastMessage) return [];
+      if (this.continuing) {
+        return [{ key: 'continue', title: 'Continuing...', icon: 'mdi-fast-forward', disabled: true }];
+      }
+      return [{ key: 'continue', title: 'Continue', icon: 'mdi-fast-forward', disabled: this.uxLocked || this.appBusy }];
+    },
     parser() {
       const sceneConfig = this.appearanceConfig?.scene || {};
       const actorStyles = sceneConfig.actor_messages || sceneConfig.character_messages || {};
@@ -258,6 +271,7 @@ export default {
       continuing: false,
       editing_text: "",
       hovered: false,
+      touch: isTouch(),
       autocompleteField: null,
     }
   },
@@ -294,6 +308,10 @@ export default {
 
     autocompleteEdit() {
       this.autocompleteField.request(this.$refs.textarea);
+    },
+
+    onExtraAction(key) {
+      if (key === 'continue') this.continueNarration();
     },
 
     continueNarration() {

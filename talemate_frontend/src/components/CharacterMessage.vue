@@ -1,6 +1,6 @@
 <template>
   <v-alert variant="text" :color="color" elevation="0" density="compact" :style="{ opacity: revisionBusy ? 0.65 : 1, transition: 'opacity 0.2s ease' }" @mouseover="hovered=true" @mouseleave="hovered=false">
-    <template v-slot:close>
+    <template v-if="!touch" v-slot:close>
       <MessageCloseButton :disabled="uxLocked" @click="deleteMessage" />
     </template>
     <RevisionNav v-if="isLastMessage && (revisionsCount > 1 || revisionBusy || revisionRefresh?.required)" :count="revisionsCount" :index="revisionIndex" :source="revisionSource" :reason="revisionReason" :disabled="uxLocked" :busy="revisionBusy" :uncommitted="revisionUncommitted" :refresh="revisionRefresh" @keep="$emit('keep-revision')" @navigate="(dir) => $emit('navigate-revision', dir)" />
@@ -60,7 +60,7 @@
         </div>
       </div>
     </div>
-    <v-sheet v-if="hovered" rounded="sm" color="transparent">
+    <v-sheet v-if="hovered || touch" rounded="sm" color="transparent">
       <MessageToolbar
         :message-id="message_id"
         :editing="editing"
@@ -78,6 +78,10 @@
         :show-illustration-menu="illustrationMenuAvailable"
         :memory-pass="memoryPass"
         :memory-pass-character="character"
+        :extra-actions="touchExtraActions"
+        @extra-action="onExtraAction"
+        @edit="startEdit"
+        @delete="deleteMessage"
         @open-illustration-menu="openIllustrationMenu"
         @open-memory-pass="memoryPassOpen = true"
       >
@@ -122,6 +126,7 @@ import AutocompleteRedoChip from './AutocompleteRedoChip.vue';
 import HistoryEditNotice from './HistoryEditNotice.vue';
 import MessageCloseButton from './MessageCloseButton.vue';
 import MessageMemoryPass from './MessageMemoryPass.vue';
+import { isTouch } from '@/mobile.js';
 export default {
   components: {
     MessageCloseButton,
@@ -306,6 +311,14 @@ export default {
     autocompleting() {
       return this.autocompleteField?.state.autocompleting || false;
     },
+    // the toolbar's Continue chip, as a row of the touch menu
+    touchExtraActions() {
+      if (!this.isLastMessage) return [];
+      if (this.continuing) {
+        return [{ key: 'continue', title: 'Continuing...', icon: 'mdi-fast-forward', disabled: true }];
+      }
+      return [{ key: 'continue', title: 'Continue', icon: 'mdi-fast-forward', disabled: this.uxLocked || this.appBusy }];
+    },
   },
   data() {
     return {
@@ -313,6 +326,7 @@ export default {
       continuing: false,
       editing_text: "",
       hovered: false,
+      touch: isTouch(),
       memoryPassOpen: false,
       autocompleteField: null,
     }
@@ -347,6 +361,10 @@ export default {
       } else {
         this.submitEdit();
       }
+    },
+
+    onExtraAction(key) {
+      if (key === 'continue') this.continueConversation();
     },
 
     continueConversation() {

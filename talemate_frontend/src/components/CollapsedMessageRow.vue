@@ -1,7 +1,7 @@
 <template>
     <div class="collapsed-row">
         <div class="collapsed-row__line">
-            <v-tooltip :text="tooltip" :disabled="!tooltip" location="top" max-width="420">
+            <v-tooltip :text="tooltip" :disabled="isTouch() || !tooltip" location="top" max-width="420">
                 <template #activator="{ props: tooltipProps }">
                     <v-chip
                         v-bind="tooltipProps"
@@ -24,8 +24,12 @@
                 </template>
             </v-tooltip>
             <slot name="actions" />
+            <MessageActionsMenu
+                v-if="removable && isTouch()"
+                :actions="[{ key: 'delete', title: 'Delete', icon: 'mdi-delete', disabled: locked }]"
+                @action="$emit('remove')" />
             <MessageCloseButton
-                v-if="removable"
+                v-else-if="removable"
                 class="collapsed-row__remove"
                 :label="removeLabel"
                 :disabled="locked"
@@ -37,10 +41,12 @@
 
 <script>
 import MessageCloseButton from './MessageCloseButton.vue';
+import MessageActionsMenu from './MessageActionsMenu.vue';
+import { isTouch } from '@/mobile.js';
 
 export default {
     name: 'CollapsedMessageRow',
-    components: { MessageCloseButton },
+    components: { MessageCloseButton, MessageActionsMenu },
     props: {
         icon: { type: String, required: true },
         label: { type: String, required: true },
@@ -59,6 +65,7 @@ export default {
     },
     emits: ['toggle', 'remove'],
     methods: {
+        isTouch,
         onClick() {
             if (this.expandable) this.$emit('toggle');
         },

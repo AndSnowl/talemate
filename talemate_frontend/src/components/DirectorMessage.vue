@@ -2,11 +2,12 @@
   <div v-if="subtype === 'user_direction'">
     <!-- player-authored direction (# / ## input) -->
     <v-alert class="clickable user-direction ml-8" variant="text" elevation="0" density="compact" :style="getMessageStyle('information')">
-      <template v-slot:close>
+      <template v-if="!touch" v-slot:close>
         <MessageCloseButton :disabled="uxLocked" @click="deleteMessage" />
       </template>
       <div class="text-body-small" :style="getMessageStyle('director')">Message to the director</div>
       <div v-html="renderedText"></div>
+      <MessageActionsMenu v-if="touch" :actions="touchActions" @action="deleteMessage" />
     </v-alert>
   </div>
   <div v-else-if="character">
@@ -26,7 +27,7 @@
       @toggle="toggle"
       @remove="deleteMessage" />
     <v-alert v-else class="clickable" variant="text" type="info" :icon="icon" :style="getMessageStyle('director')" elevation="0" density="compact" :color="getMessageColor('director')">
-      <template v-slot:close>
+      <template v-if="!touch" v-slot:close>
         <MessageCloseButton :disabled="uxLocked" @click="deleteMessage" />
       </template>
       <span v-if="direction_mode==='internal_monologue'">
@@ -41,7 +42,7 @@
         <span :style="getMessageStyle('director')" class="ml-1 text-decoration-underline" @click="toggle()">{{ character }}</span>
         <span :style="getMessageStyle('director')" class="director-text ml-1" @click="toggle()" v-html="renderedTextInline"></span>
       </span>
-
+      <MessageActionsMenu v-if="touch" :actions="touchActions" @action="deleteMessage" />
     </v-alert>
   </div>
   <div v-else-if="action">
@@ -58,19 +59,26 @@
 <script>
 import { parseBlock, parseInline } from '@/utils/markdownRenderer.js';
 import MessageCloseButton from './MessageCloseButton.vue';
+import MessageActionsMenu from './MessageActionsMenu.vue';
+import { isTouch } from '@/mobile.js';
 import CollapsedMessageRow from './CollapsedMessageRow.vue';
 
 export default {
   components: {
     MessageCloseButton,
+    MessageActionsMenu,
     CollapsedMessageRow,
   },
   data() {
     return {
-      minimized: true
+      minimized: true,
+      touch: isTouch(),
     }
   },
   computed: {
+    touchActions() {
+      return [{ key: 'delete', title: 'Delete', icon: 'mdi-delete', disabled: this.uxLocked }];
+    },
     icon() {
       if(this.action != "actor_instruction" && this.action) {
         return 'mdi-brain';

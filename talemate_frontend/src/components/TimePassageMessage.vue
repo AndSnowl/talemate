@@ -3,13 +3,14 @@
        @mouseenter="hovered = true" @mouseleave="hovered = false">
 
     <v-alert color="time" icon="mdi-clock-outline" variant="text" @dblclick="!editing && startEdit()">
-      <template v-slot:close>
+      <template v-if="!touch" v-slot:close>
         <MessageCloseButton v-if="!editing" label="Delete this time passage" :disabled="uxLocked" @click="deletePassage" />
       </template>
       <span v-if="!editing">
         <span v-if="title" class="time-title mr-2">{{ title }}</span>
         {{ text }}
       </span>
+      <MessageActionsMenu v-if="touch && !editing" :actions="touchActions" @action="onTouchAction" />
       <v-chip v-if="hovered && !editing" size="x-small" color="mutedheader" variant="text" class="ml-2">
         <v-icon>mdi-pencil</v-icon>
         {{ uxLocked || appBusy ? 'Editing locked' : 'Double-click to edit.' }}
@@ -38,10 +39,13 @@
 import { secondsToAmountUnit } from '@/utils/time';
 import HistoryEditNotice from './HistoryEditNotice.vue';
 import MessageCloseButton from './MessageCloseButton.vue';
+import MessageActionsMenu from './MessageActionsMenu.vue';
+import { isTouch } from '@/mobile.js';
 
 export default {
   components: {
     MessageCloseButton,
+    MessageActionsMenu,
     HistoryEditNotice,
   },
   data() {
@@ -49,6 +53,7 @@ export default {
       show: true,
       minimized: true,
       hovered: false,
+      touch: isTouch(),
       editing: false,
       editAmount: 1,
       editUnit: 'hours',
@@ -86,7 +91,19 @@ export default {
     },
   },
   inject: ['requestDeleteMessage', 'getWebsocket', 'getMessageStyle', 'getMessageColor'],
+  computed: {
+    touchActions() {
+      return [
+        { key: 'edit', title: 'Edit', icon: 'mdi-pencil', disabled: this.uxLocked || this.appBusy },
+        { key: 'delete', title: 'Delete', icon: 'mdi-delete', disabled: this.uxLocked },
+      ];
+    },
+  },
   methods: {
+    onTouchAction(key) {
+      if (key === 'edit') this.startEdit();
+      else if (key === 'delete') this.deletePassage();
+    },
     toggle() {
       this.minimized = !this.minimized;
     },

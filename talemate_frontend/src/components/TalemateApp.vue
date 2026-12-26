@@ -828,6 +828,8 @@ export default {
       notificatioonBusy: false,
       ready: false,
       messageInput: '',
+      // the text last sent with `interact` is still in the input until the backend answers
+      sentInputPending: false,
       // the draft key the scene input last showed; null after a page load,
       // once a scene load starts or the scene is gone (another scene comes)
       lastSceneDraftKey: null,
@@ -1889,6 +1891,7 @@ export default {
 
       if (data.type === 'request_input') {
 
+        this.sentInputPending = false;
         this.waitingForInput = true;
         this.inputRequestInfo = data;
 
@@ -1908,6 +1911,7 @@ export default {
       
       if (data.type === 'processing_input') {
         // Disable the input field when a processing_input message comes in
+        this.clearSentInput();
         this.inputDisabled = true;
         this.inputRequestInfo = null;
         this.waitingForInput = false;
@@ -2068,14 +2072,31 @@ export default {
       this.lastSceneDraftKey = key;
     },
 
+    // The typed text stays in the input, and saved as the draft, until the
+    // backend takes it: its `processing_input` answers an `interact` it
+    // accepted (clearSentInput). A send that never got out, or never got
+    // answered, loses nothing.
     onInputSend({ text, actAs }) {
+      this.saveSceneDraftDebounced.flush();
+      if (!sendIfOpen(this.websocket, JSON.stringify({ type: 'interact', text, act_as: actAs }))) {
+        console.log('WebSocket not open, message dropped');
+        return;
+      }
+      this.sentInputPending = true;
+      this.inputDisabled = true;
+      this.waitingForInput = false;
+    },
+
+    clearSentInput() {
+      if (!this.sentInputPending) {
+        return;
+      }
+      this.sentInputPending = false;
       this.saveSceneDraftDebounced.cancel();
+      this.messageInput = '';
       if (this.sceneDraftKey) {
         saveDraft(window.localStorage, this.sceneDraftKey, '');
       }
-      this.socketSend(JSON.stringify({ type: 'interact', text, act_as: actAs }));
-      this.inputDisabled = true;
-      this.waitingForInput = false;
     },
 
     // Runs while the story is still shown: a hidden scroller reads 0.
