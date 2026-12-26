@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Branch `phone` (from upstream release 0.40.1, worktree `~/Projects/fantasymate/talemate-phone`) gets the fork's dev/test tooling and the persistent session, without any of the fork's fantasymate/worlds/cultures/languages work.
+**Goal:** Branch `phone` (from upstream release 0.40.1, worktree `~/Projects/fantasymate/talemate-phone`) gets the fork's dev/test tooling , the persistent session and the user's `@`/`~` input change, without any of the fork's fantasymate/worlds/cultures/languages work.
 
 **Architecture:** The fork (`~/Projects/fantasymate/talemate`, branch `main`) has both pieces, built on 0.39.0. Tooling is copied file by file and stripped of fantasymate dependencies; the persistent session is ported commit by commit (cherry-pick, resolving against 0.40.1), dropping everything that exists only for fantasymate worlds.
 
@@ -62,3 +62,22 @@
 - [ ] **Step 3:** Add the Review Focus tests 1–5 above where the ported tests don't already cover them.
 - [ ] **Step 4: Run** full backend suite (`-n 8`), full e2e, `npm run build` — Expected: no failures beyond Task 1's recorded baseline.
 - [ ] **Step 5:** Commits are already made per source commit; add a final `test(session): ...` commit for Step 3's tests.
+
+### Task 3: `@` writes out the described action; old `@` moves to `~`
+
+The user's live deploy carries this as user-template overrides built by `~/Projects/talemate-tweaks` (not a git repo; read-only source for this task). Design: `~/Projects/talemate-tweaks/docs/specs/2026-12-23-at-action-design.md` (read it, including the Amendment — the Amendment's routing is the one to build). Ledger with review findings and rulings: `~/Projects/talemate-tweaks/progress.md`.
+
+**Files:**
+- Modify: `src/talemate/game/engine/nodes/modules/scene/process-input.json` — make it equal to what `~/Projects/talemate-tweaks/modules/build_override.py` produces from the 0.40.1 stock file (run the builder on this tree's stock file; the result must match `~/Projects/talemate-tweaks/modules/process-input.json` when the stock input is the same).
+- Modify: `src/talemate/prompts/templates/conversation/dialogue.jinja2` — the `[render]` switch from `~/Projects/talemate-tweaks/prompts/conversation/dialogue.jinja2` written directly into the stock template (no masked copy).
+- Create: `src/talemate/prompts/templates/conversation/render-action.jinja2` (copy from the tweaks).
+- Modify: the frontend input hint chips (find the "Text after '@' is the directive" text): `@` hint describes the new behaviour ("Text after '@' is written out as the character's action"), new `~` hint ("Text after '~' directs the character's next turn").
+- Test: `tests/test_at_action.py` — port `~/Projects/talemate-tweaks/tests/check_render_action.py`, `check_converse_render.py`, `check_graph.py` to pytest (same cases: render template sections; `[render]` marker selects render-action; empty `@` falls back to stock prompt; regenerate keeps the marker; `~` checked on raw text and gives stock `@` behaviour; graph loads with talemate's loader).
+
+**Interfaces:** none consumed or produced for other tasks.
+
+- [ ] **Step 1:** Write `tests/test_at_action.py` from the check scripts; run it — Expected: FAIL on stock 0.40.1 (the check scripts' RED cases).
+- [ ] **Step 2:** Apply the three source changes and the hint text.
+- [ ] **Step 3: Run** `guix shell -m manifest.scm -- uv run --no-sync pytest tests/test_at_action.py -v` and the backend suite — Expected: PASS, no new failures.
+- [ ] **Step 4: Commit** `feat(input): @ writes out the described action, ~ keeps the old @`
+- [ ] **Deploy note (controller, not this task):** once the server runs this branch, the user-template copies `templates/modules/process-input.json` and `templates/prompts/conversation/{dialogue,render-action}.jinja2` in `/home/ai/Frontends/talemate` must be removed, or they mask the built-in files.
