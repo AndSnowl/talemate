@@ -1,12 +1,13 @@
 <template>
-    <v-menu :disabled="appBusy || !appReady">
+    <!-- opens without a ready app (e.g. no AI client), so the scene can still be closed -->
+    <v-menu :disabled="appBusy">
         <template v-slot:activator="{ props }">
             <v-badge v-if="saveRequired" color="warning" dot>
-                <v-btn class="hotkey mx-1" v-bind="props" :disabled="appBusy || !appReady" :color="saveRequired ? 'highlight6' : 'primary'" icon variant="text">
+                <v-btn class="hotkey mx-1" v-bind="props" :disabled="appBusy" :color="saveRequired ? 'highlight6' : 'primary'" icon variant="text">
                     <v-icon>mdi-content-save</v-icon>
                 </v-btn>
             </v-badge>
-            <v-btn v-else class="hotkey mx-1" v-bind="props" :disabled="appBusy || !appReady" color="primary" icon variant="text">
+            <v-btn v-else class="hotkey mx-1" v-bind="props" :disabled="appBusy" color="primary" icon variant="text">
                 <v-icon>mdi-content-save</v-icon>
             </v-btn>
         </template>
@@ -15,24 +16,24 @@
                 Save
                 <v-chip v-if="saveRequired" label size="x-small" color="warning" variant="tonal" class="ml-5">Unsaved changes</v-chip>
             </v-list-subheader>
-            <v-list-item @click="save" prepend-icon="mdi-content-save" :disabled="!canSaveToCurrentFile">
+            <v-list-item @click="save" prepend-icon="mdi-content-save" :disabled="!appReady || !canSaveToCurrentFile">
                 <v-list-item-title>Save</v-list-item-title>
                 <v-list-item-subtitle>Save the current scene</v-list-item-subtitle>
             </v-list-item>
-            <v-list-item @click="() => { saveAs() }" prepend-icon="mdi-content-save-all">
+            <v-list-item @click="() => { saveAs() }" prepend-icon="mdi-content-save-all" :disabled="!appReady">
                 <v-list-item-title>Save As</v-list-item-title>
                 <v-list-item-subtitle>Save the current scene as a new scene</v-list-item-subtitle>
             </v-list-item>
-            <v-list-item @click="restoreScenePrompt" prepend-icon="mdi-restore" :disabled="!canRestore">
+            <v-list-item @click="restoreScenePrompt" prepend-icon="mdi-restore" :disabled="!appReady || !canRestore">
                 <v-list-item-title>Restore</v-list-item-title>
                 <v-list-item-subtitle>Restore point can be selected in the scene settings</v-list-item-subtitle>
             </v-list-item>
-            <v-list-item @click="openSceneRevisions()" prepend-icon="mdi-source-branch" :disabled="!canUseRevisions">
+            <v-list-item @click="openSceneRevisions()" prepend-icon="mdi-source-branch" :disabled="!appReady || !canUseRevisions">
                 <v-list-item-title>Scene revisions</v-list-item-title>
                 <v-list-item-subtitle>Browse saved states and fork from a revision</v-list-item-subtitle>
             </v-list-item>
             <v-divider />
-            <v-list-item @click="openSceneStateReset" prepend-icon="mdi-refresh">
+            <v-list-item @click="openSceneStateReset" prepend-icon="mdi-refresh" :disabled="!appReady">
                 <v-list-item-title>Reset Scene State</v-list-item-title>
                 <v-list-item-subtitle>Clear history, agent states, reinforcements, etc.</v-list-item-subtitle>
             </v-list-item>

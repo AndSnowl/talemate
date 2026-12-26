@@ -263,8 +263,8 @@ def open_scene(page, scene_path: Path) -> None:
 
     Sends ``{"type": "load_scene", "file_path": ...}`` on the app's websocket
     (what ``SceneLanding.vue`` sends) and waits until the scene's title shows
-    as the app bar's scene tab. Needs a page from the ``page`` fixture, which
-    installs ``SOCKET_HOOK_JS``.
+    in the story view's scene header (``scene_title``). Needs a page from the
+    ``page`` fixture, which installs ``SOCKET_HOOK_JS``.
     """
     scene_path = Path(scene_path)
     data = json.loads(scene_path.read_text())
@@ -277,9 +277,12 @@ def open_scene(page, scene_path: Path) -> None:
         "JSON.stringify({type: 'load_scene', file_path: path}))",
         str(scene_path),
     )
-    page.locator("header.v-app-bar .v-tab", has_text=title).wait_for(
-        state="visible", timeout=SCENE_TITLE_TIMEOUT_MS
-    )
+    scene_title(page, title).wait_for(state="visible", timeout=SCENE_TITLE_TIMEOUT_MS)
+
+
+def scene_title(page, title: str):
+    """The loaded scene's title in the story view's scene header."""
+    return page.locator("h1.scene-header__title", has_text=title)
 
 
 def send_backend(page, payload: dict, *, timeout_ms: float = 60_000) -> None:
