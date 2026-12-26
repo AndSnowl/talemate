@@ -501,3 +501,26 @@ async def test_resync_sends_the_decision_model_status(handler_state):
     await WebsocketHandler.resync(handler_state)
 
     assert handler_state.decision_status_emits == 1
+
+
+async def test_accepted_input_is_acknowledged_with_its_id_and_replayed(handler_state):
+    from types import SimpleNamespace
+
+    from talemate.server.websocket_server import WebsocketHandler
+
+    handler_state.waiting_for_input = True
+    handler_state.scene = SimpleNamespace(
+        commands=SimpleNamespace(processing_command=False), environment="scene"
+    )
+    WebsocketHandler.send_input(handler_state, "I wave.", input_id="in-1")
+
+    assert await handler_state.sent() == [
+        {"type": "processing_input", "input_id": "in-1"}
+    ]
+    # the page's socket died before it arrived; the turn has ended since
+    WebsocketHandler.queue_put(handler_state, {"type": "request_input", "message": "?"})
+    replayed = handler_state.memory.replay(True, set())
+    assert [(m["type"], m.get("input_id")) for m in replayed] == [
+        ("processing_input", "in-1"),
+        ("request_input", None),
+    ]

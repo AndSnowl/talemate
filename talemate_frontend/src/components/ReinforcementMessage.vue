@@ -9,10 +9,12 @@
         expandable
         :expanded="expanded"
         removable
+        editable
         remove-label="Remove this state reinforcement from the history"
         :locked="locked"
         @toggle="toggle"
         @remove="remove"
+        @edit="editFromMenu"
         @mouseenter="hovered = true"
         @mouseleave="hovered = false">
         <div v-if="expanded" class="reinforcement-details">
@@ -28,9 +30,13 @@
                     auto-grow
                     persistent-hint
                     :hint="editHint"
-                    @keydown.enter.exact.prevent="save"
+                    @keydown.enter.exact="onEnter"
                     @keydown.escape.prevent="cancelEdit"
                     @blur="cancelEdit" />
+                <div v-if="touch" class="d-flex mt-1">
+                    <v-btn class="mr-2" color="success" variant="tonal" min-height="40" prepend-icon="mdi-content-save" data-testid="edit-save" @mousedown.prevent @click="save">Save</v-btn>
+                    <v-btn color="cancel" variant="text" min-height="40" prepend-icon="mdi-cancel" data-testid="edit-cancel" @mousedown.prevent @click="cancelEdit">Cancel</v-btn>
+                </div>
                 <HistoryEditNotice :message-id="message.id" />
             </div>
             <template v-else>
@@ -66,6 +72,7 @@
 <script>
 import HistoryEditNotice from './HistoryEditNotice.vue';
 import CollapsedMessageRow from './CollapsedMessageRow.vue';
+import { isTouch } from '@/mobile.js';
 
 export default {
     name: 'ReinforcementMessage',
@@ -84,6 +91,7 @@ export default {
         return {
             expanded: false,
             hovered: false,
+            touch: isTouch(),
             showAll: false,
             overflowing: false,
             editing: false,
@@ -102,7 +110,9 @@ export default {
             return `State Update for ${this.subject}: ${this.message.question} ${action}`;
         },
         editHint() {
-            const keys = 'Enter to save, Shift+Enter for a new line, Esc to cancel.';
+            const keys = this.touch
+                ? 'Enter adds a new line. Use Save to submit.'
+                : 'Enter to save, Shift+Enter for a new line, Esc to cancel.';
             if (this.latest) return `Saving also updates the tracked state's answer. ${keys}`;
             return `An earlier answer: saving changes only this entry. ${keys}`;
         },
@@ -131,6 +141,19 @@ export default {
                 const el = this.$refs.text;
                 this.overflowing = !!el && el.scrollHeight > el.clientHeight + 1;
             });
+        },
+        // touch: a plain Enter is the soft keyboard's new line; Save submits
+        onEnter(event) {
+            if (this.touch) return;
+            event.preventDefault();
+            this.save();
+        },
+        // the touch menu's Edit: the editor lives in the expanded details
+        editFromMenu() {
+            if (!this.expanded) {
+                this.toggle();
+            }
+            this.$nextTick(() => this.startEdit());
         },
         startEdit() {
             if (this.locked) return;

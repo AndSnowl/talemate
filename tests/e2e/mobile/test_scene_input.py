@@ -7,6 +7,7 @@ import re
 from playwright.sync_api import expect
 
 from e2e.seed import (
+    dismiss_onboarding,
     inject_frontend_message,
     open_scene,
     seed_scene_without_world,
@@ -127,8 +128,6 @@ def test_draft_survives_unacknowledged_send(app, phone_page):
     expect(box).to_have_value("The door creaks open")
     phone_page.wait_for_timeout(600)
     phone_page.reload()
-    from e2e.seed import dismiss_onboarding
-
     dismiss_onboarding(phone_page)
     expect(_box(phone_page)).to_have_value("The door creaks open", timeout=TIMEOUT_MS)
 
@@ -156,9 +155,12 @@ def test_message_menu_has_edit_and_delete(app, phone_page):
     phone_page.wait_for_timeout(500)  # the menu scales in
     for row in menu.locator(".v-list-item").all():
         assert row.bounding_box()["height"] >= 40
-    # Delete asks first
+    # Delete asks once: the app's own confirmation, not a second one in the menu
     menu.get_by_text("Delete", exact=True).tap()
-    expect(phone_page.get_by_text("Delete this message?")).to_be_visible()
+    dialog = phone_page.locator(".v-dialog")
+    expect(dialog.get_by_role("button", name="Delete")).to_be_visible(timeout=TIMEOUT_MS)
+    # (no second confirmation inside the menu)
+    expect(phone_page.locator(".message-actions-list")).to_have_count(0)
 
 
 def test_edit_from_menu(app, phone_page):
@@ -193,3 +195,157 @@ def test_desktop_enter_still_sends(app, page):
     page.keyboard.press("Enter")
     page.wait_for_function("() => window.__sent.length > 0", timeout=TIMEOUT_MS)
     assert [f["text"] for f in _interacts(page)] == ["I wave."]
+
+
+SEND_BUTTON = ".scene-message-input-root .v-input__append button"
+
+
+def _send_and_get_input_id(page, box, text):
+    # the frame never reaches the backend: no real acknowledgement
+    _hook_sends(page, drop=True)
+    box.fill(text)
+    page.wait_for_timeout(600)
+    page.locator(SEND_BUTTON).tap()
+    page.wait_for_function("() => window.__sent.length > 0", timeout=TIMEOUT_MS)
+    (frame,) = _interacts(page)
+    assert frame["input_id"]
+    return frame["input_id"]
+
+
+def _draft_saved(page):
+    return page.evaluate(
+        "() => Object.entries(localStorage).filter(([k]) => k.includes('draft'))"
+        ".map(([k, v]) => v)"
+    )
+
+
+def test_replayed_ack_clears_the_text_after_a_lost_socket(app, phone_page):
+    # the backend took the text, but the socket died before its
+    # processing_input reached the page; after the reconnect the backend
+    # replays that ack (flagged resync) ahead of the next prompt
+    box = _scene(app, phone_page)
+    input_id = _send_and_get_input_id(phone_page, box, "The door creaks open")
+    expect(box).to_have_value("The door creaks open")
+    inject_frontend_message(
+        phone_page,
+        {"type": "processing_input", "input_id": input_id, "resync": True},
+    )
+    inject_frontend_message(
+        phone_page,
+        {
+            "type": "request_input",
+            "message": None,
+            "character": "Hero",
+            "data": {"reason": "talk"},
+            "reason": "talk",
+            "resync": True,
+        },
+    )
+    expect(box).to_have_value("", timeout=TIMEOUT_MS)
+    expect(box).to_be_enabled()
+    phone_page.wait_for_timeout(600)
+    assert "The door creaks open" not in _draft_saved(phone_page)
+
+
+def test_a_tools_ack_does_not_clear_the_text(app, phone_page):
+    box = _scene(app, phone_page)
+    input_id = _send_and_get_input_id(phone_page, box, "Not processed yet")
+    # a tool's interact: no input_id; and another page's id
+    inject_frontend_message(phone_page, {"type": "processing_input"})
+    inject_frontend_message(
+        phone_page, {"type": "processing_input", "input_id": input_id + "-x"}
+    )
+    phone_page.wait_for_timeout(500)
+    expect(box).to_have_value("Not processed yet")
+    inject_frontend_message(
+        phone_page, {"type": "processing_input", "input_id": input_id}
+    )
+    expect(box).to_have_value("", timeout=TIMEOUT_MS)
+
+
+def test_send_without_an_open_socket_says_so_and_keeps_the_text(app, phone_page):
+    box = _scene(app, phone_page)
+    box.fill("Still here")
+    phone_page.wait_for_timeout(600)
+    phone_page.evaluate(
+        """() => {
+            const s = (window.__e2eSockets || []).filter(
+                (x) => x.readyState === WebSocket.OPEN && x.protocol !== "vite-hmr"
+            ).pop();
+            window.__socketsBefore = window.__e2eSockets.length;
+            Object.defineProperty(s, "readyState", { get: () => WebSocket.CLOSED });
+        }"""
+    )
+    phone_page.locator(SEND_BUTTON).tap()
+    expect(phone_page.get_by_text("Not connected", exact=False)).to_be_visible(
+        timeout=5_000
+    )
+    expect(box).to_have_value("Still here")
+
+
+def _edit_frames(page):
+    frames = [json.loads(d) for d in page.evaluate("() => window.__sent")]
+    return [f for f in frames if f.get("action") == "edit"]
+
+
+def test_edit_on_touch_enter_is_newline_and_save_submits(app, phone_page):
+    _scene(app, phone_page, narration="The rain falls.")
+    phone_page.get_by_text("The rain falls.").first.wait_for(timeout=TIMEOUT_MS)
+    _hook_sends(phone_page)
+    phone_page.get_by_test_id("message-actions").first.tap()
+    phone_page.locator(".v-overlay--active .v-list").get_by_text(
+        "Edit", exact=True
+    ).tap()
+    editor = phone_page.locator(
+        ".narrator-editor textarea.v-field__input:not(.v-textarea__sizer)"
+    )
+    expect(editor).to_be_visible()
+    phone_page.wait_for_timeout(500)
+    editor.click()
+    phone_page.keyboard.press("Control+End")
+    phone_page.keyboard.press("Enter")
+    phone_page.keyboard.type("Thunder.")
+    assert editor.input_value() == "The rain falls.\nThunder."
+    assert _edit_frames(phone_page) == []
+    expect(phone_page.get_by_text("Press `enter` to submit")).to_have_count(0)
+    save = phone_page.get_by_test_id("edit-save")
+    expect(save).to_be_visible()
+    assert save.bounding_box()["height"] >= 40
+    save.tap()
+    phone_page.wait_for_function(
+        "() => window.__sent.some((d) => d.includes('\"edit\"'))",
+        timeout=TIMEOUT_MS,
+    )
+    assert _edit_frames(phone_page)[0]["text"] == "The rain falls.\nThunder."
+
+
+def test_reinforcement_menu_offers_edit(app, phone_page):
+    _scene(app, phone_page)
+    # the scene's own history and drawers settle first; they replace the rows
+    phone_page.wait_for_timeout(3_000)
+    inject_frontend_message(
+        phone_page,
+        {
+            "type": "reinforcement",
+            "id": 9300,
+            "message": "She is wary.",
+            "question": "How does she feel?",
+            "character": "Ilsa",
+            "flags": 0,
+        },
+    )
+    row = phone_page.locator(".reinforcement-row")
+    row.wait_for(state="visible", timeout=TIMEOUT_MS)
+    # a drawer closing behind the injected row must be gone before tapping
+    expect(phone_page.locator(".v-navigation-drawer__scrim")).to_have_count(
+        0, timeout=10_000
+    )
+    row.get_by_test_id("message-actions").tap()
+    menu = phone_page.locator(".v-overlay--active .v-list")
+    expect(menu.get_by_text("Delete", exact=True)).to_be_visible()
+    menu.get_by_text("Edit", exact=True).tap()
+    editor = row.locator("textarea.v-field__input:not(.v-textarea__sizer)")
+    expect(editor).to_be_visible(timeout=5_000)
+    phone_page.wait_for_timeout(500)
+    expect(editor).to_have_value("She is wary.")
+    expect(row.get_by_test_id("edit-save")).to_be_visible()

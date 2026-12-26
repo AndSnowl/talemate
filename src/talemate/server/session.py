@@ -54,6 +54,11 @@ class SessionMemory:
             maxlen=IMAGE_REPLAY_LIMIT
         )
         self._input_prompt: dict | None = None
+        # the latest `processing_input` that answers a page's own `interact`
+        # (it carries the page's `input_id`); kept until the next one, so a
+        # page whose socket died before it arrived still learns its text was
+        # taken, even if the turn has already ended
+        self._input_ack: dict | None = None
 
     def record(self, message: dict) -> None:
         try:
@@ -86,6 +91,9 @@ class SessionMemory:
             self._images.append((self._clock(), message))
         elif message_type == "request_input":
             self._input_prompt = message
+        elif message_type == "processing_input":
+            if message.get("input_id") is not None:
+                self._input_ack = message
         elif message_type == "request_action_confirmation":
             confirm_id = data.get("id")
             if confirm_id is not None:
@@ -140,6 +148,8 @@ class SessionMemory:
             *self._errors.values(),
             *self._pending_confirmations(),
         ]
+        if self._input_ack is not None:
+            messages.append(self._input_ack)
         if waiting_for_input and self._input_prompt is not None:
             messages.append(self._input_prompt)
         messages.extend(
@@ -154,6 +164,7 @@ class SessionMemory:
         self._ux.clear()
         self._confirmations.clear()
         self._input_prompt = None
+        self._input_ack = None
 
 
 class Session:

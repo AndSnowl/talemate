@@ -451,3 +451,37 @@ async def test_take_replays_the_last_images():
     session.detach(a)
     await session.attach(b, "b", "take")
     assert session.replay_images_since is None
+
+
+def test_own_input_ack_is_replayed_even_after_the_next_prompt():
+    memory = SessionMemory()
+    memory.record({"type": "request_input"})
+    memory.record({"type": "processing_input", "input_id": "a1"})
+    # the turn ended while the page was away
+    memory.record({"type": "request_input"})
+    replayed = memory.replay(True, set())
+    assert [m["type"] for m in replayed] == ["processing_input", "request_input"]
+    assert replayed[0]["input_id"] == "a1"
+    assert replayed[0]["resync"] is True
+
+
+def test_latest_ack_replaces_the_earlier_one():
+    memory = SessionMemory()
+    memory.record({"type": "processing_input", "input_id": "a1"})
+    memory.record({"type": "processing_input", "input_id": "a2"})
+    assert [m["input_id"] for m in memory.replay(False, set())] == ["a2"]
+
+
+def test_ack_without_input_id_is_not_kept():
+    # a tool's interact (no id) is not a page's own send
+    memory = SessionMemory()
+    memory.record({"type": "processing_input", "input_id": None})
+    memory.record({"type": "processing_input"})
+    assert memory.replay(False, set()) == []
+
+
+def test_clear_scene_drops_the_ack():
+    memory = SessionMemory()
+    memory.record({"type": "processing_input", "input_id": "a1"})
+    memory.clear_scene()
+    assert memory.replay(False, set()) == []

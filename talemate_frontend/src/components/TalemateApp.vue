@@ -635,6 +635,7 @@ import { debounce } from 'lodash';
 import { effectiveActionEnabled } from '@/constants/sceneAgentSettings';
 import { isVisualAgentReady, isImageEditAvailable, isImageCreateAvailable } from '@/constants/visual';
 import { createSceneAssetsRequester } from './VisualAssetsMixin.js';
+import { newUuid } from '@/utils/uuid.js';
 import { clearPlaythrough, draftAfterKeyChange, draftKey, getClientId, guardSocket, helloMessage, loadDraft, loadPlaythrough, modeAfterOpen, nextStateOnAttached, resyncShowsScene, saveDraft, savePlaythrough, sendIfOpen, shouldConnectNow, socketLooksDead, SOCKET_SILENCE_PERIODIC_TIMEOUT_MS, SOCKET_SILENCE_TIMEOUT_MS } from '@/session.js';
 import AutocompleteMixin from './AutocompleteMixin.js';
 import PlaythroughMixin from './PlaythroughMixin.js';
@@ -828,8 +829,8 @@ export default {
       notificatioonBusy: false,
       ready: false,
       messageInput: '',
-      // the text last sent with `interact` is still in the input until the backend answers
-      sentInputPending: false,
+      // id of the text last sent with `interact`: it is still in the input until the backend answers it
+      sentInputId: null,
       // the draft key the scene input last showed; null after a page load,
       // once a scene load starts or the scene is gone (another scene comes)
       lastSceneDraftKey: null,
@@ -1891,7 +1892,6 @@ export default {
 
       if (data.type === 'request_input') {
 
-        this.sentInputPending = false;
         this.waitingForInput = true;
         this.inputRequestInfo = data;
 
@@ -1911,7 +1911,7 @@ export default {
       
       if (data.type === 'processing_input') {
         // Disable the input field when a processing_input message comes in
-        this.clearSentInput();
+        this.clearSentInput(data);
         this.inputDisabled = true;
         this.inputRequestInfo = null;
         this.waitingForInput = false;
@@ -2078,20 +2078,28 @@ export default {
     // answered, loses nothing.
     onInputSend({ text, actAs }) {
       this.saveSceneDraftDebounced.flush();
-      if (!sendIfOpen(this.websocket, JSON.stringify({ type: 'interact', text, act_as: actAs }))) {
+      const inputId = newUuid();
+      if (!sendIfOpen(this.websocket, JSON.stringify({ type: 'interact', text, act_as: actAs, input_id: inputId }))) {
         console.log('WebSocket not open, message dropped');
+        this.uxErrorHandler('Not connected \u2014 your text is kept.');
+        // look for a dead socket now / connect again
+        this.onPageShown();
         return;
       }
-      this.sentInputPending = true;
+      this.sentInputId = inputId;
       this.inputDisabled = true;
       this.waitingForInput = false;
     },
 
-    clearSentInput() {
-      if (!this.sentInputPending) {
+    // `processing_input` echoes the `input_id` of the interact it answers.
+    // One without it (a tool's interact) or with another id is not this
+    // page's own text being taken. The backend replays the latest ack on a
+    // resync, so it is seen even if the socket died before it arrived.
+    clearSentInput(data) {
+      if (!this.sentInputId || data?.input_id !== this.sentInputId) {
         return;
       }
-      this.sentInputPending = false;
+      this.sentInputId = null;
       this.saveSceneDraftDebounced.cancel();
       this.messageInput = '';
       if (this.sceneDraftKey) {

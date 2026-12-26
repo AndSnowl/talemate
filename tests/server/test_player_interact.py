@@ -17,7 +17,7 @@ async def test_interact_hands_input_to_scene_without_waiting_for_refresh(
     accepted = asyncio.Event()
     received = []
 
-    def send_input(text):
+    def send_input(text, input_id=None):
         received.append((text, interaction.get().act_as))
         accepted.set()
 

@@ -1,6 +1,13 @@
 <template>
+  <!-- touch: Enter is a newline while editing, so Save is a button
+       (mousedown.prevent keeps the editor focused: blur cancels the edit) -->
+  <div v-if="editing && touch" class="message-toolbar-touch message-toolbar-touch--editing" @click.stop>
+    <v-btn class="mr-2" color="success" variant="tonal" min-height="40" prepend-icon="mdi-content-save" data-testid="edit-save" @mousedown.prevent @click="$emit('save')">Save</v-btn>
+    <v-btn color="cancel" variant="text" min-height="40" prepend-icon="mdi-cancel" data-testid="edit-cancel" @mousedown.prevent @click="$emit('cancel')">Cancel</v-btn>
+  </div>
+
   <!-- editing indicator -->
-  <v-chip size="x-small" label color="highlight1" variant="tonal" v-if="editing">
+  <v-chip size="x-small" label color="highlight1" variant="tonal" v-else-if="editing">
     <v-icon class="mr-1">mdi-pencil</v-icon>
     Editing - Press `enter` to submit. Click anywhere to cancel.
   </v-chip>
@@ -213,7 +220,7 @@ export default {
       default: true,
     },
   },
-  emits: ['open-illustration-menu', 'open-memory-pass', 'extra-action', 'edit', 'delete'],
+  emits: ['open-illustration-menu', 'open-memory-pass', 'extra-action', 'edit', 'delete', 'save', 'cancel'],
   data() {
     return { touch: isTouch() };
   },

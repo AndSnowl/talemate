@@ -850,7 +850,7 @@ class WebsocketHandler(SceneAssetsBatchingMixin, Receiver):
             }
         )
 
-    def send_input(self, message):
+    def send_input(self, message, input_id=None):
         if not self.waiting_for_input:
             return
         self.waiting_for_input = False
@@ -865,12 +865,13 @@ class WebsocketHandler(SceneAssetsBatchingMixin, Receiver):
             or message.startswith("!")
             or self.scene.environment == "creative"
         ):
-            self.queue_put({"type": "processing_input"})
+            self.queue_put({"type": "processing_input", "input_id": input_id})
             return
 
         self.queue_put(
             {
                 "type": "processing_input",
+                "input_id": input_id,
             }
         )
 

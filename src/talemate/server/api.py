@@ -283,7 +283,7 @@ async def websocket_endpoint(websocket):
                     text = data.get("text")
                     with Interaction(act_as=data.get("act_as")):
                         if handler.waiting_for_input:
-                            handler.send_input(text)
+                            handler.send_input(text, input_id=data.get("input_id"))
 
                 elif action_type == "request_scenes_list":
                     query = data.get("query", "")

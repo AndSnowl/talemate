@@ -8,9 +8,9 @@
       auto-grow
       rows="1"
       density="compact"
-      hint="Enter saves, Shift+Enter for newline. Empty text means the character noticed nothing."
+      :hint="touch ? 'Enter adds a new line. Empty text means the character noticed nothing.' : 'Enter saves, Shift+Enter for newline. Empty text means the character noticed nothing.'"
       persistent-hint
-      @keydown.enter.prevent="handleEnter"
+      @keydown.enter="handleEnter"
       @keydown.escape.prevent="cancelEdit"
       @blur="cancelEdit">
     </v-textarea>
@@ -21,6 +21,10 @@
           <v-icon v-bind="props" size="small" color="muted">mdi-eye-off-outline</v-icon>
         </template>
       </v-tooltip>
+    </div>
+    <div v-if="editing && touch" class="d-flex mt-1">
+      <v-btn class="mr-2" color="success" variant="tonal" min-height="40" prepend-icon="mdi-content-save" data-testid="edit-save" @mousedown.prevent @click="submitEdit">Save</v-btn>
+      <v-btn color="cancel" variant="text" min-height="40" prepend-icon="mdi-cancel" data-testid="edit-cancel" @mousedown.prevent @click="cancelEdit">Cancel</v-btn>
     </div>
     <div v-if="view && view.stale && !editing" class="perspective-stale mt-1">
       <v-tooltip text="This perspective was built before a change to the story. Generation keeps using it until you choose Repair." location="top" max-width="300">
@@ -47,6 +51,8 @@
 <script>
 import { narratorTextParser } from '@/utils/sceneMessageRenderer';
 import { insertNewlineAtCursor } from '@/utils/textAreaUtils';
+import { isPrimaryModifier } from '@/utils/keyboardModifiers';
+import { isTouch } from '@/mobile.js';
 import { perspectiveDependentsHint, perspectiveEmptyReason } from '@/utils/messagePerspective';
 
 export default {
@@ -87,6 +93,7 @@ export default {
   data() {
     return {
       editing: false,
+      touch: isTouch(),
       editingText: '',
     };
   },
@@ -120,6 +127,9 @@ export default {
       this.editing = false;
     },
     handleEnter(event) {
+      // touch: a plain Enter is the soft keyboard's new line; Save submits
+      if (this.touch && !event.shiftKey && !isPrimaryModifier(event)) return;
+      event.preventDefault();
       if (event.shiftKey) {
         insertNewlineAtCursor(this.$refs.textarea, this.editingText, (value) => { this.editingText = value; });
       } else {

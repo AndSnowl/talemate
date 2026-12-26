@@ -34,11 +34,11 @@
 
           auto-grow
 
-          :hint="autocompleteInfoMessage(autocompleting) + ', Shift+Enter for newline'"
+          :hint="touch ? 'Enter adds a new line. Use Save to submit.' : autocompleteInfoMessage(autocompleting) + ', Shift+Enter for newline'"
           :loading="autocompleting"
           :disabled="autocompleting"
 
-          @keydown.enter.prevent="handleEnter"
+          @keydown.enter="handleEnter"
           @blur="autocompleting ? null : cancelEdit()"
           @keydown.escape.prevent="cancelEdit()">
         </v-textarea>
@@ -72,6 +72,8 @@
           :extra-actions="touchExtraActions"
           @extra-action="onExtraAction"
           @edit="startEdit"
+          @save="submitEdit"
+          @cancel="cancelEdit"
           @delete="deleteMessage"
           @open-illustration-menu="openIllustrationMenu"
         >
@@ -293,6 +295,9 @@ export default {
   },
   methods: {
     handleEnter(event) {
+      // touch: a plain Enter is the soft keyboard's new line; Save submits
+      if (this.touch && !event.shiftKey && !isPrimaryModifier(event)) return;
+      event.preventDefault();
       // if ctrl -> autocomplete
       // else -> submit
       // shift -> newline

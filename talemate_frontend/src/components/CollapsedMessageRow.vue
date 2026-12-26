@@ -26,8 +26,8 @@
             <slot name="actions" />
             <MessageActionsMenu
                 v-if="removable && isTouch()"
-                :actions="[{ key: 'delete', title: 'Delete', icon: 'mdi-delete', disabled: locked }]"
-                @action="$emit('remove')" />
+                :actions="touchActions"
+                @action="onTouchAction" />
             <MessageCloseButton
                 v-else-if="removable"
                 class="collapsed-row__remove"
@@ -60,12 +60,27 @@ export default {
         expandable: Boolean,
         expanded: Boolean,
         removable: Boolean,
+        // touch menu: offer Edit (emits `edit`)
+        editable: Boolean,
         removeLabel: { type: String, default: 'Remove this entry from the history' },
         locked: Boolean,
     },
-    emits: ['toggle', 'remove'],
+    emits: ['toggle', 'remove', 'edit'],
+    computed: {
+        touchActions() {
+            const actions = [];
+            if (this.editable) {
+                actions.push({ key: 'edit', title: 'Edit', icon: 'mdi-pencil', disabled: this.locked });
+            }
+            actions.push({ key: 'delete', title: 'Delete', icon: 'mdi-delete', disabled: this.locked });
+            return actions;
+        },
+    },
     methods: {
         isTouch,
+        onTouchAction(key) {
+            this.$emit(key === 'edit' ? 'edit' : 'remove');
+        },
         onClick() {
             if (this.expandable) this.$emit('toggle');
         },
