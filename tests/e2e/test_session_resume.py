@@ -18,6 +18,7 @@ from e2e.seed import (
     dismiss_onboarding,
     open_scene,
     scene_title,
+    send_backend,
     seed_scene_without_world,
 )
 
@@ -329,3 +330,185 @@ def test_reload_keeps_playthrough(app, page):
     expect(_line(page, 3)).to_be_visible(timeout=TIMEOUT_MS)
     expect(_line(page, 4)).to_be_hidden()
     expect(_line(page, 18)).to_be_hidden()
+
+
+# The app's watchers run in the real page: a busy agent locks the scene
+# input (TalemateApp's `agentStatus` watcher sets `busy`), its going idle
+# unlocks it. A second `watch:` key once replaced that whole block.
+_AGENT_STATUS_JS = """
+(status) => {
+    const socket = (window.__e2eSockets || []).filter(
+        (s) => s.readyState === WebSocket.OPEN && s.protocol !== "vite-hmr"
+    ).pop();
+    socket.dispatchEvent(new MessageEvent("message", {data: JSON.stringify({
+        type: "agent_status", name: "conversation", status: status,
+        client: null, data: {}, meta: {},
+    })}));
+}
+"""
+
+
+def test_input_locks_while_an_agent_is_busy(app, page):
+    open_scene(page, _seed(app))
+    box = _message_box(page)
+    page.evaluate(_READY_JS)
+    expect(box).to_be_enabled(timeout=TIMEOUT_MS)
+
+    page.evaluate(_AGENT_STATUS_JS, "busy")
+    expect(box).to_be_disabled(timeout=5_000)
+
+    page.evaluate(_AGENT_STATUS_JS, "idle")
+    expect(box).to_be_enabled(timeout=5_000)
+
+
+# An image the backend saves into the scene (a generation saves through
+# asset_attachment_context) reaches the World Editor's asset grid: live while
+# the tab is attached, and through the resync for a tab that was away.
+
+
+def _png_data_url(color):
+    import base64
+    import io
+
+    from PIL import Image
+
+    buffer = io.BytesIO()
+    Image.new("RGB", (4, 6), color).save(buffer, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
+
+
+def _add_scene_card(page, name, color):
+    # assets are keyed by their bytes: a different colour, a different asset
+    send_backend(
+        page,
+        {
+            "type": "scene_assets",
+            "action": "add",
+            "content": _png_data_url(color),
+            "vis_type": "SCENE_CARD",
+            "name": name,
+        },
+    )
+
+
+def _open_scene_cards(page):
+    page.get_by_role("tab", name="World Editor").click()
+    page.get_by_role("tab", name="Visuals").click()
+    page.get_by_role("tab", name="Scene Card").click()
+    page.get_by_text("Manage scene cards").wait_for(state="visible", timeout=TIMEOUT_MS)
+
+
+def _card(page, name):
+    """The grid's card for asset `name`, once its image is loaded."""
+    card = page.locator(".asset-card", has_text=name)
+    expect(card).to_be_visible(timeout=TIMEOUT_MS)
+    expect(card.locator("img")).to_have_attribute(
+        "src", re.compile("^data:image/"), timeout=TIMEOUT_MS
+    )
+    return card
+
+
+def test_a_saved_image_reaches_the_world_editor_live_and_after_being_away(
+    app, page, browser
+):
+    open_scene(page, _seed(app))
+    _open_scene_cards(page)
+
+    _add_scene_card(page, "live-card", (200, 40, 40))
+    _card(page, "live-card")
+
+    with _second_device(browser, app) as p2:
+        _expect_scene(p2)
+        _notice(page).wait_for(state="visible", timeout=TIMEOUT_MS)
+        # saved while this tab is not attached
+        _add_scene_card(p2, "away-card", (40, 40, 200))
+        # (its library is saved before the next status goes out)
+        p2.wait_for_timeout(2_000)
+
+    page.get_by_role("button", name="Use here").click()
+    _notice(page).wait_for(state="hidden", timeout=TIMEOUT_MS)
+    # taking the scene back shows it (the story view), and the e2e app with
+    # no AI client opens its onboarding again
+    _expect_scene(page)
+    dismiss_onboarding(page)
+    _open_scene_cards(page)
+
+    _card(page, "live-card")
+    _card(page, "away-card")
+
+
+# A reconnect (the socket dropped, the page stayed) with no director chat
+# open still refetches the director's chat list, so it is current.
+_RECORD_SENDS_JS = """
+() => {
+    const send = WebSocket.prototype.send;
+    window.__e2eSent = [];
+    WebSocket.prototype.send = function (data) {
+        window.__e2eSent.push({socket: window.__e2eSockets.indexOf(this), data});
+        return send.call(this, data);
+    };
+}
+"""
+
+# the director console's chat component(s), from the app's vnode tree
+_FIND_CHATS = """
+(() => {
+    const found = [];
+    const walk = (vnode) => {
+        if (!vnode) return;
+        const c = vnode.component;
+        if (c) {
+            if (c.type?.name === 'DirectorConsoleChats') found.push(c.proxy);
+            walk(c.subTree);
+        }
+        if (vnode.suspense) walk(vnode.suspense.activeBranch);
+        if (Array.isArray(vnode.children)) vnode.children.forEach(walk);
+    };
+    walk(document.querySelector('#app').__vue_app__._instance.subTree);
+    return found;
+})()
+"""
+
+_CHATS_JS = f"""
+() => {_FIND_CHATS}.map((p) => ({{active: p.activeChatId, chats: p.chats.map((x) => x.id)}}))
+"""
+
+
+def _chats(page):
+    (chats,) = page.evaluate(_CHATS_JS)
+    return chats
+
+
+def test_reconnect_without_an_open_chat_refetches_the_chat_list(app, page):
+    open_scene(page, _seed(app))
+    # the load makes the scene's first director chat and opens it
+    page.wait_for_function(f"() => ({_CHATS_JS})()[0]?.active", timeout=TIMEOUT_MS)
+    chat_id = _chats(page)["active"]
+    # no chat open, and a list that is out of date
+    page.evaluate(
+        f"() => {{ const [p] = {_FIND_CHATS}; p.activeChatId = null; p.chats = []; }}"
+    )
+    page.evaluate(_RECORD_SENDS_JS)
+    sockets_before = page.evaluate("() => window.__e2eSockets.length")
+    before = _socket_count(page)
+
+    page.evaluate(f"() => {_SOCKETS}.forEach((s) => s.close())")
+    page.wait_for_function(
+        f"() => {_SOCKETS}.every((s) => s.readyState === WebSocket.CLOSED)"
+    )
+    page.evaluate("() => document.dispatchEvent(new Event('visibilitychange'))")
+    _wait_for_new_open_socket(page, before, timeout=TIMEOUT_MS)
+    _expect_scene(page)
+
+    # the list is asked for on the new socket ...
+    page.wait_for_function(
+        f"""() => window.__e2eSent.some((m) => m.socket >= {sockets_before}
+            && JSON.parse(m.data).type === 'director'
+            && JSON.parse(m.data).action === 'chat_list')""",
+        timeout=TIMEOUT_MS,
+    )
+    # ... and its answer is shown: the chat is listed and open again
+    page.wait_for_function(
+        f"() => ({_CHATS_JS})()[0]?.active === {chat_id!r}", timeout=TIMEOUT_MS
+    )
+    assert chat_id in _chats(page)["chats"]
