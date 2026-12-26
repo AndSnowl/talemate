@@ -30,3 +30,18 @@ async def test_send_loop_sends_in_order_and_returns_the_closing_error():
 
     assert isinstance(error, RuntimeError)
     assert [frame["type"] for frame in socket.sent] == ["status"]
+
+
+@pytest.mark.asyncio
+async def test_send_loop_leaves_the_queue_once_displaced():
+    queue = asyncio.Queue()
+    socket = RecordingSocket()
+    queue.put_nowait({"type": "for-the-next-connection"})
+
+    error = await asyncio.wait_for(
+        send_queued_frames(socket, queue, is_current=lambda: False), 1
+    )
+
+    assert error is None
+    assert socket.sent == []
+    assert queue.qsize() == 1

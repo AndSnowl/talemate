@@ -136,7 +136,14 @@ async def test_send_disconnect_stops_all_connection_loops(monkeypatch):
     ping_stopped = asyncio.Event()
 
     class Socket:
+        said_hello = False
+
         async def recv(self):
+            if not self.said_hello:
+                self.said_hello = True
+                return json.dumps(
+                    {"type": "session.hello", "client_id": "a", "mode": "take"}
+                )
             recv_started.set()
             try:
                 await asyncio.Event().wait()
@@ -167,16 +174,13 @@ async def test_send_disconnect_stops_all_connection_loops(monkeypatch):
         finally:
             status_stopped.set()
 
-    def disconnect():
-        assert recv_cancelling.is_set()
-        assert status_stopped.is_set()
-        assert ping_stopped.is_set()
-        release_recv.set()
-
-    handler = SimpleNamespace(scene=None, disconnect=Mock(side_effect=disconnect))
+    handler = SimpleNamespace(scene=None, disconnect=Mock())
 
     def websocket_handler(websocket, message_queue):
-        message_queue.put_nowait({"type": "queued"})
+        async def resync(**kwargs):
+            message_queue.put_nowait({"type": "queued"})
+
+        handler.resync = resync
         return handler
 
     monkeypatch.setattr(api, "WebsocketHandler", websocket_handler)
@@ -184,23 +188,43 @@ async def test_send_disconnect_stops_all_connection_loops(monkeypatch):
     monkeypatch.setattr(api, "import_initial_node_definitions", lambda: None)
     monkeypatch.setattr(api, "resolve_all_generation_errors", lambda action: None)
     monkeypatch.setattr(api, "CONNECTION_TASK_DRAIN_TIMEOUT", 0.01)
-    monkeypatch.setattr(api, "_active_frontend_websocket", None)
-    monkeypatch.setattr(api, "_active_frontend_websocket_handler", None)
+    api.reset_session_for_tests()
+    session = api.get_session()
+    detach = session.detach
 
-    await asyncio.wait_for(api.websocket_endpoint(Socket()), timeout=5)
+    def detach_after_loops_stopped(socket):
+        assert recv_cancelling.is_set()
+        assert status_stopped.is_set()
+        assert ping_stopped.is_set()
+        release_recv.set()
+        detach(socket)
 
-    handler.disconnect.assert_called_once_with()
-    assert recv_stopped.is_set()
-    assert status_stopped.is_set()
-    assert ping_stopped.is_set()
-    assert api._active_frontend_websocket is None
-    assert api._active_frontend_websocket_handler is None
+    session.detach = detach_after_loops_stopped
+    try:
+        await asyncio.wait_for(api.websocket_endpoint(Socket()), timeout=5)
+
+        # the session outlives the connection: its handler is not torn down
+        handler.disconnect.assert_not_called()
+        assert recv_stopped.is_set()
+        assert status_stopped.is_set()
+        assert ping_stopped.is_set()
+        assert session.socket is None
+        assert session.owner_id == "a"
+    finally:
+        api.reset_session_for_tests()
 
 
 @pytest.mark.asyncio
 async def test_unexpected_receive_error_propagates_after_cleanup(monkeypatch):
     class Socket:
+        said_hello = False
+
         async def recv(self):
+            if not self.said_hello:
+                self.said_hello = True
+                return json.dumps(
+                    {"type": "session.hello", "client_id": "a", "mode": "take"}
+                )
             return "{"
 
         async def send(self, payload):
@@ -209,20 +233,23 @@ async def test_unexpected_receive_error_propagates_after_cleanup(monkeypatch):
     async def client_status_loop():
         await asyncio.Event().wait()
 
-    handler = SimpleNamespace(scene=None, disconnect=Mock())
+    async def resync(**kwargs):
+        pass
+
+    handler = SimpleNamespace(scene=None, disconnect=Mock(), resync=resync)
     monkeypatch.setattr(api, "WebsocketHandler", lambda *args: handler)
     monkeypatch.setattr(api, "client_status_loop", client_status_loop)
     monkeypatch.setattr(api, "import_initial_node_definitions", lambda: None)
     monkeypatch.setattr(api, "resolve_all_generation_errors", lambda action: None)
-    monkeypatch.setattr(api, "_active_frontend_websocket", None)
-    monkeypatch.setattr(api, "_active_frontend_websocket_handler", None)
+    api.reset_session_for_tests()
+    try:
+        with pytest.raises(json.JSONDecodeError):
+            await asyncio.wait_for(api.websocket_endpoint(Socket()), timeout=5)
 
-    with pytest.raises(json.JSONDecodeError):
-        await asyncio.wait_for(api.websocket_endpoint(Socket()), timeout=5)
-
-    handler.disconnect.assert_called_once_with()
-    assert api._active_frontend_websocket is None
-    assert api._active_frontend_websocket_handler is None
+        handler.disconnect.assert_not_called()
+        assert api.get_session().socket is None
+    finally:
+        api.reset_session_for_tests()
 
 
 def test_release_drops_the_closed_sessions_overrides(wired):

@@ -21,11 +21,15 @@ async def test_interact_hands_input_to_scene_without_waiting_for_refresh(
         received.append((text, interaction.get().act_as))
         accepted.set()
 
+    async def resync(**kwargs):
+        pass
+
     handler = SimpleNamespace(
         scene=scene,
         waiting_for_input=True,
         send_input=send_input,
         disconnect=Mock(),
+        resync=resync,
     )
     socket = SimpleNamespace(recv=incoming.get, send=AsyncMock())
     refresh = AsyncMock(side_effect=AssertionError("interact must not refresh"))
@@ -36,13 +40,15 @@ async def test_interact_hands_input_to_scene_without_waiting_for_refresh(
         await asyncio.Event().wait()
 
     monkeypatch.setattr(api, "client_status_loop", client_status_loop)
-    monkeypatch.setattr(api, "_active_frontend_websocket", None)
-    monkeypatch.setattr(api, "_active_frontend_websocket_handler", None)
+    api.reset_session_for_tests()
     monkeypatch.setattr(
         "talemate.knowledge.revision_refresh.catch_up_revisions", refresh
     )
     task = asyncio.create_task(api.websocket_endpoint(socket))
     try:
+        await incoming.put(
+            json.dumps({"type": "session.hello", "client_id": "a", "mode": "take"})
+        )
         await incoming.put(
             json.dumps({"type": "interact", "text": "Hello.", "act_as": "Alice"})
         )
@@ -53,5 +59,7 @@ async def test_interact_hands_input_to_scene_without_waiting_for_refresh(
         task.cancel()
         with pytest.raises(asyncio.CancelledError):
             await task
+        api.reset_session_for_tests()
 
-    handler.disconnect.assert_called_once_with()
+    # the session outlives the connection
+    handler.disconnect.assert_not_called()

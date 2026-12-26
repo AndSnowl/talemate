@@ -12,6 +12,7 @@ from talemate.client.base import (
 )
 from talemate.config import get_config, commit_config
 from talemate.server.config import app_config_message
+from talemate.server.session import Session
 from talemate.server.websocket_server import WebsocketHandler
 from talemate.util.data import JSONEncoder
 from talemate.context import ActiveScene, Interaction
@@ -20,11 +21,6 @@ from talemate.game.engine.nodes.registry import import_initial_node_definitions
 
 log = structlog.get_logger("talemate")
 
-# Only one active frontend websocket is allowed at a time.
-# We keep a reference to the active websocket here and reject subsequent
-# connection attempts while it is still open.
-_active_frontend_websocket = None
-_active_frontend_websocket_handler = None
 WEBSOCKET_DISCONNECT_EXCEPTIONS = (
     websockets.exceptions.ConnectionClosed,
     RuntimeError,
@@ -38,20 +34,52 @@ def _is_task_failure(result):
     )
 
 
+# The loaded scene and its handler live here, not on a connection: a
+# frontend that drops (phone asleep, tab killed) reattaches to the same
+# session. One frontend tab owns it at a time.
+_session: Session | None = None
+
+
+def get_session() -> Session:
+    global _session
+    if _session is None:
+        session = Session()
+        handler = WebsocketHandler(None, session.queue)
+        handler.memory = session.memory
+        session.handler = handler
+        _session = session
+    return _session
+
+
+def reset_session_for_tests() -> None:
+    global _session
+    _session = None
+
+
 def get_active_frontend_handler():
-    return _active_frontend_websocket_handler
+    # the session's handler once a frontend made one, attached or not (a
+    # generation it started carries on while the phone sleeps); `None`
+    # before any frontend connected, as upstream - and without making one,
+    # since a handler binds the global agents
+    if _session is None:
+        return None
+    return _session.handler
 
 
-async def send_queued_frames(websocket, message_queue: asyncio.Queue) -> Exception:
+async def send_queued_frames(
+    websocket, message_queue: asyncio.Queue, is_current=lambda: True
+) -> Exception | None:
     """Send the queued frames in order until the socket closes; return the
-    exception that closed it."""
-    while True:
+    exception that closed it. Returns `None` once `is_current()` turns false
+    (another connection took the session over and reads the queue now)."""
+    while is_current():
         # check if there are messages in the queue
-        if message_queue.empty():
+        try:
+            message = message_queue.get_nowait()
+        except asyncio.QueueEmpty:
             await asyncio.sleep(0.01)
             continue
 
-        message = await message_queue.get()
         try:
             payload = json.dumps(message, cls=JSONEncoder)
             await websocket.send(payload)
@@ -84,63 +112,53 @@ async def client_status_loop(interval: float = 3.0):
 
 
 async def websocket_endpoint(websocket):
-    global _active_frontend_websocket
-    global _active_frontend_websocket_handler
-
-    # Reject the connection if another frontend is already connected.
-    if _active_frontend_websocket is not None:
-        try:
-            await websocket.send(
-                json.dumps(
-                    {
-                        "type": "system",
-                        "status": "error",
-                        "message": "Another Talemate frontend is already connected. Only one connection is allowed.",
-                    }
-                )
-            )
-        finally:
-            # Close the websocket with a normal closure code.
-            await websocket.close()
-        return
-
-    # Mark this websocket as the active frontend connection.
-    _active_frontend_websocket = websocket
-    # Create a queue for outgoing messages
-    message_queue = asyncio.Queue()
-    handler = WebsocketHandler(websocket, message_queue)
-    _active_frontend_websocket_handler = handler
-    scene_task = None
+    session = get_session()
+    handler = session.handler
+    message_queue = session.queue
     disconnect_exc = None
-
-    log.info("frontend connected")
 
     import_initial_node_definitions()
 
+    # attach on the first message: a `session.hello`, or for legacy clients
+    # whatever they send first, taken over and then processed. A connection
+    # that closes before saying anything (a readiness probe) never attaches.
+    try:
+        first_message = json.loads(await websocket.recv())
+    except WEBSOCKET_DISCONNECT_EXCEPTIONS:
+        return
+
+    if first_message.get("type") == "session.hello":
+        client_id = first_message.get("client_id") or f"legacy-{id(websocket)}"
+        mode = first_message.get("mode", "resume")
+        first_message = None
+    else:
+        client_id = f"legacy-{id(websocket)}"
+        mode = "take"
+
+    if not await session.attach(websocket, client_id, mode):
+        return
+    # a later take may already have displaced this connection
+    if not session.is_current(websocket):
+        return
+
+    log.info("frontend attached", client_id=client_id, mode=mode)
+
+    await handler.resync()
+
     async def frontend_disconnect(exc):
-        global _active_frontend_websocket
-        global _active_frontend_websocket_handler
-        nonlocal scene_task
         log.warning(f"frontend disconnected: {exc}")
+        # the scene and anything generating for it carry on (the handler is
+        # not disconnected, the scene task not cancelled, pending generation
+        # error dialogs stay open); only this connection's tasks end
+        session.detach(websocket)
 
-        # no user response can arrive anymore - terminate any coroutine still
-        # waiting on a generation error dialog
-        resolve_all_generation_errors("cancel")
-        if scene_task:
-            scene_task.cancel()
-        try:
-            handler.disconnect()
-        finally:
-            # Clear the active websocket reference so a new frontend can connect.
-            if _active_frontend_websocket is websocket:
-                _active_frontend_websocket = None
-            if _active_frontend_websocket_handler is handler:
-                _active_frontend_websocket_handler = None
-
-    # Create a task to send messages from the queue
+    # Create a task to send messages from the queue, for as long as this
+    # connection is the session's
     async def send_messages():
         nonlocal disconnect_exc
-        disconnect_exc = await send_queued_frames(websocket, message_queue)
+        disconnect_exc = await send_queued_frames(
+            websocket, message_queue, lambda: session.is_current(websocket)
+        )
 
     # task to test connection
     async def test_connection():
@@ -155,7 +173,6 @@ async def websocket_endpoint(websocket):
 
     # process a message from the frontend
     async def process_message(data: dict):
-        nonlocal scene_task
         try:
             action_type = data.get("type")
 
@@ -164,11 +181,15 @@ async def websocket_endpoint(websocket):
             log.debug("frontend message", action_type=action_type)
 
             with ActiveScene(handler.scene):
-                if action_type == "load_scene":
-                    if scene_task:
+                if action_type == "session.hello":
+                    # this connection is already attached
+                    pass
+
+                elif action_type == "load_scene":
+                    if session.scene_task:
                         log.info("Unloading current scene")
                         handler.scene.continue_scene = False
-                        scene_task.cancel()
+                        session.scene_task.cancel()
 
                     # pending error dialogs belong to the outgoing scene's
                     # generations - cancel them so their coroutines don't hang
@@ -212,7 +233,7 @@ async def websocket_endpoint(websocket):
                     log.info("load_scene", file_path=file_path, reset=reset)
 
                     # Create a task to load the scene in the background
-                    scene_task = asyncio.create_task(
+                    session.scene_task = asyncio.create_task(
                         handler.load_scene(
                             file_path,
                             reset=reset,
@@ -221,6 +242,14 @@ async def websocket_endpoint(websocket):
                             request_id=data.get("request_id"),
                         )
                     )
+
+                elif action_type == "close_scene":
+                    log.info("close_scene")
+                    if session.scene_task:
+                        handler.scene.continue_scene = False
+                        session.scene_task.cancel()
+                        session.scene_task = None
+                    await handler.close_scene()
 
                 elif action_type == "interact":
                     log.debug("interact", data=data)
@@ -267,9 +296,9 @@ async def websocket_endpoint(websocket):
                 elif action_type == "interrupt":
                     log.info("interrupt")
                     handler.scene.interrupt()
-                    if handler.scene.loading:
-                        scene_task.cancel()
-                        scene_task = None
+                    if handler.scene.loading and session.scene_task:
+                        session.scene_task.cancel()
+                        session.scene_task = None
                 elif action_type == "auto_retry_abort":
                     client_name = data.get("client")
                     generation_id = data.get("generation_id")
@@ -310,6 +339,8 @@ async def websocket_endpoint(websocket):
     async def handle_messages():
         nonlocal disconnect_exc
         try:
+            if first_message is not None:
+                await process_message(first_message)
             while True:
                 data = await websocket.recv()
                 data = json.loads(data)

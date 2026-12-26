@@ -40,6 +40,10 @@ class Plugin:
     def disconnect(self):
         pass
 
+    async def resync(self):
+        """Called whenever a frontend (re)attaches; re-send state it needs."""
+        pass
+
     @classmethod
     def register_sub_handler(cls, action: str, fn: Callable):
         if not hasattr(cls, "sub_handlers"):
