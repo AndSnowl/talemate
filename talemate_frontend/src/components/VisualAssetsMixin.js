@@ -176,7 +176,8 @@ export default {
 
         onDrop(e) {
             this.isDragging = false;
-            const file = e.dataTransfer?.files?.[0];
+            // a File from a file picker, or a drop event carrying one
+            const file = e instanceof File ? e : e.dataTransfer?.files?.[0];
             if (file && file.type.startsWith('image/')) {
                 this.handleFileUpload(file);
             }

@@ -13,14 +13,25 @@
                     @dragover.prevent="$emit('dragover', $event)"
                     @dragleave.prevent="$emit('dragleave', $event)"
                     @drop.prevent="$emit('drop', $event)"
+                    @click="openPicker"
                     elevation="2"
                     tabindex="0"
-                    :aria-label="`${dropLabel}: drop or paste an image`"
+                    :aria-label="`${dropLabel}: tap, drop or paste an image`"
                 >
                     <div class="asset-image-container">
                         <div class="dropzone-content">
                             <v-icon size="32" color="muted">mdi-tray-arrow-down</v-icon>
-                            <span class="text-body-small mt-2">Drop or paste image</span>
+                            <span class="text-body-small mt-2">Tap, drop or paste image</span>
+                            <v-btn
+                                data-testid="upload-image"
+                                class="mt-2"
+                                size="x-small"
+                                variant="tonal"
+                                color="primary"
+                                prepend-icon="mdi-upload"
+                                @click.stop="openPicker"
+                            >Upload image</v-btn>
+                            <input type="file" accept="image/*" ref="fileInput" class="d-none" @click.stop @change="onFilePicked" />
                         </div>
                     </div>
                     <v-card-text class="pa-2 text-body-small text-truncate">
@@ -112,6 +123,18 @@ export default {
         overflowVisible: Boolean,
     },
     emits: ['dragover', 'dragleave', 'drop'],
+    methods: {
+        openPicker() {
+            this.$refs.fileInput?.click();
+        },
+        onFilePicked(e) {
+            const file = e.target.files?.[0];
+            // reset so picking the same file again still fires change
+            e.target.value = '';
+            // the parent's onDrop takes a picked File like a dropped one
+            if (file) this.$emit('drop', file);
+        },
+    },
     computed: {
         // Consumed by the scoped-CSS v-bind()s below.
         aspectRatio() {

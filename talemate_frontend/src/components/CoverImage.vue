@@ -9,19 +9,31 @@
         <div class="portrait-image-container" v-if="asset_id !== null" v-on:drop="onDrop" v-on:dragover.prevent>
             <v-img cover @click="toggle()" :src="displaySrc" class="portrait-image"></v-img>
         </div>
-        <v-card class="empty-portrait" v-else :class="{ droppable: allowUpdate }" v-on:drop="onDrop" v-on:dragover.prevent>
+        <v-card class="empty-portrait" v-else :class="{ droppable: allowUpdate }" v-on:drop="onDrop" v-on:dragover.prevent v-bind="allowUpdate ? { onClick: openPicker } : {}">
             <v-img src="@/assets/logo-13.1-backdrop.png" cover height="100%" class="portrait-image"></v-img>
             <v-card-text v-if="allowUpdate" class="drop-hint text-center">
                 <v-icon size="48" color="primary">mdi-upload</v-icon>
                 <div class="text-body-small text-medium-emphasis" v-if="type === 'character' && target">
-                    Drag, drop or paste an image to update <span class="text-primary">{{ target.name }}</span>'s main image.
+                    {{ $vuetify.display.mobile ? 'Tap to upload or paste' : 'Tap to upload, or drag, drop or paste' }} an image to update <span class="text-primary">{{ target.name }}</span>'s main image.
                 </div>
                 <div class="text-body-small text-medium-emphasis" v-else>
-                    Drag, drop or paste an image to update <span class="text-primary">the scene's</span> cover image.
+                    {{ $vuetify.display.mobile ? 'Tap to upload or paste' : 'Tap to upload, or drag, drop or paste' }} an image to update <span class="text-primary">the scene's</span> cover image.
                 </div>
             </v-card-text>
         </v-card>
-        
+        <template v-if="allowUpdate">
+            <input type="file" accept="image/*" ref="fileInput" class="d-none" @change="onFilePicked" />
+            <v-btn
+                data-testid="upload-image"
+                class="upload-image-btn"
+                block
+                size="small"
+                variant="tonal"
+                color="primary"
+                prepend-icon="mdi-upload"
+                @click="openPicker()"
+            >Upload image</v-btn>
+        </template>
     </v-sheet>
     <v-list density="compact" v-else>
         <v-list-subheader @click="toggle()"><v-icon>mdi-image-frame</v-icon> Cover image
@@ -107,6 +119,18 @@ export default {
             let files = e.dataTransfer.files;
             if (files.length > 0) {
                 this.readCoverImage(files[0]);
+            }
+        },
+
+        openPicker() {
+            this.$refs.fileInput?.click();
+        },
+        onFilePicked(e) {
+            const file = e.target.files?.[0];
+            // reset so picking the same file again still fires change
+            e.target.value = '';
+            if (file && this.allowUpdate) {
+                this.readCoverImage(file);
             }
         },
 
