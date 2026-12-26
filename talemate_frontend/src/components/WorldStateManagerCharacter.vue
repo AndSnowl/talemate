@@ -324,8 +324,9 @@
                     AI to regularly re-evaluate the state and update the detail accordingly.
                 </p>
                 <p class="mt-2">
-                    Select a character from the list on the left to get started.
+                    Select a character from the list to get started.
                 </p>
+                <v-btn v-if="$vuetify?.display?.smAndDown" class="mt-3" color="primary" variant="tonal" prepend-icon="mdi-menu" data-testid="open-list" @click="openLeftDrawer && openLeftDrawer()">Characters</v-btn>
             </v-alert>
         </v-card-text>
     </v-card>
@@ -426,11 +427,13 @@ export default {
         imageCreateAvailable: Boolean,
         pins: Object,
     },
-    inject: [
-        'getWebsocket',
-        'registerMessageHandler',
-        'unregisterMessageHandler',
-    ],
+    inject: {
+        getWebsocket: 'getWebsocket',
+        registerMessageHandler: 'registerMessageHandler',
+        unregisterMessageHandler: 'unregisterMessageHandler',
+        // opens the list drawer (phones); absent outside the app
+        openLeftDrawer: { default: null },
+    },
     data() {
         return {
             page: 'description',

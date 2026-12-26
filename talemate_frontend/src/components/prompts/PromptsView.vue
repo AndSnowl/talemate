@@ -124,7 +124,8 @@
                     <div v-if="openPrompts.length === 0" class="text-center pa-8 text-medium-emphasis">
                         <v-icon size="64" class="mb-4">mdi-message-text-outline</v-icon>
                         <p>No prompts open.</p>
-                        <p class="text-body-small">Click on a prompt in the sidebar to view its details here.</p>
+                        <p class="text-body-small">Click on a prompt in the list to view its details here.</p>
+                        <v-btn v-if="$vuetify?.display?.smAndDown" class="mt-3" color="primary" variant="tonal" prepend-icon="mdi-menu" data-testid="open-list" @click="openLeftDrawer && openLeftDrawer()">Prompts</v-btn>
                     </div>
 
                     <template v-else>
@@ -278,12 +279,14 @@ export default {
         }
     },
     emits: ['clear-prompts', 'update:mainTab'],
-    inject: [
-        'getWebsocket',
-        'registerMessageHandler',
-        'unregisterMessageHandler',
-        'scene'
-    ],
+    inject: {
+        getWebsocket: 'getWebsocket',
+        registerMessageHandler: 'registerMessageHandler',
+        unregisterMessageHandler: 'unregisterMessageHandler',
+        scene: 'scene',
+        // opens the list drawer (phones); absent outside the app
+        openLeftDrawer: { default: null },
+    },
     data() {
         return {
             // Local-only tab (for context-review which isn't synced to the menu)

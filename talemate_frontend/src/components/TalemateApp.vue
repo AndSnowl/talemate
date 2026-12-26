@@ -69,7 +69,7 @@
 
     <!-- app bar -->
     <v-app-bar app density="compact">
-      <v-app-bar-nav-icon v-if="tab !== 'home'" size="small" @click="toggleNavigation('game')">
+      <v-app-bar-nav-icon v-if="tab !== 'home'" size="small" data-testid="drawer-toggle-left" @click="toggleNavigation('game')">
         <v-tooltip activator="parent" location="top">Toggle sidebar</v-tooltip>
         <v-icon v-if="sceneDrawer">mdi-arrow-collapse-left</v-icon>
         <v-icon v-else>mdi-arrow-collapse-right</v-icon>
@@ -163,7 +163,8 @@
     <v-main :data-tab="tab" style="height: 100%; display: flex; flex-direction: column;">
 
       <!-- left side navigation drawer -->
-      <v-navigation-drawer :model-value="sceneDrawer && tab !== 'home'" @update:model-value="sceneDrawer = $event" app :width="leftDrawerWidth" :class="{ 'stable-scrollbar-gutter': tab === 'prompts' }">
+      <v-navigation-drawer :model-value="sceneDrawer && tab !== 'home'" @update:model-value="sceneDrawer = $event" app :width="leftDrawerWidth" :class="{ 'stable-scrollbar-gutter': tab === 'prompts' }" data-testid="drawer-scene">
+        <div v-if="phone" class="drawer-close-row"><v-btn icon="mdi-close" variant="text" aria-label="Close" data-testid="drawer-close" @click="closeDrawer('game')"></v-btn></div>
         <v-alert v-if="!connected" type="error" variant="tonal">
           Not connected to Talemate backend
           <p class="text-body-medium">
@@ -200,7 +201,7 @@
             :templates="worldStateTemplates"
             :selected-groups="templatesSelectedGroups"
             :selected="templatesSelected"
-            @navigate-template="onNavigateTemplate"
+            @navigate-template="onTemplatesMenuNavigate"
             @update:selectedGroups="templatesSelectedGroups = $event"
             @update:selected="templatesSelected = $event"
             />
@@ -224,6 +225,7 @@
       </v-navigation-drawer>
       <!-- right side navigation drawer -->
       <v-navigation-drawer v-model="drawer" app location="right" width="350" disable-resize-watcher data-testid="drawer-clients">
+        <div v-if="phone" class="drawer-close-row"><v-btn icon="mdi-close" variant="text" aria-label="Close" data-testid="drawer-close" @click="closeDrawer('settings')"></v-btn></div>
         <v-alert v-if="!connected" type="error" variant="tonal">
           Not connected to Talemate backend
           <p class="text-body-medium">
@@ -253,16 +255,19 @@
 
       <!-- director console navigation drawer -->
       <v-navigation-drawer v-model="directorConsoleDrawer" app location="right" :width="rightToolsDrawerWidth" disable-resize-watcher data-testid="drawer-director">
+        <div v-if="phone" class="drawer-close-row"><v-btn icon="mdi-close" variant="text" aria-label="Close" data-testid="drawer-close" @click="closeDrawer('directorConsole')"></v-btn></div>
         <DirectorConsole :scene="scene" v-if="sceneActive" :app-busy="busy" :app-ready="ready" :open="directorConsoleDrawer" />
       </v-navigation-drawer>
 
       <!-- help chat navigation drawer -->
       <v-navigation-drawer v-model="helpDrawer" app location="right" :width="rightToolsDrawerWidth" disable-resize-watcher data-testid="drawer-help">
+        <div v-if="phone" class="drawer-close-row"><v-btn icon="mdi-close" variant="text" aria-label="Close" data-testid="drawer-close" @click="closeDrawer('help')"></v-btn></div>
         <HelpChat v-if="helpDrawer && connected" :scene-active="sceneActive" :agent-status="agentStatus" :ux-snapshot="buildUxSnapshot" />
       </v-navigation-drawer>
 
       <!-- debug tools navigation drawer -->
       <v-navigation-drawer v-model="debugDrawer" app location="right" width="450" disable-resize-watcher class="stable-scrollbar-gutter" data-testid="drawer-debug">
+        <div v-if="phone" class="drawer-close-row"><v-btn icon="mdi-close" variant="text" aria-label="Close" data-testid="drawer-close" @click="closeDrawer('debug')"></v-btn></div>
         <v-list>
           <v-list-subheader class="text-uppercase"><v-icon>mdi-bug</v-icon> Debug Tools</v-list-subheader>
           <DebugTools ref="debugTools" :scene="scene" :prompts="promptsViewPrompts" :app-config="appConfig" @clear-prompts="clearPrompts"></DebugTools>
@@ -524,14 +529,18 @@
       </v-card>
     </v-dialog>
     <v-overlay :model-value="takenOver" persistent class="align-center justify-center">
-      <v-card max-width="420">
+      <v-card :style="phone ? { width: 'min(420px, 92vw)' } : null" max-width="420">
         <v-card-title>
           <v-icon start color="warning">mdi-cellphone-link</v-icon>
           Open on another device
         </v-card-title>
+        <v-card-text v-if="phone">This session is open on another device. Use it here instead?</v-card-text>
         <v-card-actions>
-          <v-spacer></v-spacer>
-          <v-btn color="primary" variant="text" @click="useHere">Use here</v-btn>
+          <v-btn v-if="phone" block size="large" color="primary" variant="flat" @click="useHere">Use here</v-btn>
+          <template v-else>
+            <v-spacer></v-spacer>
+            <v-btn color="primary" variant="text" @click="useHere">Use here</v-btn>
+          </template>
         </v-card-actions>
       </v-card>
     </v-overlay>
@@ -608,7 +617,16 @@ import PromptsMenu from './prompts/PromptsMenu.vue';
 import ThemeSwitcher from './ThemeSwitcher.vue';
 import MobileBottomNav from './MobileBottomNav.vue';
 import MobileMoreSheet from './MobileMoreSheet.vue';
-import { bottomNavItems, navTarget, moreTabs } from '@/mobile';
+import { bottomNavItems, navTarget, moreTabs, drawerWidth, PHONE_MAX_WIDTH } from '@/mobile';
+
+// drawer name (as toggleNavigation takes it) -> its open flag
+const DRAWER_FLAGS = {
+  game: 'sceneDrawer',
+  settings: 'drawer',
+  debug: 'debugDrawer',
+  directorConsole: 'directorConsoleDrawer',
+  help: 'helpDrawer',
+};
 // import debounce
 import { debounce } from 'lodash';
 import { effectiveActionEnabled } from '@/constants/sceneAgentSettings';
@@ -774,7 +792,11 @@ export default {
       drawer: false,
       // the scene-only writer's state, shared by every host that writes through it
       sceneOverrideWriterState: { busy: false, error: null },
-      sceneDrawer: true,
+      // phones start with every drawer closed
+      // ($vuetify is not available in data(): same width rule as smAndDown)
+      sceneDrawer: window.innerWidth >= PHONE_MAX_WIDTH,
+      // the unconfigured-app Clients drawer opens by itself once per page load
+      clientsDrawerAutoOpened: false,
       debugDrawer: false,
       directorConsoleDrawer: false,
       helpDrawer: false,
@@ -1077,7 +1099,7 @@ export default {
     },
     leftDrawerWidth() {
       // Wider drawer for the prompts tab's denser listing
-      return this.tab === 'prompts' ? 400 : 300;
+      return drawerWidth(this.tab === 'prompts' ? 400 : 300, this.$vuetify.display.width);
     },
     promptsViewPrompts() {
       // Return the prompts captured at TalemateApp level (always available)
@@ -1354,6 +1376,7 @@ export default {
       autocompleteInfoMessage: (active) => this.autocompleteInfoMessage(active),
       toLabel: (value) => this.toLabel(value),
       openWorldStateManager: this.onOpenWorldStateManager,
+      openLeftDrawer: () => this.toggleNavigation('game', true),
       requestTemplates: () => this.requestWorldStateTemplates(),
       beginUxInteraction: (uxId) => this.beginUxInteraction(uxId),
       endUxInteraction: (uxId) => this.endUxInteraction(uxId),
@@ -1501,7 +1524,7 @@ export default {
         // Close the WebSocket connection when an error occurs
         socket.close();
         if (!this.sceneActive) {
-          this.setNavigation('settings');
+          this.openClientsDrawerOnce();
         }
       };
     },
@@ -1831,7 +1854,7 @@ export default {
       if (data.type == "client_status" || data.type == "agent_status") {
         this.ready = !this.configurationRequired();
         if (!this.ready) {
-          this.setNavigation('settings');
+          this.openClientsDrawerOnce();
         }
         return;
       }
@@ -2233,6 +2256,29 @@ export default {
         this.sceneDrawer = true;
       else if (navigation == "settings")
         this.drawer = true;
+      this.closeOtherDrawers(navigation);
+    },
+    // an app that is not configured shows the Clients drawer, once per page
+    // load: not on every status update after the user has closed it
+    openClientsDrawerOnce() {
+      if (this.clientsDrawerAutoOpened) return;
+      this.clientsDrawerAutoOpened = true;
+      this.setNavigation('settings');
+    },
+    // phone: one drawer at a time
+    closeOtherDrawers(keep) {
+      if (!this.phone) return;
+      if (!this[DRAWER_FLAGS[keep]]) return;
+      for (const [name, flag] of Object.entries(DRAWER_FLAGS)) {
+        if (name !== keep) this[flag] = false;
+      }
+    },
+    closeDrawer(navigation) {
+      this[DRAWER_FLAGS[navigation]] = false;
+    },
+    // phone: a pick in the left drawer's list shows its result
+    closeSceneDrawerOnPhone() {
+      if (this.phone) this.sceneDrawer = false;
     },
     toggleNavigation(navigation, open) {
       if (playthroughBlocksNavigation(navigation, this.playthroughActive))
@@ -2247,6 +2293,7 @@ export default {
         this.directorConsoleDrawer = open || !this.directorConsoleDrawer;
       else if (navigation == "help")
         this.helpDrawer = open || !this.helpDrawer;
+      this.closeOtherDrawers(navigation);
     },
     buildUxSnapshot() {
       // sent with help chat messages so the help agent knows what the user is looking at
@@ -2389,6 +2436,7 @@ export default {
       return this.$refs.aiAgent.configurationRequired();
     },
     onOpenWorldStateManager(tab, sub1, sub2, sub3) {
+      this.closeSceneDrawerOnPhone();
       // If trying to open templates, redirect to templates tab instead
       // (available without a scene)
       if (tab === 'templates') {
@@ -2415,6 +2463,11 @@ export default {
     onOpenPackageManager() {
       this.tab = 'package_manager';
     },
+    // a pick in the Templates list (not deselecting it) shows the template
+    onTemplatesMenuNavigate(templateIndex) {
+      if (templateIndex !== '$DESELECTED') this.closeSceneDrawerOnPhone();
+      this.onNavigateTemplate(templateIndex);
+    },
     onNavigateTemplate(templateIndex) {
       // stashed, not fired directly: when leaving dirty settings the guard
       // vetoes the tab switch and the $nextTick below finds no templates ref —
@@ -2434,6 +2487,7 @@ export default {
       this.$refs.templates.selectTemplate(index);
     },
     onNavigatePromptTemplate(template) {
+      this.closeSceneDrawerOnPhone();
       this.$nextTick(() => {
         if (this.$refs.promptsView) {
           this.$refs.promptsView.navigateToTemplate(template.uid, template.source_group);
@@ -2441,6 +2495,7 @@ export default {
       });
     },
     onOpenPrompt(prompt) {
+      this.closeSceneDrawerOnPhone();
       this.$nextTick(() => {
         if (this.$refs.promptsView) {
           this.$refs.promptsView.handleOpenPrompt(prompt);
@@ -2593,6 +2648,7 @@ export default {
       targetTab.click();
     },
     onAppSettingsNavigate({ page, anchor, item }) {
+      this.closeSceneDrawerOnPhone();
       if (this.$refs.appSettings) {
         this.$refs.appSettings.navigate(page, anchor, item || null);
       }
@@ -2899,5 +2955,12 @@ html.story-shown body {
 .v-overlay__content.yield-to-help-drawer {
   margin-right: auto;
   margin-left: 24px;
+}
+
+/* phone: the close button at the top of each drawer */
+.drawer-close-row {
+  display: flex;
+  justify-content: flex-end;
+  padding: 4px 4px 0;
 }
 </style>

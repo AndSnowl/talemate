@@ -274,6 +274,7 @@
                         <br><br>
                         Templates are stored outside of individual games and will be available for all
                         games you run.
+                        <v-btn v-if="$vuetify?.display?.smAndDown" class="mt-3" color="primary" variant="tonal" prepend-icon="mdi-menu" data-testid="open-list" @click="openLeftDrawer && openLeftDrawer()">Templates</v-btn>
                     </v-alert>
                 </v-card>
 
@@ -425,13 +426,15 @@ export default {
             selected: null,
         };
     },
-    inject: [
-        'getWebsocket',
-        'registerMessageHandler',
-        'unregisterMessageHandler',
-        'requestTemplates',
-        'toLabel',
-    ],
+    inject: {
+        getWebsocket: 'getWebsocket',
+        registerMessageHandler: 'registerMessageHandler',
+        unregisterMessageHandler: 'unregisterMessageHandler',
+        requestTemplates: 'requestTemplates',
+        toLabel: 'toLabel',
+        // opens the list drawer (phones); absent outside the app
+        openLeftDrawer: { default: null },
+    },
     methods: {
         onTemplatesPushed(val) {
             this.templates = val ? {...val} : null;
