@@ -2967,7 +2967,11 @@ export default {
    message list takes what the controls leave and the input stays at the foot
    of the screen. The scroller stays the one place the story scrolls. */
 @media (max-width: 959.98px) {
-  .scene-column {
+  /* the backdrop and playthrough rules above have the same weight: repeat
+     them here, after, so the bottom navigation is left out of them too */
+  .scene-column,
+  .scene-backdrop-active .scene-column,
+  .playthrough-active .scene-column {
     min-height: calc(100dvh - var(--v-layout-top, 64px) - var(--v-layout-bottom, 0px) - 16px);
   }
 

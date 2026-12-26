@@ -149,3 +149,29 @@ def test_playthrough_controls_render(app, phone_page):
     box = _box(controls)
     nav = _box(phone_page.get_by_test_id("bottom-nav"))
     assert box["y"] + box["height"] <= nav["y"] + 1
+
+
+def test_delete_button_does_not_cover_text(app, phone_page):
+    _scene(app, phone_page, messages=1)
+    close = phone_page.locator(".message-close-button").first
+    text = phone_page.get_by_text("Message 0.").first
+    expect(close).to_be_visible()
+    c, t = _box(close), _box(text)
+    separate = (
+        c["x"] >= t["x"] + t["width"] - 1
+        or c["x"] + c["width"] <= t["x"] + 1
+        or c["y"] >= t["y"] + t["height"] - 1
+        or c["y"] + c["height"] <= t["y"] + 1
+    )
+    assert separate, (c, t)
+
+
+def test_backdrop_column_leaves_room_for_bottom_nav(app, phone_page):
+    _scene(app, phone_page)
+    phone_page.evaluate(
+        "document.querySelector('.scene-column').closest('.v-col')"
+        ".classList.add('scene-backdrop-active')"
+    )
+    column = _box(phone_page.locator(".scene-column"))
+    scroller = _box(phone_page.locator(".scene-scroller"))
+    assert column["height"] <= scroller["height"] - 16 + 1, (column, scroller)

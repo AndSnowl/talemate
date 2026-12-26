@@ -2943,19 +2943,14 @@ export default {
     line-clamp: unset;
 }
 /* phone: messages use the width - tighter alert padding, and the delete
-   button floats over the corner instead of taking a column of its own */
+   button stays in flow in a narrow column so it never covers text */
 @media (max-width: 959.98px) {
     .message-container :deep(.v-alert) {
-        position: relative;
-        padding-inline: 4px;
+        padding-inline: 4px 0;
     }
 
     .message-container :deep(.v-alert > .v-alert__close) {
-        position: absolute;
-        top: 0;
-        right: 0;
-        margin: 0;
-        z-index: 1;
+        margin-inline-start: 0;
     }
 }
 
