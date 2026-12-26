@@ -7,6 +7,7 @@ doesn't take it back (and reconnects at once; a silent socket is
 replaced), typed text outlives the page, and "Close scene" really ends it.
 """
 
+import re
 from contextlib import contextmanager
 
 from playwright.sync_api import expect
@@ -224,3 +225,107 @@ def test_close_scene_returns_to_start(app, page):
     )
     page.wait_for_timeout(2_000)
     assert not _scene_tab(page).is_visible()
+
+
+# Review focus (port to 0.40): what a page shows after a reload, which
+# attaches with a resync, against what it showed after the load itself.
+
+
+def _panels(page):
+    """The text of the panels a scene load fills: the scene header, the
+    story, and the world state panel in the left drawer."""
+    _expect_scene(page)
+    # the resync's history and world state arrive after the title
+    page.get_by_text("We cross at dawn.").first.wait_for(
+        state="visible", timeout=TIMEOUT_MS
+    )
+    page.wait_for_timeout(1_000)
+    return {
+        "header": page.locator("section.scene-header").first.inner_text(),
+        "story": page.locator(".scene-scroller").first.inner_text(),
+        "world": page.locator(
+            ".v-navigation-drawer", has_text="WORLD"
+        ).first.inner_text(),
+    }
+
+
+def test_reload_shows_the_panels_a_load_shows(app, page):
+    open_scene(page, _seed(app))
+    loaded = _panels(page)
+
+    page.reload()
+    dismiss_onboarding(page)
+
+    assert _panels(page) == loaded
+
+
+def _seed_long(app):
+    # a replay is offered from more than 15 narrator/character messages
+    return seed_scene_without_world(
+        app.root,
+        project=TITLE,
+        messages=[{"text": f"Line {n} of the crossing."} for n in range(1, 19)],
+    )
+
+
+def _line(page, n):
+    return page.get_by_text(f"Line {n} of the crossing.", exact=True)
+
+
+def _advance(page):
+    return page.get_by_role("button", name="Advance")
+
+
+# the app's playthrough state (PlaythroughMixin on TalemateApp)
+_PLAYTHROUGH_JS = """
+() => {
+    let c = document.querySelector('.playthrough-tools').__vueParentComponent;
+    while (c && !('playthroughRevealCount' in (c.data || {}))) c = c.parent;
+    return {
+        active: c.proxy.playthroughActive,
+        reveal: c.proxy.playthroughRevealCount,
+        replaying: c.proxy.playthroughReplaysInFlight > 0,
+    };
+}
+"""
+
+
+def _wait_for_replay(page):
+    """The mode shows at once, but the cursor is placed when the replay of
+    the whole history is in: stepping before that is undone by it."""
+    _advance(page).wait_for(state="visible", timeout=TIMEOUT_MS)
+    page.wait_for_function(
+        f"() => {{ const s = ({_PLAYTHROUGH_JS})(); return s.active && !s.replaying; }}",
+        timeout=TIMEOUT_MS,
+    )
+
+
+def test_reload_keeps_playthrough(app, page):
+    open_scene(page, _seed_long(app))
+    _line(page, 18).wait_for(state="visible", timeout=TIMEOUT_MS)
+
+    # the e2e app has no AI client: the chip is disabled until the page
+    # counts as ready (a replay itself needs no model)
+    _message_box(page)
+    page.evaluate(_READY_JS)
+    replay = page.locator(".v-chip", has_text="Replay").first
+    expect(replay).not_to_have_class(re.compile("v-chip--disabled"), timeout=TIMEOUT_MS)
+    replay.click()
+    _wait_for_replay(page)
+    expect(_line(page, 2)).to_be_hidden(timeout=TIMEOUT_MS)
+    _advance(page).click()
+    _advance(page).click()
+    expect(_line(page, 3)).to_be_visible(timeout=TIMEOUT_MS)
+    expect(_line(page, 4)).to_be_hidden()
+    # the position is written shortly after the cursor moves
+    page.wait_for_timeout(500)
+
+    page.reload()
+    dismiss_onboarding(page)
+
+    # back in the playthrough, on the message it was on - not the scene view
+    _wait_for_replay(page)
+    assert page.evaluate(_PLAYTHROUGH_JS)["reveal"] == 3
+    expect(_line(page, 3)).to_be_visible(timeout=TIMEOUT_MS)
+    expect(_line(page, 4)).to_be_hidden()
+    expect(_line(page, 18)).to_be_hidden()
