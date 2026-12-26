@@ -6,7 +6,7 @@
         </v-tabs>
 
         <div :style="{ maxWidth: MAX_CONTENT_WIDTH }">
-        <v-toolbar rounded="md" density="compact" color="mutedbg" class="pl-2 mb-1">
+        <v-toolbar rounded="md" density="compact" color="mutedbg" class="pl-2 mb-1 we-toolbar">
 
             <v-menu>
                 <template v-slot:activator="{ props }">
@@ -777,3 +777,20 @@ export default {
 .pre-wrap {
     white-space: pre-wrap;
 }</style>
+
+<style scoped>
+@media (max-width: 959px) {
+    /* phone: the save icon, file name and generation chips wrap instead of overlapping */
+    .we-toolbar {
+        height: auto !important;
+    }
+    .we-toolbar :deep(.v-toolbar__content) {
+        flex-wrap: wrap;
+        height: auto !important;
+        min-height: 48px;
+        row-gap: 4px;
+        padding-top: 4px;
+        padding-bottom: 4px;
+    }
+}
+</style>

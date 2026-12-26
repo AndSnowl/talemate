@@ -1,22 +1,22 @@
 <template>
     <v-row>
-        <v-col cols="3">
-            <v-tabs color="secondary" direction="vertical" v-model="tab">
+        <v-col cols="12" md="3">
+            <v-tabs color="secondary" :direction="$vuetify.display.smAndDown ? 'horizontal' : 'vertical'" v-model="tab" show-arrows>
                 <v-tab value="background" class="text-body-small" prepend-icon="mdi-image-area">
-                    Background Illustration
+                    {{ $vuetify.display.smAndDown ? 'Background' : 'Background Illustration' }}
                 </v-tab>
                 <v-tab value="illustration" class="text-body-small" prepend-icon="mdi-image-filter-hdr">
-                    Scene Illustration
+                    {{ $vuetify.display.smAndDown ? 'Illustration' : 'Scene Illustration' }}
                 </v-tab>
                 <v-tab value="card" class="text-body-small" prepend-icon="mdi-image-frame">
-                    Scene Card
+                    {{ $vuetify.display.smAndDown ? 'Card' : 'Scene Card' }}
                 </v-tab>
                 <v-tab value="finalizers" class="text-body-small" prepend-icon="mdi-auto-fix">
-                    Prompt Finalization
+                    {{ $vuetify.display.smAndDown ? 'Finalizers' : 'Prompt Finalization' }}
                 </v-tab>
             </v-tabs>
         </v-col>
-        <v-col cols="9">
+        <v-col cols="12" md="9">
             <WorldStateManagerSceneVisualsAssets
                 v-if="tab === 'background'"
                 ref="background"

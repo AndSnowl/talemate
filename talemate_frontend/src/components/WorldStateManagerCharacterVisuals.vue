@@ -1,9 +1,9 @@
 <template>
     <v-row>
-        <v-col cols="3">
-            <v-tabs color="secondary" direction="vertical" v-model="tab">
+        <v-col cols="12" md="3">
+            <v-tabs color="secondary" :direction="$vuetify.display.smAndDown ? 'horizontal' : 'vertical'" v-model="tab" show-arrows>
                 <v-tab value="cover" class="text-body-small" prepend-icon="mdi-image-frame">
-                    Cover Image
+                    {{ $vuetify.display.smAndDown ? 'Cover' : 'Cover Image' }}
                 </v-tab>
                 <v-tab value="avatar" class="text-body-small" prepend-icon="mdi-account-circle">
                     Portrait
@@ -12,11 +12,11 @@
                     Rules
                 </v-tab>
                 <v-tab value="finalizers" class="text-body-small" prepend-icon="mdi-auto-fix">
-                    Prompt Finalization
+                    {{ $vuetify.display.smAndDown ? 'Finalizers' : 'Prompt Finalization' }}
                 </v-tab>
             </v-tabs>
         </v-col>
-        <v-col cols="9">
+        <v-col cols="12" md="9">
             <WorldStateManagerCharacterVisualsCover 
                 v-if="tab === 'cover'"
                 ref="cover"

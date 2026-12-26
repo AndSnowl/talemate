@@ -7,7 +7,31 @@
         </v-card-subtitle>
 
         <v-card-text>
-            <v-table>
+            <!-- PHONE: one card per package, full-width actions -->
+            <div v-if="$vuetify.display.smAndDown" data-testid="package-cards">
+                <v-card v-for="pkg in packageList" :key="pkg.registry" variant="tonal" class="mb-3" data-testid="package-card">
+                    <v-card-title class="text-wrap">{{ pkg.name }}</v-card-title>
+                    <v-card-subtitle class="text-wrap" v-if="pkg.author">by {{ pkg.author }}</v-card-subtitle>
+                    <v-card-text>
+                        <div class="mb-2">
+                            <v-chip v-if="pkg.errors.length > 0" color="error" variant="outlined" size="small" label>Errors {{ pkg.errors.length }}</v-chip>
+                            <v-chip v-else-if="pkg.status === 'installed' && pkg.configured" color="success" variant="outlined" size="small" label>Installed</v-chip>
+                            <v-chip v-else-if="pkg.status === 'installed' && !pkg.configured" color="warning" variant="outlined" size="small" label>Installed (Not Configured)</v-chip>
+                            <v-chip v-else color="muted" variant="outlined" size="small" label>Not Installed</v-chip>
+                        </div>
+                        <div class="text-muted mb-2">{{ pkg.description }}</div>
+                        <div v-for="error in pkg.errors" :key="error" class="text-error">
+                            <v-icon>mdi-alert-circle-outline</v-icon> {{ error }}
+                        </div>
+                    </v-card-text>
+                    <v-card-actions class="flex-column align-stretch ga-2 px-4 pb-4">
+                        <v-btn :disabled="appBusy || !appReady" v-if="pkg.status === 'installed'" block size="large" color="delete" variant="tonal" class="ma-0" @click="uninstallPackage(pkg.registry)" prepend-icon="mdi-close-circle-outline">Uninstall</v-btn>
+                        <v-btn :disabled="appBusy || !appReady" v-else block size="large" color="primary" variant="tonal" class="ma-0" @click="installPackage(pkg.registry)" prepend-icon="mdi-tray-arrow-down">Install</v-btn>
+                        <v-btn :disabled="appBusy || !appReady" v-if="pkg.status === 'installed'" block size="large" color="primary" variant="tonal" class="ma-0" @click="editPackageProperties(pkg)" prepend-icon="mdi-cog">Configure</v-btn>
+                    </v-card-actions>
+                </v-card>
+            </div>
+            <v-table v-else>
                 <thead>
                     <tr>
                         <th width="300">Name</th>

@@ -1,20 +1,20 @@
 
 <template>
     <v-row>
-        <v-col cols="3">
-            <v-tabs color="secondary" direction="vertical" v-model="tab">
+        <v-col cols="12" md="3">
+            <v-tabs color="secondary" :direction="$vuetify.display.smAndDown ? 'horizontal' : 'vertical'" v-model="tab" show-arrows>
                 <v-tab value="instructions" class="text-body-small" prepend-icon="mdi-pencil">
-                    Dialogue Instructions
+                    {{ $vuetify.display.smAndDown ? 'Instructions' : 'Dialogue Instructions' }}
                 </v-tab>
                 <v-tab value="examples" class="text-body-small" prepend-icon="mdi-format-quote-close">
-                    Dialogue Examples
+                    {{ $vuetify.display.smAndDown ? 'Examples' : 'Dialogue Examples' }}
                 </v-tab>
                 <v-tab value="voice" class="text-body-small" prepend-icon="mdi-account-voice">
                     Voice
                 </v-tab>
             </v-tabs>
         </v-col>
-        <v-col cols="9">
+        <v-col cols="12" md="9">
 
 
             <div v-if="tab == 'instructions'">

@@ -1,9 +1,9 @@
 <template>
     <div :style="{ maxWidth: MAX_CONTENT_WIDTH }">
     <v-card flat>
-        <v-card-text>
+        <v-card-text :class="$vuetify.display.smAndDown ? 'px-0' : ''">
             <v-row>
-                <v-col cols="3">
+                <v-col cols="12" md="3">
                     <v-autocomplete
                         :key="autocompleteKey"
                         ref="entryAutocomplete"
@@ -40,7 +40,7 @@
                         </v-card-text>
                     </v-card>
                 </v-col>
-                <v-col cols="9">
+                <v-col cols="12" md="9">
                     <v-row v-if="selected != null && selectedPin != null">
                         <v-col cols="12">
                             <v-card>

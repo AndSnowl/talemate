@@ -12,7 +12,7 @@
         <v-card-text>
             <v-form ref="groupForm" v-model="groupFormValid">
                 <v-row>
-                    <v-col cols="4">
+                    <v-col cols="12" sm="4">
                         <v-text-field 
                         v-model="group.name" 
                         label="Group name" 
@@ -24,7 +24,7 @@
                         >
                         </v-text-field>
                     </v-col>
-                    <v-col cols="4">
+                    <v-col cols="12" sm="4">
                         <v-text-field 
                         v-model="group.author" 
                         label="Author" 
@@ -35,7 +35,7 @@
                         >
                         </v-text-field>
                     </v-col>
-                    <v-col cols="4">
+                    <v-col cols="12" sm="4">
 
                     </v-col>
                 </v-row>

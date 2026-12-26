@@ -3,6 +3,7 @@
         v-if="expanded"
         elevation="3"
         class="cover-image"
+        :class="{ compact }"
         :tabindex="allowUpdate ? 0 : undefined"
         :aria-label="allowUpdate ? 'Drop or paste an image to update the cover image' : undefined"
     >
@@ -11,7 +12,7 @@
         </div>
         <v-card class="empty-portrait" v-else :class="{ droppable: allowUpdate }" v-on:drop="onDrop" v-on:dragover.prevent v-bind="allowUpdate ? { onClick: openPicker } : {}">
             <v-img src="@/assets/logo-13.1-backdrop.png" cover height="100%" class="portrait-image"></v-img>
-            <v-card-text v-if="allowUpdate" class="drop-hint text-center">
+            <v-card-text v-if="allowUpdate && !compact" class="drop-hint text-center">
                 <v-icon size="48" color="primary">mdi-upload</v-icon>
                 <div class="text-body-small text-medium-emphasis" v-if="type === 'character' && target">
                     {{ $vuetify.display.mobile ? 'Tap to upload or paste' : 'Tap to upload, or drag, drop or paste' }} an image to update <span class="text-primary">{{ target.name }}</span>'s main image.
@@ -24,6 +25,18 @@
         <template v-if="allowUpdate">
             <input type="file" accept="image/*" ref="fileInput" class="d-none" @change="onFilePicked" />
             <v-btn
+                v-if="compact"
+                data-testid="upload-image"
+                class="upload-image-btn"
+                :size="touch ? 'large' : 'small'"
+                variant="elevated"
+                color="primary"
+                icon="mdi-upload"
+                aria-label="Upload image"
+                @click="openPicker()"
+            ></v-btn>
+            <v-btn
+                v-else
                 data-testid="upload-image"
                 class="upload-image-btn"
                 block
@@ -70,6 +83,11 @@ export default {
             default: null,
         },
         allowUpdate: Boolean,
+        // a small thumbnail (phone character page): icon-only upload button
+        compact: {
+            type: Boolean,
+            default: false,
+        },
         collapsable: {
             type: Boolean,
             default: true
@@ -386,6 +404,23 @@ export default {
     display: flex;
     align-items: center;
     justify-content: center;
+}
+
+.cover-image.compact {
+    position: relative;
+}
+
+.cover-image.compact .upload-image-btn {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    width: 44px;
+    height: 44px;
+}
+
+.cover-image.compact .portrait-image-container,
+.cover-image.compact .empty-portrait {
+    min-height: 0;
 }
 
 .cover-image:focus-visible {

@@ -84,19 +84,19 @@
                         :scene-name="item.subtitle || item.filename"
                         :show-remove-from-quick-load="isRecentScene(item.path)"
                         :disabled="!connected"
-                        size="x-small"
+                        :size="touch ? 'default' : 'x-small'"
                         @delete="confirmDeleteFile(item)"
                     />
                     <v-tooltip v-else-if="item.type === 'card'" text="Delete character card" location="top">
                         <template v-slot:activator="{ props }">
-                            <v-btn v-bind="props" icon variant="text" size="x-small" color="delete" @click.stop="confirmDeleteFile(item)">
+                            <v-btn v-bind="props" icon variant="text" :size="touch ? 'default' : 'x-small'" color="delete" data-testid="delete-card" @click.stop="confirmDeleteFile(item)">
                                 <v-icon>mdi-file-remove-outline</v-icon>
                             </v-btn>
                         </template>
                     </v-tooltip>
                     <v-tooltip v-else-if="item.type === 'project'" text="Delete scene project" location="top">
                         <template v-slot:activator="{ props }">
-                            <v-btn v-bind="props" icon variant="text" size="x-small" color="delete" @click.stop="openDeleteProjectDialog(item)">
+                            <v-btn v-bind="props" icon variant="text" :size="touch ? 'default' : 'x-small'" color="delete" data-testid="delete-project" @click.stop="openDeleteProjectDialog(item)">
                                 <v-icon>mdi-folder-remove-outline</v-icon>
                             </v-btn>
                         </template>
@@ -152,6 +152,7 @@
 <script>
 import ConfirmActionPrompt from './ConfirmActionPrompt.vue';
 import SceneSaveContextMenu from './SceneSaveContextMenu.vue';
+import { isTouch } from '@/mobile.js';
 
 const SAVE_DISPLAY_LIMIT = 10;
 const CHARACTER_CARDS_ID = '$CHARACTER_CARDS$';
@@ -172,6 +173,7 @@ export default {
     emits: ['load-save', 'load-card'],
     data() {
         return {
+            touch: isTouch(),
             tree: null,
             loadingTree: false,
             filter: '',
@@ -488,6 +490,21 @@ export default {
     display: flex;
     align-items: baseline;
     min-width: 0;
+}
+
+@media (max-width: 959px) {
+    /* phone: long library names wrap to two lines instead of being cut */
+    .browser-row {
+        flex-wrap: wrap;
+        overflow-wrap: anywhere;
+    }
+    :deep(.v-treeview .v-list-item-title) {
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
 }
 
 .browser-scroll {

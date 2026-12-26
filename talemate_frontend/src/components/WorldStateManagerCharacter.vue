@@ -3,7 +3,11 @@
     <v-card flat>
 
         <div v-if="selected !== null && character">
-            <v-card-title>
+            <div :class="$vuetify.display.smAndDown ? 'd-flex align-start' : ''">
+            <div v-if="$vuetify.display.smAndDown" class="character-thumb flex-shrink-0 ml-4 mt-3" data-testid="character-phone-header">
+                <CoverImage ref="coverImageCharacter" :target="character" :scene="scene" :type="'character'" :allow-update="true" :collapsable="false" :compact="true" />
+            </div>
+            <v-card-title class="character-title" :style="$vuetify.display.smAndDown ? { flex: '1 1 0', minWidth: 0 } : {}">
                 <v-icon size="small">mdi-account</v-icon>
                 {{ character.name }}
                 <v-chip size="x-small" v-if="character.is_player === false" color="warning" label>AI</v-chip>
@@ -65,7 +69,55 @@
                 <v-dialog v-model="characterColorPicker" scrollable width="300">
                     <v-color-picker v-model="character.color" @update:model-value="onCharacterColorChange"></v-color-picker>
                 </v-dialog>
+                <v-menu v-if="$vuetify.display.smAndDown && !character.is_new" location="bottom end">
+                    <template v-slot:activator="{ props }">
+                        <v-btn v-bind="props" data-testid="character-actions" class="ms-auto" icon="mdi-dots-vertical" aria-label="Character actions" variant="tonal" color="primary" size="large"></v-btn>
+                    </template>
+                    <v-list density="comfortable">
+                        <v-list-item min-height="44" prepend-icon="mdi-image-filter-center-focus" :disabled="!visualAgentReady" @click="visualizeCharacter">
+                            <v-list-item-title>Generate Image</v-list-item-title>
+                        </v-list-item>
+                        <v-list-item min-height="44" prepend-icon="mdi-lightbulb-on" :disabled="appBusy || !appReady" @click="suggestChanges(character.name, false)">
+                            <v-list-item-title>Suggest Changes</v-list-item-title>
+                        </v-list-item>
+                        <v-list-item min-height="44" v-if="!character.is_player" prepend-icon="mdi-account-star" :disabled="appBusy" @click="setIsPlayer(true)">
+                            <v-list-item-title>Make Player Character</v-list-item-title>
+                        </v-list-item>
+                        <v-list-item min-height="44" v-else prepend-icon="mdi-account-off-outline" @click="setIsPlayer(false)">
+                            <v-list-item-title>Unmark as Player</v-list-item-title>
+                        </v-list-item>
+                        <v-list-item min-height="44" v-if="character.active" prepend-icon="mdi-exit-run" @click="deactivateCharacter">
+                            <v-list-item-title>Deactivate</v-list-item-title>
+                        </v-list-item>
+                        <v-list-item min-height="44" v-else prepend-icon="mdi-human-greeting" @click="activateCharacter">
+                            <v-list-item-title>Activate</v-list-item-title>
+                        </v-list-item>
+                        <v-list-item min-height="44" :prepend-icon="character.shared ? 'mdi-checkbox-marked' : 'mdi-checkbox-blank-outline'" @click="toggleShared">
+                            <v-list-item-title>Shared to World Context</v-list-item-title>
+                        </v-list-item>
+                        <v-divider></v-divider>
+                        <v-list-item min-height="44" prepend-icon="mdi-close-box-outline" base-color="delete" @click="startDeleteCharacter">
+                            <v-list-item-title>Delete</v-list-item-title>
+                        </v-list-item>
+                    </v-list>
+                </v-menu>
+
             </v-card-title>
+            </div>
+            <div v-if="$vuetify.display.smAndDown && (coverImageBusy || confirmDelete !== null)" class="px-4">
+                <v-progress-linear v-if="coverImageBusy" color="primary" height="2" indeterminate></v-progress-linear>
+                <div v-if="confirmDelete !== null" class="mt-2">
+                    <v-list-item-subtitle>Confirm Deletion</v-list-item-subtitle>
+                    <p class="text-medium-emphasis text-body-small">
+                        Confirm that you want to delete <span class="text-primary">{{ character.name }}</span>, by
+                        typing the character name and clicking <span class="text-delete">Delete</span> once more.
+                        This cannot be undone.
+                    </p>
+                    <v-text-field ref="confirmDeleteInput" :disabled="deleteBusy" v-model="confirmDelete" color="delete" hide-details @keydown.enter="deleteCharacter" />
+                    <v-btn v-if="confirmDelete !== character.name" size="large" class="mt-1" :disabled="deleteBusy" variant="tonal" block color="secondary" prepend-icon="mdi-cancel" @click.stop="confirmDelete = null">Cancel</v-btn>
+                    <v-btn v-else size="large" class="mt-1" :disabled="deleteBusy" variant="tonal" block color="delete" prepend-icon="mdi-close-box-outline" @click.stop="deleteCharacter">Delete</v-btn>
+                </div>
+            </div>
 
         </div>
         <div v-else-if="character && character.is_new">
@@ -90,7 +142,8 @@
 
             <div v-else-if="selected !== null && character">
                 <v-row class="flex-md-nowrap">
-                    <v-col cols="12" md="auto" :style="{ minWidth: '250px', maxWidth: '300px' }">
+                    <v-col v-if="!$vuetify.display.smAndDown" cols="12" md="auto" :style="{ minWidth: '250px', maxWidth: '300px' }">
+
                         <div>
                             <CoverImage v-if="character !== null" ref="coverImageCharacter" :target="character" :scene="scene" :type="'character'" :allow-update="true" :collapsable="false" />
                             <p v-if="coverImageBusy">
@@ -210,7 +263,7 @@
                     <v-col cols="12" md="">
                             <v-card>
 
-                                <v-tabs v-model="page" color="primary" density="compact">
+                                <v-tabs v-model="page" color="primary" density="compact" show-arrows>
                                     <v-tab value="description" prepend-icon="mdi-text-account">
                                         Description
                                     </v-tab>
@@ -511,6 +564,14 @@ export default {
         },
     },
     methods: {
+        toggleShared() {
+            this.character.shared = !this.character.shared;
+            this.setSharedContext();
+        },
+        startDeleteCharacter() {
+            this.confirmDelete = '';
+            this.$nextTick(() => { this.$refs.confirmDeleteInput?.focus() });
+        },
         isPrimaryModifier,
         reset() {
             this.selected = null;
@@ -723,5 +784,25 @@ export default {
     display: inline-block;
     width: 220px;
     vertical-align: middle;
+}
+
+.character-thumb {
+    width: 96px;
+}
+
+@media (max-width: 959px) {
+    /* phone: the title row wraps instead of running off the card */
+    .character-title {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+        white-space: normal;
+    }
+    .folder-combobox-wrap {
+        width: 100%;
+        max-width: 220px;
+        margin-left: 0 !important;
+    }
 }
 </style>
