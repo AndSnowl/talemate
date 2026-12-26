@@ -299,6 +299,21 @@ def send_backend(page, payload: dict, *, timeout_ms: float = 60_000) -> None:
     )
 
 
+def inject_frontend_message(page, payload: dict, *, timeout_ms: float = 60_000) -> None:
+    """Hand ``payload`` to the app as if the backend had sent it.
+
+    Dispatches a ``message`` event on the app's backend socket (so its own
+    ``onmessage`` handler runs), to render suggestions, UX prompts or chat
+    history without a model.
+    """
+    page.wait_for_function(f"!!({_BACKEND_SOCKET_JS})()", timeout=timeout_ms)
+    page.evaluate(
+        f"(data) => ({_BACKEND_SOCKET_JS})().dispatchEvent("
+        "new MessageEvent('message', {data: JSON.stringify(data)}))",
+        payload,
+    )
+
+
 def close_scene(page, *, timeout_ms: float = 60_000) -> None:
     """Close the backend's scene (what Save menu -> "Close scene" sends).
 

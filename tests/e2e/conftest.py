@@ -15,6 +15,7 @@ Fixtures:
 
 - ``app`` (session): one isolated app for the whole run, stopped at the end.
 - ``browser_page``: a fresh browser context and blank page, closed after the test.
+- ``phone_page``: like ``page``, in a 412x915 touch phone context.
 - ``page``: ``browser_page`` opened on the app, onboarding wizard dismissed,
   with ``page.console_errors`` collecting console messages of type ``error``.
   After the test it closes the backend's scene (``seed.close_scene``): the
@@ -131,6 +132,36 @@ def page(app, browser_page):
         pass
 
 
+@pytest.fixture()
+def phone_page(app, browser):
+    """Like ``page``, in a 412x915 touch phone context (coarse pointer)."""
+    context = browser.new_context(
+        viewport={"width": 412, "height": 915},
+        is_mobile=True,
+        has_touch=True,
+        device_scale_factor=2,
+    )
+    context.add_init_script(SOCKET_HOOK_JS)
+    p = context.new_page()
+    p.console_errors = []
+
+    def on_console(msg):
+        if msg.type == "error":
+            p.console_errors.append(msg.text)
+
+    p.on("console", on_console)
+    try:
+        p.goto(app.frontend_url)
+        dismiss_onboarding(p)
+        yield p
+        try:
+            close_scene(p, timeout_ms=5_000)
+        except Exception:
+            pass
+    finally:
+        context.close()
+
+
 # --- failure artifacts ------------------------------------------------------
 
 _session_stamp = None
@@ -165,7 +196,11 @@ def pytest_runtest_makereport(item, call):
     if report.when not in ("setup", "call") or not report.failed:
         return
     funcargs = getattr(item, "funcargs", {})
-    page = funcargs.get("page") or funcargs.get("browser_page")
+    page = (
+        funcargs.get("page")
+        or funcargs.get("phone_page")
+        or funcargs.get("browser_page")
+    )
     if page is None:
         return
     app = funcargs.get("app")

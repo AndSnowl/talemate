@@ -2,12 +2,19 @@
 import { createVuetify } from 'vuetify'
 import colors from 'vuetify/util/colors'
 import { vuetifySlotName } from '@/utils/templateMappings'
+import { isTouch } from '@/mobile'
 
 // The groups exist for the theme editor only — vuetify wants every slot at
 // one level.
 const THEME_COLOR_GROUPS = ['app', 'surfaces', 'messages', 'chats'];
 
 const vuetify = createVuetify({
+  defaults: {
+    // tab rows scroll sideways on a phone; arrows show when they overflow
+    VTabs: { showArrows: true },
+    // hover tooltips never show on touch (read once at startup)
+    VTooltip: { disabled: isTouch() },
+  },
   theme : {
     defaultTheme: 'dark',
     themes: {
