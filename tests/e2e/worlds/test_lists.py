@@ -71,6 +71,14 @@ def _names(page):
     return _tree(page).get_by_test_id("thing-card").locator(".card-name")
 
 
+def _still_open_world(page, name: str) -> None:
+    """After a reload: the backend kept `name` open (the persistent session
+    resyncs the open world), so the Worlds home shows it open, no Open click."""
+    page.get_by_test_id("open-world").filter(has_text=name).wait_for(
+        state="visible", timeout=TIMEOUT_MS
+    )
+
+
 def _seeded(app, page, label):
     name = _world_name(label)
     world = seed_fm_world(app.root, name, present_year=1026, things=TREE)
@@ -97,7 +105,7 @@ def test_side_tree_folds_and_remembers(app, page):
     # open, the tree is folded again (final review I2)
     page.reload()
     dismiss_onboarding(page)
-    _open_world(page, name)
+    _still_open_world(page, name)
     _world_tab(page)
     expect(_names(page)).to_have_text(["Maren"])
     _open_thing(page, "Night Court")
@@ -108,7 +116,7 @@ def test_side_tree_folds_and_remembers(app, page):
     expect(_cards(page)).to_have_count(0)
     page.reload()
     dismiss_onboarding(page)
-    _open_world(page, name)
+    _still_open_world(page, name)
     _world_tab(page)
     expect(_names(page)).to_have_text(["Maren"])
 
@@ -217,7 +225,7 @@ def test_kind_page_lists_entries(app, page):
     # the choice is kept
     page.reload()
     dismiss_onboarding(page)
-    _open_world(page, name)
+    _still_open_world(page, name)
     _world_tab(page)
     page.get_by_test_id("kind-place").click()
     expect(_headings(page)).to_have_count(0)

@@ -551,14 +551,25 @@ def open_scene(page, scene_path: Path) -> None:
     )
 
 
-def send_backend(page, payload: dict) -> None:
+def send_backend(page, payload: dict, *, timeout_ms: float = 60_000) -> None:
     """Send ``payload`` on the page's backend socket, the way the app itself does.
 
     Needs a page with a scene already open (``open_scene``), on the same
-    backend connection the app's own UI sends on.
+    backend connection the app's own UI sends on; waits up to
+    ``timeout_ms`` for that socket to be open.
     """
-    page.wait_for_function(f"!!({_BACKEND_SOCKET_JS})()", timeout=60_000)
+    page.wait_for_function(f"!!({_BACKEND_SOCKET_JS})()", timeout=timeout_ms)
     page.evaluate(
         f"(data) => ({_BACKEND_SOCKET_JS})().send(JSON.stringify(data))",
         payload,
     )
+
+
+def close_scene(page, *, timeout_ms: float = 60_000) -> None:
+    """Close the backend's scene (what Save menu -> "Close scene" sends).
+
+    The app keeps its scene across pages now, so a test that opened one
+    closes it, and the next test starts with no scene. ``timeout_ms`` as
+    in ``send_backend``.
+    """
+    send_backend(page, {"type": "close_scene"}, timeout_ms=timeout_ms)

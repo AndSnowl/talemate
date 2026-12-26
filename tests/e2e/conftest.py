@@ -26,6 +26,8 @@ Fixtures:
 - ``browser_page``: a fresh browser context and blank page, closed after the test.
 - ``page``: ``browser_page`` opened on the app, onboarding wizard dismissed,
   with ``page.console_errors`` collecting console messages of type ``error``.
+  After the test it closes the backend's scene (``seed.close_scene``): the
+  app keeps a scene across pages, so none is left for the next test.
 
 When a test that used a page fails, a full-page screenshot and the tail of
 the app's backend log are saved to
@@ -49,6 +51,7 @@ from e2e.seed import (
     FIXED_PREVIEW_FILE,
     FIXED_SETUP_FILE,
     SOCKET_HOOK_JS,
+    close_scene,
     dismiss_onboarding,
     set_fixed_preview,
     set_fixed_reply,
@@ -214,7 +217,14 @@ def page(app, browser_page):
     browser_page.goto(app.frontend_url)
     # Skips the onboarding wizard if it opens (it does when no AI client).
     dismiss_onboarding(browser_page)
-    return browser_page
+    yield browser_page
+    # The app keeps its scene across pages: leave none for the next test.
+    # (A page that was taken over has no socket; the test closes the scene
+    # from the page that holds it, so don't wait long here.)
+    try:
+        close_scene(browser_page, timeout_ms=5_000)
+    except Exception:
+        pass
 
 
 # --- failure artifacts ------------------------------------------------------
