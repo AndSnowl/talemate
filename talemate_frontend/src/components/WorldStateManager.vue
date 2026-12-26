@@ -708,7 +708,13 @@ export default {
         handleMessage(message) {
             // Scene loaded
             if (message.type === "system" && message.id === 'scene.loaded') {
-                this.reset()
+                if (message.data?.resync) {
+                    // reconnected, same scene: keep the open editor's unsaved
+                    // edits and just refetch what the active tab shows
+                    this.refreshActiveTab()
+                } else {
+                    this.reset()
+                }
             }
 
             if (message.type !== 'world_state_manager') {

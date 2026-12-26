@@ -374,9 +374,16 @@ export default {
             return `Untitled Chat (${shortId})`;
         },
         handleMessage(message) {
-            // Reset chat view when a scene finishes loading
+            // Reset chat view when a scene finishes loading. A resync (the
+            // socket dropped and re-attached) keeps the open chat and the
+            // typed input and just refetches the list and the history.
             if(message.type === 'system' && message.id === 'scene.loaded') {
-                this.resetChatForNewScene();
+                if(message.data?.resync && this.activeChatId) {
+                    this.requestChatList();
+                    this.onSelectChat();
+                } else {
+                    this.resetChatForNewScene();
+                }
                 return;
             }
             // handle director action confirmation requests (passthrough signal)
@@ -456,6 +463,9 @@ export default {
                     this.tokenTotal = message.token_total ?? null;
                     this.currentChatMode = message.mode || 'normal';
                     this.confirmWriteActions = (message.confirm_write_actions !== undefined) ? !!message.confirm_write_actions : true;
+                    if('processing' in message) {
+                        this.isProcessing = !!message.processing;
+                    }
                     if('plan' in message) {
                         this.activePlan = message.plan || null;
                     }

@@ -8,6 +8,7 @@ import {
     getClientId,
     guardSocket,
     helloMessage,
+    isNewImage,
     modeAfterOpen,
     nextStateOnAttached,
     resyncShowsScene,
@@ -145,6 +146,20 @@ check('page_coming_back_connects_now_only_when_no_socket_is_open_or_opening', ()
     assert.equal(shouldConnectNow(true, fakeSocket(0)), false);
     assert.equal(shouldConnectNow(false, null), false);
     assert.equal(shouldConnectNow(false, fakeSocket(3)), false);
+});
+
+check('replayed_image_is_new_only_when_its_request_id_is_unseen', () => {
+    const msg = (id, base64) => ({ data: { base64, request: id ? { id } : {} } });
+    const images = [{ requestId: 'r1', base64: 'AAA' }, { requestId: null, base64: 'BBB' }];
+    assert.equal(isNewImage(images, msg('r1', 'AAA')), false);
+    assert.equal(isNewImage(images, msg('r2', 'CCC')), true);
+    // a different id wins over a matching payload
+    assert.equal(isNewImage(images, msg('r2', 'AAA')), true);
+    // no id: fall back to the base64
+    assert.equal(isNewImage(images, msg(null, 'BBB')), false);
+    assert.equal(isNewImage(images, msg(null, 'DDD')), true);
+    assert.equal(isNewImage(images, { data: { base64: 'DDD' } }), true);
+    assert.equal(isNewImage([], msg('r1', 'AAA')), true);
 });
 
 if (failures.length > 0) {
