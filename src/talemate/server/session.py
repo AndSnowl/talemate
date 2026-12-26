@@ -8,6 +8,10 @@ import copy
 import json
 from typing import Any, Literal
 
+import structlog
+
+log = structlog.get_logger("talemate.server.session")
+
 __all__ = ["SessionMemory", "Session", "TAKEN_OVER", "IMAGE_REPLAY_LIMIT"]
 
 TAKEN_OVER = {"type": "system", "id": "session.taken_over", "data": {"hidden": True}}
@@ -34,9 +38,9 @@ class SessionMemory:
     def record(self, message: dict) -> None:
         try:
             self._record(message)
-        except Exception:
+        except Exception as exc:
             # memory is best effort, it must never break message delivery
-            pass
+            log.debug("session memory record failed", error=exc)
 
     def _record(self, message: dict) -> None:
         message_type = message.get("type")
@@ -110,15 +114,16 @@ class Session:
             await self._send_taken_over_and_close(socket)
             return False
 
-        previous = self.socket
+        # claim the session synchronously, before any await, so overlapping
+        # attaches each see a consistent current socket and owner
+        previous, self.socket = self.socket, socket
+        previous_owner, self.owner_id = self.owner_id, client_id
+
         if previous is not None and previous is not socket:
-            if self.owner_id != client_id:
+            if previous_owner != client_id:
                 await self._send_taken_over_and_close(previous)
             else:
                 await self._close(previous)
-
-        self.socket = socket
-        self.owner_id = client_id
 
         # let callbacks scheduled with call_soon_threadsafe land, then drop
         # everything queued for the previous connection
@@ -140,12 +145,12 @@ class Session:
     async def _send_taken_over_and_close(self, socket) -> None:
         try:
             await socket.send(json.dumps(TAKEN_OVER))
-        except Exception:
-            pass
+        except Exception as exc:
+            log.debug("could not notify socket", error=exc)
         await self._close(socket)
 
     async def _close(self, socket) -> None:
         try:
             await socket.close()
-        except Exception:
-            pass
+        except Exception as exc:
+            log.debug("could not close socket", error=exc)
