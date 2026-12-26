@@ -573,10 +573,10 @@ import { debounce } from 'lodash';
 import { effectiveActionEnabled } from '@/constants/sceneAgentSettings';
 import { isVisualAgentReady, isImageEditAvailable, isImageCreateAvailable } from '@/constants/visual';
 import { createSceneAssetsRequester } from './VisualAssetsMixin.js';
-import { draftAfterKeyChange, draftKey, getClientId, guardSocket, helloMessage, loadDraft, modeAfterOpen, nextStateOnAttached, resyncShowsScene, saveDraft, sendIfOpen, shouldConnectNow, socketLooksDead, SOCKET_SILENCE_PERIODIC_TIMEOUT_MS, SOCKET_SILENCE_TIMEOUT_MS } from '@/session.js';
+import { clearPlaythrough, draftAfterKeyChange, draftKey, getClientId, guardSocket, helloMessage, loadDraft, loadPlaythrough, modeAfterOpen, nextStateOnAttached, resyncShowsScene, saveDraft, savePlaythrough, sendIfOpen, shouldConnectNow, socketLooksDead, SOCKET_SILENCE_PERIODIC_TIMEOUT_MS, SOCKET_SILENCE_TIMEOUT_MS } from '@/session.js';
 import AutocompleteMixin from './AutocompleteMixin.js';
 import PlaythroughMixin from './PlaythroughMixin.js';
-import { playthroughBlocksNavigation } from '../utils/playthrough.js';
+import { anchorForReveal, playthroughBlocksNavigation } from '../utils/playthrough.js';
 import { SETTINGS_PAGES } from '../utils/appSettingsRegistry.js';
 import { createConfigSaveQueue } from '../utils/configSaveQueue.js';
 import { applyAppConfigTheme } from '../utils/appTheme.js';
@@ -756,6 +756,9 @@ export default {
       // the draft key the scene input last showed; null after a page load,
       // once a scene load starts or the scene is gone (another scene comes)
       lastSceneDraftKey: null,
+      // a page load attached to a running scene: once its status is here,
+      // go back into the playthrough this tab was in (sessionStorage)
+      playthroughRestorePending: false,
       reconnectInterval: 3000,
       // the retry onclose scheduled, until it fires or a connect starts
       reconnectTimer: null,
@@ -950,7 +953,30 @@ export default {
       deep: true,
     },
   },
+  watch: {
+    // where a playthrough is, for a reload to come back to (sessionStorage);
+    // not while a replay is arriving, when the cursor isn't placed yet
+    playthroughPersistState(state) {
+      if (!state.active) {
+        clearPlaythrough(window.sessionStorage);
+        return;
+      }
+      if (state.replaying || !state.sceneKey) {
+        return;
+      }
+      const anchor = anchorForReveal(this.$refs.sceneMessages?.messages || [], state.reveal);
+      savePlaythrough(window.sessionStorage, state.sceneKey, anchor);
+    },
+  },
   computed: {
+    playthroughPersistState() {
+      return {
+        active: this.playthroughActive,
+        reveal: this.playthroughRevealCount,
+        replaying: this.playthroughReplaysInFlight > 0,
+        sceneKey: this.sceneDraftKey,
+      };
+    },
     // where the scene input's draft is kept (localStorage), null with no scene
     sceneDraftKey() {
       if (!this.sceneActive || !this.scene?.data) {
@@ -1437,6 +1463,7 @@ export default {
       // the next scene shown is another scene: its own draft
       this.saveSceneDraftDebounced.flush();
       this.lastSceneDraftKey = null;
+      this.playthroughRestorePending = false;
       this.loading = false;
       this.sceneActive = false;
       this.setPlaythroughActive(false);
@@ -1539,6 +1566,9 @@ export default {
           this.clearUxInteractions(); // the backend replays the pending ones
           this.$refs.generationErrorDialog.closeAll(); // and the open generation errors
           this.requestAppConfig();
+          // a page load: the playthrough this tab was in comes back once the
+          // scene's status says which scene this is
+          this.playthroughRestorePending = this.helloMode === 'take' && !this.playthroughActive;
           if (resyncShowsScene(this.helloMode)) {
             this.$nextTick(() => {
               this.tab = 'main';
@@ -1654,6 +1684,9 @@ export default {
         // the scene shown (page load, scene load, resync, a first save):
         // bring back what was typed for it
         this.restoreSceneDraft(this.sceneDraftKey);
+        if (this.playthroughRestorePending) {
+          this.restorePlaythrough();
+        }
         if (sceneChanged || !perspectiveCharacterValid(this.perspectiveCharacter, this.activeCharacters, data.data)) {
           this.perspectiveCharacter = null;
         }
@@ -1841,6 +1874,19 @@ export default {
           this.clientStatus[data.name].recentlyActive = false;
         }, recentlyActiveDuration);
       }
+    },
+
+    // back into the playthrough this tab was in before it reloaded, on the
+    // message it was on (PlaythroughMixin places the cursor on the anchor
+    // when the replay is complete)
+    restorePlaythrough() {
+      this.playthroughRestorePending = false;
+      const stored = loadPlaythrough(window.sessionStorage, this.sceneDraftKey);
+      if (!stored) {
+        return;
+      }
+      this.playthroughResumeAnchor = stored.anchor;
+      this.startPlaythrough();
     },
 
     onMessageInputTyped(text) {

@@ -247,3 +247,38 @@ export function isNewImage(images, message) {
     }
     return !images.some((image) => image.base64 === data.base64);
 }
+
+// The playthrough a page was in, kept in sessionStorage (it survives a
+// reload of the tab, not the tab) so a reload comes back into it: the scene
+// it walks (`draftKey('scene', scene)`) and the message the reveal cursor
+// was on (`anchorForReveal`).
+const PLAYTHROUGH_KEY = 'talemate.playthrough';
+
+export function savePlaythrough(storage, sceneKey, anchor) {
+    try {
+        storage.setItem(PLAYTHROUGH_KEY, JSON.stringify({ sceneKey, anchor }));
+    } catch (err) {
+        // best effort
+    }
+}
+
+export function clearPlaythrough(storage) {
+    try {
+        storage.removeItem(PLAYTHROUGH_KEY);
+    } catch (err) {
+        // best effort
+    }
+}
+
+// `{ anchor }` when the stored playthrough walks `sceneKey`, otherwise null.
+export function loadPlaythrough(storage, sceneKey) {
+    try {
+        const stored = JSON.parse(storage.getItem(PLAYTHROUGH_KEY) || 'null');
+        if (!stored || stored.sceneKey !== sceneKey) {
+            return null;
+        }
+        return { anchor: stored.anchor ?? null };
+    } catch (err) {
+        return null;
+    }
+}

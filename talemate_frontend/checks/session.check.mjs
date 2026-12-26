@@ -7,8 +7,11 @@ import assert from 'node:assert/strict';
 import {
     draftAfterKeyChange,
     draftKey,
+    clearPlaythrough,
     getClientId,
     guardSocket,
+    loadPlaythrough,
+    savePlaythrough,
     helloMessage,
     isBusyAgentStatus,
     isNewImage,
@@ -301,6 +304,20 @@ check('director_drafts_switch_with_the_chat_and_move_with_the_scene', () => {
     assert.equal(draftAfterKeyChange(savedC1, savedC2, 'for c1', ''), '');
     // the same chat after the scene's first save: the text stays
     assert.equal(draftAfterKeyChange(unsavedC1, savedC1, 'for c1', ''), 'for c1');
+});
+
+check('playthrough_is_restored_only_for_the_scene_it_walks', () => {
+    const storage = fakeStorage();
+    assert.equal(loadPlaythrough(storage, 'scene-a'), null);
+    savePlaythrough(storage, 'scene-a', 7);
+    assert.deepEqual(loadPlaythrough(storage, 'scene-a'), { anchor: 7 });
+    assert.equal(loadPlaythrough(storage, 'scene-b'), null);
+    savePlaythrough(storage, 'scene-a', null);
+    assert.deepEqual(loadPlaythrough(storage, 'scene-a'), { anchor: null });
+    clearPlaythrough(storage);
+    assert.equal(loadPlaythrough(storage, 'scene-a'), null);
+    storage.setItem('talemate.playthrough', '{not json');
+    assert.equal(loadPlaythrough(storage, 'scene-a'), null);
 });
 
 if (failures.length > 0) {
