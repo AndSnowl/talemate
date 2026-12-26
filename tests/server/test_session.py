@@ -1,3 +1,4 @@
+import asyncio
 import json
 
 from talemate.server.session import TAKEN_OVER, Session, SessionMemory
@@ -184,3 +185,39 @@ async def test_detach_of_old_socket_is_ignored():
     await session.attach(b, "b", "take")
     session.detach(a)
     assert session.socket is b
+
+
+class SlowSocket(FakeSocket):
+    async def send(self, data):
+        await asyncio.sleep(0)
+        await super().send(data)
+
+
+class BrokenSocket(FakeSocket):
+    async def send(self, data):
+        raise ConnectionError("gone")
+
+    async def close(self):
+        raise ConnectionError("gone")
+
+
+async def test_overlapping_takes_leave_exactly_one_current_socket():
+    session = Session()
+    a, b, c = SlowSocket(), SlowSocket(), SlowSocket()
+    await session.attach(a, "a", "take")
+    await asyncio.gather(session.attach(b, "b", "take"), session.attach(c, "c", "take"))
+    assert session.socket is c
+    assert session.owner_id == "c"
+    assert a.closed and b.closed and not c.closed
+    assert a.sent == [TAKEN_OVER]
+    assert b.sent == [TAKEN_OVER]
+    assert c.sent == []
+
+
+async def test_attach_survives_errors_from_previous_socket():
+    session = Session()
+    a, b = BrokenSocket(), FakeSocket()
+    await session.attach(a, "a", "take")
+    assert await session.attach(b, "b", "take") is True
+    assert session.socket is b
+    assert session.owner_id == "b"
