@@ -1083,6 +1083,7 @@ class MakeAssetAttachmentContext(Node):
     - override_default_avatar: whether to override the default avatar image (requires default_avatar=true)
     - override_current_avatar: whether to override the current avatar image (requires current_avatar=true)
     - scene_backdrop: whether the saved image becomes the scene backdrop; while it is generated, a pending backdrop message waits for it in the history (right after the last of message_ids, or at the end)
+    - reference: vis types the saved asset is a reference image for
 
     Outputs:
     - context: the asset attachment context object
@@ -1210,6 +1211,12 @@ class MakeAssetAttachmentContext(Node):
             type="bool",
             default=False,
         )
+        reference = PropertyField(
+            name="reference",
+            description="Vis types the saved asset is a reference image for",
+            type="list",
+            default=[],
+        )
 
     def __init__(self, title="Make Asset Attachment Context", **kwargs):
         super().__init__(title=title, **kwargs)
@@ -1230,6 +1237,7 @@ class MakeAssetAttachmentContext(Node):
         self.add_input("override_default_avatar", socket_type="bool", optional=True)
         self.add_input("override_current_avatar", socket_type="bool", optional=True)
         self.add_input("scene_backdrop", socket_type="bool", optional=True)
+        self.add_input("reference", socket_type="list", optional=True)
 
         self.set_property("asset_name", "")
         self.set_property("tags", [])
@@ -1246,6 +1254,7 @@ class MakeAssetAttachmentContext(Node):
         self.set_property("override_default_avatar", False)
         self.set_property("override_current_avatar", False)
         self.set_property("scene_backdrop", False)
+        self.set_property("reference", [])
 
         self.add_output("context", socket_type="asset_attachment_context")
         self.add_output("asset_name", socket_type="str")
@@ -1282,6 +1291,7 @@ class MakeAssetAttachmentContext(Node):
         override_default_avatar = self.normalized_input_value("override_default_avatar")
         override_current_avatar = self.normalized_input_value("override_current_avatar")
         scene_backdrop = bool(self.normalized_input_value("scene_backdrop"))
+        reference = self.normalized_input_value("reference")
 
         context = AssetAttachmentContext(
             asset_name=asset_name,
@@ -1299,6 +1309,7 @@ class MakeAssetAttachmentContext(Node):
             override_default_avatar=override_default_avatar,
             override_current_avatar=override_current_avatar,
             scene_backdrop=scene_backdrop,
+            reference=reference or [],
         )
 
         self.set_output_values(

@@ -50,6 +50,7 @@ Note:
 | `override_default_avatar` | `bool` | (optional) whether to override the default avatar image (requires default_avatar=true) |
 | `override_current_avatar` | `bool` | (optional) whether to override the current avatar image (requires current_avatar=true) |
 | `scene_backdrop` | `bool` | (optional) whether the saved image becomes the scene backdrop; while it is generated, a pending backdrop message waits for it in the history (right after the last of message_ids, or at the end) |
+| `reference` | `list` | (optional) vis types the saved asset is a reference image for |
 
 **Outputs**
 
@@ -91,6 +92,7 @@ Note:
 | `override_default_avatar` | `bool` | `False` | Whether to override the default avatar image (requires default_avatar=true) |
 | `override_current_avatar` | `bool` | `False` | Whether to override the current avatar image (requires current_avatar=true) |
 | `scene_backdrop` | `bool` | `False` | Whether the saved image becomes the scene backdrop |
+| `reference` | `list` | `[]` | Vis types the saved asset is a reference image for |
 
 ## Make Asset Meta
 

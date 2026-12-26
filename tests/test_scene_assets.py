@@ -597,6 +597,28 @@ class TestAddAssetFromGenerationResponse:
         assert asset.meta.format == FORMAT_TYPE.SQUARE
         assert asset.meta.resolution == Resolution(width=8, height=8)
 
+    async def test_reference_from_the_attachment_context(self, scene):
+        req = GenerationRequest(
+            prompt="a card",
+            vis_type=VIS_TYPE.CHARACTER_CARD,
+            character_name="Alice",
+            asset_attachment_context=AssetAttachmentContext(
+                allow_override=True,
+                reference=[VIS_TYPE.CHARACTER_PORTRAIT, VIS_TYPE.CHARACTER_CARD],
+            ),
+        )
+        resp = GenerationResponse(generated=_png_bytes(8, 8), request=req)
+        asset = await scene.assets.add_asset_from_generation_response(resp)
+        assert asset.meta.reference == [
+            VIS_TYPE.CHARACTER_PORTRAIT,
+            VIS_TYPE.CHARACTER_CARD,
+        ]
+        # persisted, not only on the returned object
+        assert scene.assets.get_asset(asset.id).meta.reference == [
+            VIS_TYPE.CHARACTER_PORTRAIT,
+            VIS_TYPE.CHARACTER_CARD,
+        ]
+
     async def test_rejects_response_without_image_data(self, scene):
         resp = GenerationResponse(generated=None, request=GenerationRequest())
         with pytest.raises(ValueError, match="does not contain generated"):

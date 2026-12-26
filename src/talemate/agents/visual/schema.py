@@ -339,6 +339,8 @@ class AssetAttachmentContext(pydantic.BaseModel):
     # asset meta
     asset_name: str | None = None
     tags: list[str] = pydantic.Field(default_factory=list)
+    # the vis types the saved asset is a reference image for (AssetMeta.reference)
+    reference: list[VIS_TYPE] = pydantic.Field(default_factory=list)
 
     @pydantic.computed_field(description="Whether to save the asset")
     @property

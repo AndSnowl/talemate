@@ -1061,6 +1061,9 @@ class SceneAssets:
         if request.asset_attachment_context.tags:
             meta.tags = request.asset_attachment_context.tags
 
+        if request.asset_attachment_context.reference:
+            meta.reference = list(request.asset_attachment_context.reference)
+
         # Save the asset (assumes PNG format for generated images)
         asset = await self.add_asset(
             response.generated,
