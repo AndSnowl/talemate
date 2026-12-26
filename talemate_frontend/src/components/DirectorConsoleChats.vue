@@ -448,6 +448,15 @@ export default {
             return `Untitled Chat (${shortId})`;
         },
         handleMessage(message) {
+            // A load is starting: keep what was typed as the outgoing chat's
+            // draft, and stop the key watcher from treating the incoming
+            // scene's status (same chat id, new scene) as a Save-as.
+            if(message.type === 'system' && message.id === 'scene.loading') {
+                this.saveChatDraftDebounced.flush();
+                this.lastDraftKey = null;
+                this.chatInput = '';
+                return;
+            }
             // Reset chat view when a scene finishes loading. A resync (the
             // socket dropped and re-attached) keeps the open chat and the
             // typed input and just refetches the list and the history.
