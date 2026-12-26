@@ -98,6 +98,7 @@ describe('scene save receipt in the app', () => {
             messageHandlers: [], handlePlaythroughMessage: () => false,
             handleAutocompleteMessage: () => false, scrollInputIntoView: vi.fn(),
             clearUxInteractions: vi.fn(), $refs: { generationErrorDialog: { closeAll: vi.fn() } },
+            saveSceneDraftDebounced: { flush: vi.fn() },
         };
         handleMessage.call(vm, { data: JSON.stringify({ type: 'system', id }) });
         expect(vm.sceneActive).toBe(false);

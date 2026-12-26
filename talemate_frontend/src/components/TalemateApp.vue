@@ -364,7 +364,8 @@
                           v-model:perspective-character="perspectiveCharacter" />
                         <SceneMessageInput
                           ref="sceneMessageInput"
-                          v-model="messageInput"
+                          :model-value="messageInput"
+                          @update:model-value="onMessageInputTyped"
                           v-model:act-as="actAs"
                           :busy="busy"
                           :ready="ready"
@@ -572,7 +573,7 @@ import { debounce } from 'lodash';
 import { effectiveActionEnabled } from '@/constants/sceneAgentSettings';
 import { isVisualAgentReady, isImageEditAvailable, isImageCreateAvailable } from '@/constants/visual';
 import { createSceneAssetsRequester } from './VisualAssetsMixin.js';
-import { getClientId, guardSocket, helloMessage, modeAfterOpen, nextStateOnAttached, resyncShowsScene, sendIfOpen, shouldConnectNow } from '@/session.js';
+import { draftAfterKeyChange, draftKey, getClientId, guardSocket, helloMessage, loadDraft, modeAfterOpen, nextStateOnAttached, resyncShowsScene, saveDraft, sendIfOpen, shouldConnectNow, socketLooksDead } from '@/session.js';
 import AutocompleteMixin from './AutocompleteMixin.js';
 import PlaythroughMixin from './PlaythroughMixin.js';
 import { playthroughBlocksNavigation } from '../utils/playthrough.js';
@@ -752,9 +753,15 @@ export default {
       notificatioonBusy: false,
       ready: false,
       messageInput: '',
+      // the draft key the scene input last showed; null after a page load
+      // or once a scene load starts
+      lastSceneDraftKey: null,
       reconnectInterval: 3000,
       // the retry onclose scheduled, until it fires or a connect starts
       reconnectTimer: null,
+      // when the current socket last opened or got a message (watchdog)
+      lastMessageAt: 0,
+      socketWatchdog: null,
       passiveCharacters: [],
       inactiveCharacters: [],
       activeCharacters: [],
@@ -944,6 +951,13 @@ export default {
     },
   },
   computed: {
+    // where the scene input's draft is kept (localStorage), null with no scene
+    sceneDraftKey() {
+      if (!this.sceneActive || !this.scene?.data) {
+        return null;
+      }
+      return draftKey('scene', this.scene);
+    },
     sceneHeaderVisible() {
       return this.sceneActive && this.showSceneView
         && this.appConfig?.game?.scene_header?.enabled === true;
@@ -1070,6 +1084,8 @@ export default {
     },
   },
   created() {
+    // typed text is kept as a draft per scene, so it can be written over time
+    this.saveSceneDraftDebounced = debounce((key, text) => saveDraft(window.localStorage, key, text), 300);
     // The queue outlives individual websockets — its callbacks read
     // `this.websocket` when they run, so reconnects need no re-wiring.
     this.configSaveQueue = createConfigSaveQueue({
@@ -1091,6 +1107,7 @@ export default {
     // a phone waking up: reconnect at once rather than on the retry timer
     document.addEventListener('visibilitychange', this.onPageShown);
     window.addEventListener('pageshow', this.onPageShown);
+    this.socketWatchdog = setInterval(this.checkSocketAlive, 1000);
   },
   beforeUnmount() {
     document.documentElement.classList.remove('story-shown');
@@ -1100,6 +1117,7 @@ export default {
     document.removeEventListener('visibilitychange', this.onPageShown);
     window.removeEventListener('pageshow', this.onPageShown);
     clearTimeout(this.reconnectTimer);
+    clearInterval(this.socketWatchdog);
     // Cleanup scene assets requester (flushes any pending requests)
     if (this._sceneAssetsRequester) {
       this._sceneAssetsRequester.cleanup({ flush: true });
@@ -1288,19 +1306,28 @@ export default {
       }
 
 
-      this.websocket = new WebSocket(websocketUrl);
+      // each handler is bound to its own socket: events from a socket that
+      // was replaced (a late onclose, an error) must not touch the new one
+      const socket = new WebSocket(websocketUrl);
+      this.websocket = socket;
       // one per socket, so a component can still tell a reconnect apart
-      this._providedSocket = guardSocket(this.websocket);
+      this._providedSocket = guardSocket(socket);
       console.log("Websocket connecting ...")
-      this.websocket.onmessage = this.handleMessage;
+      socket.onmessage = (event) => {
+        if (this.websocket !== socket) return;
+        this.lastMessageAt = Date.now();
+        this.handleMessage(event);
+      };
       
       // Initialize scene assets requester with a sendFn that always uses current websocket
       this._sceneAssetsRequester = createSceneAssetsRequester((message) => {
         this.socketSend(JSON.stringify(message));
       });
       
-      this.websocket.onopen = () => {
+      socket.onopen = () => {
+        if (this.websocket !== socket) return;
         console.log('WebSocket connection established');
+        this.lastMessageAt = Date.now();
         // the hello must be the socket's first message
         this.helloMode = this.sessionMode;
         this.socketSend(JSON.stringify(helloMessage(getClientId(), this.helloMode)));
@@ -1313,40 +1340,75 @@ export default {
         this.requestAgentActions();
         this.requestDecisionLog();
       };
-      this.websocket.onclose = (event) => {
+      socket.onclose = (event) => {
+        if (this.websocket !== socket) return;
         console.log('WebSocket connection closed', event);
-        // in-flight config saves can no longer be answered — drop them so a
-        // later save doesn't stack on a payload that may never have landed,
-        // and tell each sender, or its in-flight state (the wizard's
-        // finishing/waitingForClient) survives the socket it died on
-        this.configSaveQueue.dropAll('The connection to the backend was lost before the save was answered.');
-        // The hub writer's in-flight patch and any queued follow-ups cannot be
-        // answered on a dead socket either.
-        this.$refs.aiAgent?.resetSceneAgentOverrides?.();
-        this.$refs.sceneSaveDialog?.reset();
-        this.$refs.sceneMessages?.resetForkScene();
-        this.connected = false;
-        this.configReceivedThisConnection = false;
-        // the backend keeps the scene (and any playthrough of it) for the
-        // reconnect
-        this.connecting = false;
-        if (this.reconnect) {
-          // Wait for the configured reconnectInterval before trying again to reduce rapid retry loops
-          clearTimeout(this.reconnectTimer);
-          this.reconnectTimer = setTimeout(() => {
-            this.reconnectTimer = null;
-            this.connect();
-          }, this.reconnectInterval);
-        }
+        this.socketGone();
       };
-      this.websocket.onerror = (error) => {
+      socket.onerror = (error) => {
+        if (this.websocket !== socket) return;
         console.log('WebSocket error', error);
         // Close the WebSocket connection when an error occurs
-        this.websocket.close();
+        socket.close();
         if (!this.sceneActive) {
           this.setNavigation('settings');
         }
       };
+    },
+
+    // the current socket closed (or was given up on): schedule the retry
+    socketGone() {
+      // in-flight config saves can no longer be answered — drop them so a
+      // later save doesn't stack on a payload that may never have landed,
+      // and tell each sender, or its in-flight state (the wizard's
+      // finishing/waitingForClient) survives the socket it died on
+      this.configSaveQueue.dropAll('The connection to the backend was lost before the save was answered.');
+      // The hub writer's in-flight patch and any queued follow-ups cannot be
+      // answered on a dead socket either.
+      this.$refs.aiAgent?.resetSceneAgentOverrides?.();
+      this.$refs.sceneSaveDialog?.reset();
+      this.$refs.sceneMessages?.resetForkScene();
+      this.connected = false;
+      this.configReceivedThisConnection = false;
+      // the backend keeps the scene (and any playthrough of it) for the
+      // reconnect
+      this.connecting = false;
+      if (this.reconnect) {
+        // Wait for the configured reconnectInterval before trying again to reduce rapid retry loops
+        clearTimeout(this.reconnectTimer);
+        this.reconnectTimer = setTimeout(() => {
+          this.reconnectTimer = null;
+          this.connect();
+        }, this.reconnectInterval);
+      }
+    },
+
+    // an OPEN socket that has gone silent is dead (the backend pings every
+    // second): drop it without waiting for a close handshake that may never
+    // finish, and connect again now
+    checkSocketAlive() {
+      const dead = socketLooksDead({
+        visible: document.visibilityState === 'visible',
+        socket: this.websocket,
+        lastMessageAt: this.lastMessageAt,
+        now: Date.now(),
+      });
+      if (!dead) {
+        return false;
+      }
+      console.log('WebSocket silent, reconnecting');
+      const socket = this.websocket;
+      this.websocket = null; // its late events are ignored from here on
+      try {
+        socket.close();
+      } catch (err) {
+        console.log('WebSocket close failed', err);
+      }
+      this.socketGone();
+      if (this.reconnect) {
+        this.connect();
+      }
+      return true;
     },
 
     // send a (stringified) message if the socket is open; drop it otherwise
@@ -1358,6 +1420,9 @@ export default {
 
     onPageShown() {
       if (document.visibilityState !== 'visible') {
+        return;
+      }
+      if (this.checkSocketAlive()) {
         return;
       }
       if (shouldConnectNow(this.reconnect, this.websocket)) {
@@ -1451,6 +1516,11 @@ export default {
         } else if (data.id === 'scene.loading') {
           this.loading = true;
           this.sceneActive = false;
+          // what was typed is kept as the outgoing scene's draft; the
+          // incoming scene brings its own (restoreSceneDraft)
+          this.saveSceneDraftDebounced.flush();
+          this.messageInput = '';
+          this.lastSceneDraftKey = null;
         } else if (data.id === 'scene.history_ready') {
           this.loading = true;
           this.showSceneView = true;
@@ -1574,6 +1644,9 @@ export default {
         this.activeCharacters = data.data.characters.map((character) => character.name);
         this.agentState = data.data.agent_state;
         this.syncActAs();
+        // the scene shown (page load, scene load, resync, a first save):
+        // bring back what was typed for it
+        this.restoreSceneDraft(this.sceneDraftKey);
         if (sceneChanged || !perspectiveCharacterValid(this.perspectiveCharacter, this.activeCharacters, data.data)) {
           this.perspectiveCharacter = null;
         }
@@ -1763,7 +1836,38 @@ export default {
       }
     },
 
+    onMessageInputTyped(text) {
+      this.messageInput = text;
+      if (this.sceneDraftKey) {
+        this.saveSceneDraftDebounced(this.sceneDraftKey, text);
+      }
+    },
+
+    restoreSceneDraft(key) {
+      if (!key) {
+        return;
+      }
+      // a pending save still belongs to the previous key
+      this.saveSceneDraftDebounced.flush();
+      const previousKey = this.lastSceneDraftKey;
+      const stored = loadDraft(window.localStorage, key);
+      const text = draftAfterKeyChange(previousKey, key, this.messageInput, stored);
+      if (text && text !== stored) {
+        // the text typed so far moves with the scene (its first save)
+        saveDraft(window.localStorage, key, text);
+        if (previousKey && previousKey !== key) {
+          saveDraft(window.localStorage, previousKey, '');
+        }
+      }
+      this.messageInput = text;
+      this.lastSceneDraftKey = key;
+    },
+
     onInputSend({ text, actAs }) {
+      this.saveSceneDraftDebounced.cancel();
+      if (this.sceneDraftKey) {
+        saveDraft(window.localStorage, this.sceneDraftKey, '');
+      }
       this.socketSend(JSON.stringify({ type: 'interact', text, act_as: actAs }));
       this.inputDisabled = true;
       this.waitingForInput = false;

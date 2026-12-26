@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { fileURLToPath, URL } from "node:url";
 import { lift, readSource } from "./helpers/liftMethod.js";
 import { ASK_AGENTS, askAgent, askAgentRequests, takePendingPrompt } from "@/utils/askAgent";
+import { mergeChatHistory } from "@/session.js";
 
 function read(path) {
     return readSource(fileURLToPath(new URL(path, import.meta.url)));
@@ -133,7 +134,7 @@ function chatStub(source, label) {
     };
     stub.startAskAgentChat = lift(source, "startAskAgentChat", label, { takePendingPrompt }).bind(stub);
     stub.sendAskAgentPrompt = lift(source, "sendAskAgentPrompt", label).bind(stub);
-    stub.handleMessage = lift(source, "handleMessage", label).bind(stub);
+    stub.handleMessage = lift(source, "handleMessage", label, { mergeChatHistory }).bind(stub);
     return stub;
 }
 

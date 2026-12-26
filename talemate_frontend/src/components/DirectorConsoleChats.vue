@@ -38,7 +38,8 @@
         <v-divider></v-divider>
         <v-card-actions>
             <DirectorConsoleChatInput
-                v-model="chatInput"
+                :model-value="chatInput"
+                @update:model-value="onChatInputTyped"
                 :active="!!activeChatId"
                 :app-busy="appBusy"
                 :app-ready="appReady"
@@ -71,6 +72,8 @@ import DirectorConsoleChatMessages from './DirectorConsoleChatMessages.vue';
 import DirectorConsoleChatInput from './DirectorConsoleChatInput.vue';
 import DirectorConsoleChatPlanBanner from './DirectorConsoleChatPlanBanner.vue';
 import { askAgentRequests, takePendingPrompt } from '@/utils/askAgent';
+import { debounce } from 'lodash';
+import { draftAfterKeyChange, draftKey, loadDraft, mergeChatHistory, saveDraft } from '@/session.js';
 export default {
     name: 'DirectorConsoleChats',
     components: { ConfirmActionPrompt, DirectorConsoleChatsToolbar, DirectorConsoleChatMessages, DirectorConsoleChatInput, DirectorConsoleChatPlanBanner },
@@ -107,19 +110,56 @@ export default {
             // it — the prompt is sent when that chat's own history arrives
             askAgentPrompt: null,
             askAgentChatId: null,
+            // the draft key the input last showed (scene + chat)
+            lastDraftKey: null,
         }
     },
     computed: {
         askAgentRequests() {
             return askAgentRequests('director');
         },
+        // where the active chat's typed input is kept (localStorage)
+        chatDraftKey() {
+            if (!this.activeChatId) return null;
+            return draftKey('director', this.scene, this.activeChatId);
+        },
     },
     watch: {
         askAgentRequests() {
             this.startAskAgentChat();
         },
+        // another chat shown, a page load, or the scene's first save
+        chatDraftKey(key) {
+            this.restoreChatDraft(key);
+        },
+    },
+    created() {
+        this.saveChatDraftDebounced = debounce((key, text) => saveDraft(window.localStorage, key, text), 300);
     },
     methods: {
+        onChatInputTyped(text) {
+            this.chatInput = text;
+            if (this.chatDraftKey) {
+                this.saveChatDraftDebounced(this.chatDraftKey, text);
+            }
+        },
+        restoreChatDraft(key) {
+            if (!key) return;
+            // a pending save still belongs to the previous key
+            this.saveChatDraftDebounced.flush();
+            const previousKey = this.lastDraftKey;
+            const stored = loadDraft(window.localStorage, key);
+            const text = draftAfterKeyChange(previousKey, key, this.chatInput, stored);
+            if (text && text !== stored) {
+                // the text typed so far moves with the scene (its first save)
+                saveDraft(window.localStorage, key, text);
+                if (previousKey && previousKey !== key) {
+                    saveDraft(window.localStorage, previousKey, '');
+                }
+            }
+            this.chatInput = text;
+            this.lastDraftKey = key;
+        },
         startAskAgentChat() {
             // taken even when it is refused below, so a discarded ask leaves
             // nothing behind for the next mount to pick up
@@ -141,6 +181,9 @@ export default {
             this.sendChat();
         },
         resetChatForNewScene() {
+            // what was typed stays as the outgoing chat's draft
+            this.saveChatDraftDebounced.flush();
+            this.lastDraftKey = null;
             this.chats = [];
             this.activeChatId = null;
             this.chatMessages = [];
@@ -355,6 +398,8 @@ export default {
             if(!this.chatInput || !this.activeChatId) return;
             const message = this.chatInput;
             this.chatInput = '';
+            this.saveChatDraftDebounced.cancel();
+            saveDraft(window.localStorage, this.chatDraftKey, '');
             // optimistic UI
             this.appendOptimisticUserAndPlaceholder(message);
             this.isProcessing = true;
@@ -459,7 +504,11 @@ export default {
                     this.activeChatId = message.chat_id;
                 }
                 if(message.chat_id === this.activeChatId) {
-                    this.chatMessages = message.messages || [];
+                    // a resync refetches the history mid-generation: keep a
+                    // pending confirmation (maybe replayed before this) and
+                    // the thinking placeholder while the chat still runs
+                    const processing = ('processing' in message) ? !!message.processing : this.isProcessing;
+                    this.chatMessages = mergeChatHistory(this.chatMessages, message.messages || [], processing);
                     this.tokenTotal = message.token_total ?? null;
                     this.currentChatMode = message.mode || 'normal';
                     this.confirmWriteActions = (message.confirm_write_actions !== undefined) ? !!message.confirm_write_actions : true;
