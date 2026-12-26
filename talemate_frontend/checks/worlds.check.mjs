@@ -1054,14 +1054,72 @@ check('an error stops every spinner', () => {
     assert.equal(store.previewPending, false);
 });
 
-check('a disconnect forgets the open world', () => {
+check('a disconnect keeps the open world', () => {
     const { store } = freshStore();
     store.handleMessage(reply('open_world', WORLD));
     store.handleMessage(reply('list_worlds', { worlds: [WORLD] }));
+    store.handleMessage(reply('list_things', { kind: 'character', things: [{ id: 'c1', name: 'Maren' }] }));
     store.disconnected();
-    assert.equal(store.currentWorld, null);
+    assert.equal(store.connected, false);
+    assert.equal(store.currentWorld.id, 'w1');
     assert.equal(store.worlds.length, 1);
+    assert.equal(store.things.character.length, 1);
+});
+
+check('a reattach with no world open closes the world', () => {
+    const { store } = freshStore();
+    store.handleMessage(reply('open_world', WORLD));
+    store.handleMessage(reply('list_things', { kind: 'character', things: [{ id: 'c1', name: 'Maren' }] }));
+    store.handleMessage(reply('session_world', null));
+    assert.equal(store.currentWorld, null);
     assert.deepEqual(store.things.character, []);
+});
+
+check('a reattach to the same world keeps its page and refreshes its lists', () => {
+    const { store, sent } = freshStore();
+    store.handleMessage(reply('open_world', WORLD));
+    store.handleMessage(reply('list_things', { kind: 'character', things: [{ id: 'c1', name: 'Maren' }] }));
+    store.openThing('c1');
+    sent.length = 0;
+    store.handleMessage(reply('session_world', { ...WORLD, head_rev: 7 }));
+    assert.equal(store.currentWorld.head_rev, 7);
+    assert.equal(store.selectedThingId, 'c1');
+    assert.ok(sent.some((m) => m.action === 'list_things'));
+    assert.ok(sent.some((m) => m.action === 'list_scenes'));
+});
+
+check('a reattach ends every wait for a reply sent before it', () => {
+    const { store } = freshStore();
+    store.handleMessage(reply('open_world', WORLD));
+    store.previewThing('lore', 'a treaty');
+    assert.equal(store.previewPending, true);
+    store.pending = { ...store.pending, open_world: true };
+    store.setupPending = true;
+    store.proseRegenerating = 't1';
+    store.merge = { fromId: 'a', intoId: 'b', preview: null, pending: true };
+    store.synopses = { g: { pending: true, error: null } };
+    store.mixLookup = { parents: ['s1', 's2'] };
+    store.disconnected();
+    // still waiting while the connection is down
+    assert.equal(store.previewPending, true);
+    store.connect(() => {});
+    store.handleMessage(reply('session_world', WORLD));
+    assert.deepEqual(store.pending, {});
+    assert.equal(store.previewPending, false);
+    assert.equal(store.setupPending, false);
+    assert.equal(store.proseRegenerating, null);
+    assert.equal(store.merge.pending, false);
+    assert.equal(store.synopses.g.pending, false);
+    assert.equal(store.mixLookup, null);
+});
+
+check('a reattach to another world opens it', () => {
+    const { store } = freshStore();
+    store.handleMessage(reply('open_world', WORLD));
+    store.openThing('c1');
+    store.handleMessage(reply('session_world', { ...WORLD, id: 'w2', name: 'Other', path: '/worlds/w2' }));
+    assert.equal(store.currentWorld.id, 'w2');
+    assert.equal(store.selectedThingId, null);
 });
 
 check('name matches belong to the exact text and date asked about', () => {

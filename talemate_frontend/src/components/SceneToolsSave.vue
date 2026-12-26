@@ -1,12 +1,13 @@
 <template>
-    <v-menu :disabled="appBusy || !appReady">
+    <!-- opens without a ready app (e.g. no AI client), so the scene can still be closed -->
+    <v-menu :disabled="appBusy">
         <template v-slot:activator="{ props }">
             <v-badge v-if="saveRequired" color="warning" dot>
-                <v-btn class="hotkey mx-1" v-bind="props" :disabled="appBusy || !appReady" :color="saveRequired ? 'highlight6' : 'primary'" icon variant="text">
+                <v-btn class="hotkey mx-1" v-bind="props" :disabled="appBusy" :color="saveRequired ? 'highlight6' : 'primary'" icon variant="text">
                     <v-icon>mdi-content-save</v-icon>
                 </v-btn>
             </v-badge>
-            <v-btn v-else class="hotkey mx-1" v-bind="props" :disabled="appBusy || !appReady" color="primary" icon variant="text">
+            <v-btn v-else class="hotkey mx-1" v-bind="props" :disabled="appBusy" color="primary" icon variant="text">
                 <v-icon>mdi-content-save</v-icon>
             </v-btn>
         </template>
@@ -15,26 +16,30 @@
                 Save
                 <v-chip v-if="saveRequired" label size="x-small" color="warning" variant="tonal" class="ml-5">Unsaved changes</v-chip>
             </v-list-subheader>
-            <v-list-item @click="save" prepend-icon="mdi-content-save" :disabled="!canSaveToCurrentFile">
+            <v-list-item @click="save" prepend-icon="mdi-content-save" :disabled="!appReady || !canSaveToCurrentFile">
                 <v-list-item-title>Save</v-list-item-title>
                 <v-list-item-subtitle>Save the current scene</v-list-item-subtitle>
             </v-list-item>
-            <v-list-item @click="() => { saveAs() }" prepend-icon="mdi-content-save-all">
+            <v-list-item @click="() => { saveAs() }" prepend-icon="mdi-content-save-all" :disabled="!appReady">
                 <v-list-item-title>Save As</v-list-item-title>
                 <v-list-item-subtitle>Save the current scene as a new scene</v-list-item-subtitle>
             </v-list-item>
-            <v-list-item @click="restoreScenePrompt" prepend-icon="mdi-restore" :disabled="!canRestore">
+            <v-list-item @click="restoreScenePrompt" prepend-icon="mdi-restore" :disabled="!appReady || !canRestore">
                 <v-list-item-title>Restore</v-list-item-title>
                 <v-list-item-subtitle>Restore point can be selected in the scene settings</v-list-item-subtitle>
             </v-list-item>
-            <v-list-item @click="openSceneTimeline()" prepend-icon="mdi-history" :disabled="!canUseTimeline">
+            <v-list-item @click="openSceneTimeline()" prepend-icon="mdi-history" :disabled="!appReady || !canUseTimeline">
                 <v-list-item-title>Timeline</v-list-item-title>
                 <v-list-item-subtitle>Browse the scene's history and fork from any point</v-list-item-subtitle>
             </v-list-item>
             <v-divider />
-            <v-list-item @click="openSceneStateReset" prepend-icon="mdi-refresh">
+            <v-list-item @click="openSceneStateReset" prepend-icon="mdi-refresh" :disabled="!appReady">
                 <v-list-item-title>Reset Scene State</v-list-item-title>
                 <v-list-item-subtitle>Clear history, agent states, reinforcements, etc.</v-list-item-subtitle>
+            </v-list-item>
+            <v-list-item @click="closeScenePrompt" prepend-icon="mdi-close-box-outline">
+                <v-list-item-title>Close scene</v-list-item-title>
+                <v-list-item-subtitle>Leave the scene and return to the start page</v-list-item-subtitle>
             </v-list-item>
         </v-list>
     </v-menu>
@@ -44,6 +49,8 @@
         input-type="text" icon="mdi-content-save-all" :size="750" @continue="saveAs" />
 
     <ConfirmActionPrompt ref="confirmRestoreScene" @confirm="restoreScene" actionLabel="Reset Scene" icon="mdi-restore" description="Are you sure you want to restore  the scene? All unsaved changes will be lost." />
+
+    <ConfirmActionPrompt ref="confirmCloseScene" @confirm="closeScene" actionLabel="Close scene" icon="mdi-close-box-outline" description="Unsaved changes will be lost." />
 
     <SceneStateResetDialog ref="sceneStateReset" />
 </template>
@@ -128,6 +135,18 @@ export default {
                 scene: this.scene.name,
                 restore_from: this.scene.data.restore_from,
             }));
+        },
+
+        closeScenePrompt() {
+            if (this.saveRequired) {
+                this.$refs.confirmCloseScene.initiateAction();
+                return;
+            }
+            this.closeScene();
+        },
+
+        closeScene() {
+            this.getWebsocket().send(JSON.stringify({ type: 'close_scene' }));
         },
 
         openSceneStateReset() {

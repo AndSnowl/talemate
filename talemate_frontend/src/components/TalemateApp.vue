@@ -82,6 +82,8 @@
   
       <v-spacer></v-spacer>
 
+      <v-chip v-if="!connected && reconnect && sceneActive" prepend-icon="mdi-progress-helper" color="warning" size="small" variant="tonal" class="mr-2" label>Reconnecting…</v-chip>
+
       <DirectorConsoleWidget :scene-active="sceneActive" @open-director-console="toggleNavigation('directorConsole')" />
 
       <VoiceLibrary :scene-active="sceneActive" :scene="scene" :app-busy="busy" :app-ready="ready" v-if="agentStatus.tts?.available"/>
@@ -319,7 +321,8 @@
                         :audioPlayedForMessageId="audioPlayedForMessageId" />
                       <SceneMessageInput
                         ref="sceneMessageInput"
-                        v-model="messageInput"
+                        :model-value="messageInput"
+                        @update:model-value="onMessageInputTyped"
                         v-model:act-as="actAs"
                         :busy="busy"
                         :ready="ready"
@@ -439,6 +442,18 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
+    <v-overlay :model-value="takenOver" persistent class="align-center justify-center">
+      <v-card max-width="420">
+        <v-card-title>
+          <v-icon start color="warning">mdi-cellphone-link</v-icon>
+          Open on another device
+        </v-card-title>
+        <v-card-actions>
+          <v-spacer></v-spacer>
+          <v-btn color="primary" variant="text" @click="useHere">Use here</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-overlay>
     <v-snackbar v-model="errorNotification" color="danger" :timeout="3000">
         {{ errorMessage }}
     </v-snackbar>
@@ -508,6 +523,7 @@ import { debounce } from 'lodash';
 import { effectiveActionEnabled } from '@/constants/sceneAgentSettings';
 import { isVisualAgentReady, isImageEditAvailable, isImageCreateAvailable } from '@/constants/visual';
 import { createSceneAssetsRequester } from './VisualAssetsMixin.js';
+import { draftAfterKeyChange, draftKey, getClientId, helloMessage, loadDraft, modeAfterOpen, nextStateOnAttached, resyncShowsScene, saveDraft, sendIfOpen, shouldConnectNow, socketLooksDead, SOCKET_SILENCE_PERIODIC_TIMEOUT_MS, SOCKET_SILENCE_TIMEOUT_MS } from '@/session.js';
 import AutocompleteMixin from './AutocompleteMixin.js';
 import { themeFromConfig } from '@/theme/engine.js';
 import { applyTheme } from '@/theme/store.js';
@@ -687,12 +703,27 @@ export default {
       connected: false,
       connecting: false,
       reconnect: true,
+      // the hello's mode: 'take' on a page load's first connect and after
+      // Use here, then 'resume' on every automatic reconnect
+      sessionMode: 'take',
+      // the mode this socket's hello was sent with
+      helloMode: null,
+      // another tab or device holds the session (session.taken_over)
+      takenOver: false,
       errorMessage: null,
       errorNotification: false,
       notificatioonBusy: false,
       ready: false,
       messageInput: '',
+      // the draft key the scene input last showed; null after a page load,
+      // once a scene load starts or the scene is gone (another scene comes)
+      lastSceneDraftKey: null,
       reconnectInterval: 3000,
+      // the retry onclose scheduled, until it fires or a connect starts
+      reconnectTimer: null,
+      // when the current socket last opened or got a message (watchdog)
+      lastMessageAt: 0,
+      socketWatchdog: null,
       passiveCharacters: [],
       inactiveCharacters: [],
       activeCharacters: [],
@@ -883,6 +914,13 @@ export default {
     },
   },
   computed: {
+    // where the scene input's draft is kept (localStorage), null with no scene
+    sceneDraftKey() {
+      if (!this.sceneActive || !this.scene?.data) {
+        return null;
+      }
+      return draftKey('scene', this.scene);
+    },
     sceneBackdropStyle() {
       if (!this.sceneBackdropSrc) {
         return {};
@@ -983,14 +1021,24 @@ export default {
     },
   },
   created() {
+    // typed text is kept as a draft per scene, so it can be written over time
+    this.saveSceneDraftDebounced = debounce((key, text) => saveDraft(window.localStorage, key, text), 300);
     // the world screens' store hears every message, like any other handler
     this.registerMessageHandler((data) => this.worldsStore.handleMessage(data));
   },
   mounted() {
     this.connect();
     this.favicon = document.querySelector('link[rel="icon"]');
+    // a phone waking up: reconnect at once rather than on the retry timer
+    document.addEventListener('visibilitychange', this.onPageShown);
+    window.addEventListener('pageshow', this.onPageShown);
+    this.socketWatchdog = setInterval(() => this.checkSocketAlive(SOCKET_SILENCE_PERIODIC_TIMEOUT_MS), 1000);
   },
   beforeUnmount() {
+    document.removeEventListener('visibilitychange', this.onPageShown);
+    window.removeEventListener('pageshow', this.onPageShown);
+    clearTimeout(this.reconnectTimer);
+    clearInterval(this.socketWatchdog);
     // Cleanup scene assets requester (flushes any pending requests)
     if (this._sceneAssetsRequester) {
       this._sceneAssetsRequester.cleanup({ flush: true });
@@ -1008,8 +1056,11 @@ export default {
     clearTimeout(this._assetLoadScrollTimer);
   },
   provide() {
+    // what components send through: drops a message while the socket isn't
+    // open (a send on a connecting socket throws)
+    const socket = { send: (data) => this.socketSend(data) };
     return {
-      getWebsocket: () => this.websocket,
+      getWebsocket: () => socket,
       registerMessageHandler: this.registerMessageHandler,
       unregisterMessageHandler: this.unregisterMessageHandler,
       isInputDisabled: () => this.isInputDisabled(),
@@ -1131,6 +1182,9 @@ export default {
         return;
       }
 
+      // a connect started early (the page woke up) replaces the pending retry
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
       this.connecting = true;
       let currentUrl = new URL(window.location.href);
       let envWebsocketUrl = import.meta.env.VITE_TALEMATE_BACKEND_WEBSOCKET_URL;
@@ -1154,48 +1208,136 @@ export default {
 
       console.log("urls", { websocketUrl, currentUrl }, {env : import.meta.env});
 
-      this.websocket = new WebSocket(websocketUrl);
+      // each handler is bound to its own socket: events from a socket that
+      // was replaced (a late onclose, an error) must not touch the new one
+      const socket = new WebSocket(websocketUrl);
+      this.websocket = socket;
       console.log("Websocket connecting ...")
-      this.websocket.onmessage = this.handleMessage;
+      socket.onmessage = (event) => {
+        if (this.websocket !== socket) return;
+        this.lastMessageAt = Date.now();
+        this.handleMessage(event);
+      };
       
       // Initialize scene assets requester with a sendFn that always uses current websocket
       this._sceneAssetsRequester = createSceneAssetsRequester((message) => {
-        if (this.websocket) {
-          this.websocket.send(JSON.stringify(message));
-        }
+        this.socketSend(JSON.stringify(message));
       });
       
-      this.websocket.onopen = () => {
+      socket.onopen = () => {
+        if (this.websocket !== socket) return;
         console.log('WebSocket connection established');
+        this.lastMessageAt = Date.now();
+        // the hello must be the socket's first message
+        this.helloMode = this.sessionMode;
+        this.socketSend(JSON.stringify(helloMessage(getClientId(), this.helloMode)));
+        this.sessionMode = modeAfterOpen(this.sessionMode);
         this.connected = true;
         this.connecting = false;
         this.requestAppConfig();
         this.requestWorldStateTemplates();
         this.requestPromptOutdatedCheck();
-        this.worldsStore.connect((message) => this.websocket?.send(JSON.stringify(message)));
+        this.worldsStore.connect((message) => this.socketSend(JSON.stringify(message)));
       };
-      this.websocket.onclose = (event) => {
+      socket.onclose = (event) => {
+        if (this.websocket !== socket) return;
         console.log('WebSocket connection closed', event);
-        this.connected = false;
-        // the backend closes the connection's open world with it
-        this.worldsStore.disconnected();
-        this.connecting = false;
-        this.sceneActive = false;
-        this.scene = {};
-        this.loading = false;
-        if (this.reconnect) {
-          // Wait for the configured reconnectInterval before trying again to reduce rapid retry loops
-          setTimeout(() => {
-            this.connect();
-          }, this.reconnectInterval);
-        }
+        this.socketGone();
       };
-      this.websocket.onerror = (error) => {
+      socket.onerror = (error) => {
+        if (this.websocket !== socket) return;
         console.log('WebSocket error', error);
         // Close the WebSocket connection when an error occurs
-        this.websocket.close();
-        this.setNavigation('settings');
+        socket.close();
+        if (!this.sceneActive) {
+          this.setNavigation('settings');
+        }
       };
+    },
+
+    // the current socket closed (or was given up on): schedule the retry
+    socketGone() {
+      this.connected = false;
+      // the backend keeps the scene and the open world for the reconnect
+      this.worldsStore.disconnected();
+      this.connecting = false;
+      if (this.reconnect) {
+        // Wait for the configured reconnectInterval before trying again to reduce rapid retry loops
+        clearTimeout(this.reconnectTimer);
+        this.reconnectTimer = setTimeout(() => {
+          this.reconnectTimer = null;
+          this.connect();
+        }, this.reconnectInterval);
+      }
+    },
+
+    // an OPEN socket that has gone silent is dead (the backend pings every
+    // second): drop it without waiting for a close handshake that may never
+    // finish, and connect again now
+    checkSocketAlive(timeoutMs) {
+      const dead = socketLooksDead({
+        visible: document.visibilityState === 'visible',
+        socket: this.websocket,
+        lastMessageAt: this.lastMessageAt,
+        now: Date.now(),
+        timeoutMs,
+      });
+      if (!dead) {
+        return false;
+      }
+      console.log('WebSocket silent, reconnecting');
+      const socket = this.websocket;
+      this.websocket = null; // its late events are ignored from here on
+      try {
+        socket.close();
+      } catch (err) {
+        console.log('WebSocket close failed', err);
+      }
+      this.socketGone();
+      if (this.reconnect) {
+        this.connect();
+      }
+      return true;
+    },
+
+    // send a (stringified) message if the socket is open; drop it otherwise
+    socketSend(data) {
+      if (!sendIfOpen(this.websocket, data)) {
+        console.log('WebSocket not open, message dropped', data);
+      }
+    },
+
+    onPageShown() {
+      if (document.visibilityState !== 'visible') {
+        return;
+      }
+      if (this.checkSocketAlive(SOCKET_SILENCE_TIMEOUT_MS)) {
+        return;
+      }
+      if (shouldConnectNow(this.reconnect, this.websocket)) {
+        this.connect();
+      }
+    },
+
+    // no scene any more (load failure, closed, or gone from the backend)
+    clearScene() {
+      // the next scene shown is another scene: its own draft
+      this.saveSceneDraftDebounced.flush();
+      this.lastSceneDraftKey = null;
+      this.loading = false;
+      this.sceneActive = false;
+      this.actAs = null;
+      this.scene = {};
+      this.clearUxInteractions(); // the scene's UX interactions went with it
+      this.$refs.generationErrorDialog.closeAll(); // Backend cancelled the outgoing scene's pending generations
+    },
+
+    // take the session back from the tab or device holding it
+    useHere() {
+      this.takenOver = false;
+      this.reconnect = true;
+      this.sessionMode = 'take';
+      this.connect();
     },
 
     registerMessageHandler(handler) {
@@ -1231,7 +1373,40 @@ export default {
 
       // Scene loaded
       if (data.type === "system") {
-        if (data.id === 'scene.loaded') {
+        if (data.id === 'session.attached') {
+          const next = nextStateOnAttached({ sceneActive: this.sceneActive }, data.data);
+          if (next.clearScene) {
+            this.clearScene();
+          }
+          if (next.stopLoading) {
+            this.loading = false;
+          }
+        } else if (data.id === 'scene.loading') {
+          // a load is running (sent on every load, and on attach mid-load);
+          // its scene.loaded or scene.load_failure ends it
+          this.loading = true;
+          // what was typed is kept as the outgoing scene's draft; the
+          // incoming scene brings its own (restoreSceneDraft)
+          this.saveSceneDraftDebounced.flush();
+          this.messageInput = '';
+          this.lastSceneDraftKey = null;
+        } else if (data.id === 'session.taken_over') {
+          this.reconnect = false;
+          this.takenOver = true;
+        } else if (data.id === 'scene.loaded' && data.data?.resync) {
+          // a reattach re-sends the running scene: re-render it in place
+          this.loading = false;
+          this.sceneActive = true;
+          this.showSceneView = true;
+          this.clearUxInteractions(); // the backend replays the pending ones
+          this.$refs.generationErrorDialog.closeAll(); // and the open generation errors
+          this.requestAppConfig();
+          if (resyncShowsScene(this.helloMode)) {
+            this.$nextTick(() => {
+              this.tab = 'main';
+            });
+          }
+        } else if (data.id === 'scene.loaded') {
           this.loading = false;
           this.sceneActive = true;
           this.actAs = null;
@@ -1249,12 +1424,10 @@ export default {
             debounce(this.onNodeEditorContainerResize, 500)();
           });
         } else if(data.id === 'scene.load_failure') {
-          this.loading = false;
-          this.sceneActive = false;
-          this.actAs = null;
-          this.scene = {};
-          this.clearUxInteractions(); // Clear any active UX interactions on load failure
-          this.$refs.generationErrorDialog.closeAll(); // Backend cancelled the outgoing scene's pending generations
+          this.clearScene();
+        } else if (data.id === 'scene.closed') {
+          this.clearScene();
+          this.tab = 'worlds'; // the start page, as when no scene is loaded
         } else if (data.id === 'load_scene_request') {
           // Load the requested scene (e.g., after forking)
           this.resetViews();
@@ -1322,6 +1495,9 @@ export default {
         this.activeCharacters = data.data.characters.map((character) => character.name);
         this.agentState = data.data.agent_state;
         this.syncActAs();
+        // the scene shown (page load, scene load, resync, a first save):
+        // bring back what was typed for it
+        this.restoreSceneDraft(this.sceneDraftKey);
 
         if(this.scene.environment === 'scene') {
           // always show scene view in scene mode
@@ -1501,8 +1677,39 @@ export default {
       }
     },
 
+    onMessageInputTyped(text) {
+      this.messageInput = text;
+      if (this.sceneDraftKey) {
+        this.saveSceneDraftDebounced(this.sceneDraftKey, text);
+      }
+    },
+
+    restoreSceneDraft(key) {
+      if (!key) {
+        return;
+      }
+      // a pending save still belongs to the previous key
+      this.saveSceneDraftDebounced.flush();
+      const previousKey = this.lastSceneDraftKey;
+      const stored = loadDraft(window.localStorage, key);
+      const text = draftAfterKeyChange(previousKey, key, this.messageInput, stored);
+      if (text && text !== stored) {
+        // the text typed so far moves with the scene (first save, Save as)
+        saveDraft(window.localStorage, key, text);
+        if (previousKey && previousKey !== key) {
+          saveDraft(window.localStorage, previousKey, '');
+        }
+      }
+      this.messageInput = text;
+      this.lastSceneDraftKey = key;
+    },
+
     onInputSend({ text, actAs }) {
-      this.websocket.send(JSON.stringify({ type: 'interact', text, act_as: actAs }));
+      this.saveSceneDraftDebounced.cancel();
+      if (this.sceneDraftKey) {
+        saveDraft(window.localStorage, this.sceneDraftKey, '');
+      }
+      this.socketSend(JSON.stringify({ type: 'interact', text, act_as: actAs }));
       this.inputDisabled = true;
       this.waitingForInput = false;
     },
@@ -1531,13 +1738,13 @@ export default {
     },
 
     requestWorldStateTemplates() {
-      this.websocket.send(JSON.stringify({
+      this.socketSend(JSON.stringify({
         type: 'world_state_manager',
         action: 'get_templates'
       }));
     },
     requestPromptOutdatedCheck() {
-      this.websocket.send(JSON.stringify({
+      this.socketSend(JSON.stringify({
         type: 'prompts',
         action: 'list_templates'
       }));
@@ -1566,7 +1773,7 @@ export default {
     },
 
     requestAppConfig() {
-      this.websocket.send(JSON.stringify({ type: 'request_app_config' }));
+      this.socketSend(JSON.stringify({ type: 'request_app_config' }));
     },
     saveClients(clients) {
       console.log("saveClients", clients)
@@ -1578,7 +1785,7 @@ export default {
           ...client,
         }
       }
-      this.websocket.send(JSON.stringify({ type: 'configure_clients', clients: saveData }));
+      this.socketSend(JSON.stringify({ type: 'configure_clients', clients: saveData }));
     },
     saveAgents(agents) {
       const saveData = {}
@@ -1610,7 +1817,7 @@ export default {
 
       console.log("saveAgents",{ saveData, agents })
 
-      this.websocket.send(JSON.stringify({ type: 'configure_agents', agents: saveData }));
+      this.socketSend(JSON.stringify({ type: 'configure_agents', agents: saveData }));
     },
     requestSceneAssets(asset_ids) {
       if (this._sceneAssetsRequester) {
@@ -1618,7 +1825,7 @@ export default {
       }
     },
     requestAssets(assets) {
-      this.websocket.send(JSON.stringify({ type: 'request_assets', assets: assets }));
+      this.socketSend(JSON.stringify({ type: 'request_assets', assets: assets }));
     },
     setNavigation(navigation) {
       if (navigation == "game")
@@ -1659,7 +1866,7 @@ export default {
     },
     openDirectorWithChat() {
       this.toggleNavigation('directorConsole', true);
-      this.websocket.send(JSON.stringify({ type: 'director', action: 'chat_create' }));
+      this.socketSend(JSON.stringify({ type: 'director', action: 'chat_create' }));
     },
     returnToStartScreen() {
       this.tab = 'home';
@@ -1921,6 +2128,11 @@ export default {
         return true;
       }
 
+      // nothing typed can reach the backend until the socket is back
+      if (!this.connected) {
+        return true;
+      }
+
       return this.inputDisabled || this.notificatioonBusy;
     },
 
@@ -1953,11 +2165,11 @@ export default {
     },
 
     setEnvCreative() {
-      this.websocket.send(JSON.stringify({ type: 'assistant', action: 'set_environment', environment: 'creative' }));
+      this.socketSend(JSON.stringify({ type: 'assistant', action: 'set_environment', environment: 'creative' }));
     },
 
     setEnvScene() {
-      this.websocket.send(JSON.stringify({ type: 'assistant', action: 'set_environment', environment: 'scene' }));
+      this.socketSend(JSON.stringify({ type: 'assistant', action: 'set_environment', environment: 'scene' }));
     },
 
     onMessageAudioPlayed(messageId) {

@@ -83,7 +83,7 @@ export default {
             param_copy.type = "assistant";
             param_copy.action = "autocomplete";
 
-            this.websocket.send(JSON.stringify(param_copy));
+            this.socketSend(JSON.stringify(param_copy));
         },
 
         autocompleteInfoMessage(active) {

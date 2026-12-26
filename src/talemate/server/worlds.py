@@ -2381,6 +2381,11 @@ class WorldsPlugin(Plugin):
             {"type": self.router, "action": action, "data": data}
         )
 
+    async def resync(self):
+        """A tab (re)attached: tell it which world is open, if any."""
+        world = self.world
+        self._reply("session_world", self._world_info(world) if world else None)
+
     def _world_info(self, world: World) -> dict:
         calendar = world.calendar
         return {

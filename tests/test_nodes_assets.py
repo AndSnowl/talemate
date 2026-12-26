@@ -532,6 +532,15 @@ class TestMakeAssetAttachmentContextNode:
         assert ctx.allow_auto_attach is True
         assert ctx.scene_cover is True
         assert ctx.message_ids == [1, 2]
+        assert ctx.reference == []
+
+    @pytest.mark.asyncio
+    async def test_passes_reference(self):
+        out = await run_node(
+            MakeAssetAttachmentContext(),
+            inputs={"reference": ["CHARACTER_CARD"]},
+        )
+        assert out["context"].reference == [VIS_TYPE.CHARACTER_CARD]
 
 
 # ---------------------------------------------------------------------------

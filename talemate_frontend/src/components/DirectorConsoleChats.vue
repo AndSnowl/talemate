@@ -38,7 +38,8 @@
         <v-divider></v-divider>
         <v-card-actions>
             <DirectorConsoleChatInput
-                v-model="chatInput"
+                :model-value="chatInput"
+                @update:model-value="onChatInputTyped"
                 :active="!!activeChatId"
                 :app-busy="appBusy"
                 :app-ready="appReady"
@@ -70,6 +71,8 @@ import DirectorConsoleChatsToolbar from './DirectorConsoleChatsToolbar.vue';
 import DirectorConsoleChatMessages from './DirectorConsoleChatMessages.vue';
 import DirectorConsoleChatInput from './DirectorConsoleChatInput.vue';
 import DirectorConsoleChatPlanBanner from './DirectorConsoleChatPlanBanner.vue';
+import { debounce } from 'lodash';
+import { draftAfterKeyChange, draftKey, loadDraft, mergeChatHistory, saveDraft } from '@/session.js';
 export default {
     name: 'DirectorConsoleChats',
     components: { ConfirmActionPrompt, DirectorConsoleChatsToolbar, DirectorConsoleChatMessages, DirectorConsoleChatInput, DirectorConsoleChatPlanBanner },
@@ -102,10 +105,83 @@ export default {
             currentChatMode: 'normal',
             confirmWriteActions: true,
             activePlan: null,
+            // the draft key the input last showed (scene + chat)
+            lastDraftKey: null,
         }
     },
+    computed: {
+        // where the active chat's typed input is kept (localStorage)
+        chatDraftKey() {
+            if (!this.activeChatId) return null;
+            return draftKey('director', this.scene, this.activeChatId);
+        },
+    },
+    watch: {
+        // another chat shown, a page load, or the scene's first save
+        chatDraftKey(key) {
+            this.restoreChatDraft(key);
+        },
+    },
+    created() {
+        this.saveChatDraftDebounced = debounce((key, text) => saveDraft(window.localStorage, key, text), 300);
+        // confirmation requests for a chat that isn't shown yet (a replay
+        // after a page load arrives before the chat is selected), by chat
+        // id then confirmation id: { data, receivedAt }
+        this.heldConfirmations = {};
+    },
     methods: {
+        onChatInputTyped(text) {
+            this.chatInput = text;
+            if (this.chatDraftKey) {
+                this.saveChatDraftDebounced(this.chatDraftKey, text);
+            }
+        },
+        restoreChatDraft(key) {
+            if (!key) return;
+            // a pending save still belongs to the previous key
+            this.saveChatDraftDebounced.flush();
+            const previousKey = this.lastDraftKey;
+            const stored = loadDraft(window.localStorage, key);
+            const text = draftAfterKeyChange(previousKey, key, this.chatInput, stored);
+            if (text && text !== stored) {
+                // the text typed so far moves with the scene (first save, Save as)
+                saveDraft(window.localStorage, key, text);
+                if (previousKey && previousKey !== key) {
+                    saveDraft(window.localStorage, previousKey, '');
+                }
+            }
+            this.chatInput = text;
+            this.lastDraftKey = key;
+        },
+        holdConfirmation(data) {
+            const held = this.heldConfirmations[data.chat_id] || {};
+            held[data.id] = { data, receivedAt: Date.now() };
+            this.heldConfirmations[data.chat_id] = held;
+        },
+        // show the held confirmations of a chat that just got its history
+        applyHeldConfirmations(chatId) {
+            const held = this.heldConfirmations[chatId];
+            if (!held) return;
+            delete this.heldConfirmations[chatId];
+            for (const { data, receivedAt } of Object.values(held)) {
+                let timer = data.timer;
+                if (timer) {
+                    timer = Math.ceil(timer - (Date.now() - receivedAt) / 1000);
+                    if (timer <= 0) continue; // the backend gave up waiting
+                }
+                this.removeTrailingPlaceholder();
+                this.addOrUpdateConfirmRequest(data.id, data.name, data.description, timer);
+            }
+        },
+        dropHeldConfirmation(chatId, id) {
+            const held = this.heldConfirmations[chatId];
+            if (held) delete held[id];
+        },
         resetChatForNewScene() {
+            this.heldConfirmations = {};
+            // what was typed stays as the outgoing chat's draft
+            this.saveChatDraftDebounced.flush();
+            this.lastDraftKey = null;
             this.chats = [];
             this.activeChatId = null;
             this.chatMessages = [];
@@ -317,6 +393,8 @@ export default {
             if(!this.chatInput || !this.activeChatId) return;
             const message = this.chatInput;
             this.chatInput = '';
+            this.saveChatDraftDebounced.cancel();
+            saveDraft(window.localStorage, this.chatDraftKey, '');
             // optimistic UI
             this.appendOptimisticUserAndPlaceholder(message);
             this.isProcessing = true;
@@ -336,15 +414,35 @@ export default {
             return `Untitled Chat (${shortId})`;
         },
         handleMessage(message) {
-            // Reset chat view when a scene finishes loading
+            // A load is starting: keep what was typed as the outgoing chat's
+            // draft, and stop the key watcher from treating the incoming
+            // scene's status (same chat id, new scene) as a Save-as.
+            if(message.type === 'system' && message.id === 'scene.loading') {
+                this.saveChatDraftDebounced.flush();
+                this.lastDraftKey = null;
+                this.chatInput = '';
+                return;
+            }
+            // Reset chat view when a scene finishes loading. A resync (the
+            // socket dropped and re-attached) keeps the open chat and the
+            // typed input and just refetches the list and the history.
             if(message.type === 'system' && message.id === 'scene.loaded') {
-                this.resetChatForNewScene();
+                if(message.data?.resync && this.activeChatId) {
+                    this.requestChatList();
+                    this.onSelectChat();
+                } else {
+                    this.resetChatForNewScene();
+                }
                 return;
             }
             // handle director action confirmation requests (passthrough signal)
             if(message.type === 'request_action_confirmation') {
                 const data = message.data || {};
-                if(!data.chat_id || data.chat_id !== this.activeChatId) return;
+                if(!data.chat_id) return;
+                if(data.chat_id !== this.activeChatId) {
+                    this.holdConfirmation(data);
+                    return;
+                }
                 console.log('request_action_confirmation', data);
                 // Remove any trailing thinking placeholder while waiting for user decision
                 this.removeTrailingPlaceholder();
@@ -403,10 +501,22 @@ export default {
                     this.activeChatId = message.chat_id;
                 }
                 if(message.chat_id === this.activeChatId) {
-                    this.chatMessages = message.messages || [];
+                    // a resync refetches the history mid-generation: keep a
+                    // pending confirmation (maybe replayed before this) and
+                    // the thinking placeholder while the chat still runs
+                    const processing = ('processing' in message) ? !!message.processing : this.isProcessing;
+                    this.chatMessages = mergeChatHistory(this.chatMessages, message.messages || [], processing);
+                    if (processing) {
+                        this.applyHeldConfirmations(message.chat_id);
+                    } else {
+                        delete this.heldConfirmations[message.chat_id];
+                    }
                     this.tokenTotal = message.token_total ?? null;
                     this.currentChatMode = message.mode || 'normal';
                     this.confirmWriteActions = (message.confirm_write_actions !== undefined) ? !!message.confirm_write_actions : true;
+                    if('processing' in message) {
+                        this.isProcessing = !!message.processing;
+                    }
                     if('plan' in message) {
                         this.activePlan = message.plan || null;
                     }
@@ -437,6 +547,7 @@ export default {
                 return;
             }
             if(message.action === 'chat_done') {
+                delete this.heldConfirmations[message.chat_id];
                 if(message.chat_id === this.activeChatId) {
                     this.removeTrailingPlaceholder();
                     this.isProcessing = false;
@@ -447,6 +558,7 @@ export default {
                 return;
             }
             if(message.action === 'confirm_action_processed') {
+                this.dropHeldConfirmation(message.chat_id, message.id);
                 if(message.chat_id === this.activeChatId) {
                     this.markConfirmRequestDecision(message.id, message.decision);
                     // Show a thinking placeholder immediately while backend continues

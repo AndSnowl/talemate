@@ -10,9 +10,10 @@ trigger narration, and read the results, the same way the frontend does. Start t
         session.persist_character("the ferryman", "A gruff old man.")
         print(session.last_output("creator"))
 
-The backend accepts one frontend connection at a time, so don't open the
-app in a browser while a session is connected (the second connection is
-told so and closed; this driver raises ``BackendError`` for it).
+The backend serves one frontend connection at a time. This driver connects
+as a legacy client and takes the session over (a browser tab already
+attached is displaced). If another frontend takes the session back while
+the driver is connected, the driver raises ``BackendError``.
 
 Every wait reads real messages (never a fixed sleep) and has a timeout. A
 ``TimeoutError`` names the last message types seen and the model's last
@@ -157,9 +158,8 @@ class BackendSession:
                 f"generation error from client {data.get('client')!r}: "
                 f"{data.get('error_message') or message.get('message')}"
             )
-        if kind == "system" and message.get("status") == "error":
-            if "Another Talemate frontend" in str(message.get("message")):
-                raise self._fail(str(message.get("message")))
+        if kind == "system" and message.get("id") == "session.taken_over":
+            raise self._fail("another frontend took the session over")
         if error is not None and error(message):
             raise self._fail(
                 f"{_label(message)} failed: "

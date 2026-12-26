@@ -85,6 +85,14 @@ class DirectorChatWebsocketMixin:
     def director(self):
         return get_agent("director")
 
+    @property
+    def _running_chats(self) -> set[str]:
+        """Ids of chats with a generation task still running."""
+        running = self.__dict__.get("_running_chats_set")
+        if running is None:
+            running = self.__dict__["_running_chats_set"] = set()
+        return running
+
     def _plan_payload(self, chat) -> dict | None:
         """Return the plan dict for a chat, or None."""
         if not chat or not chat.plan_id:
@@ -108,6 +116,7 @@ class DirectorChatWebsocketMixin:
             "confirm_write_actions": chat.confirm_write_actions,
             "title": chat.title,
             "plan": self._plan_payload(chat),
+            "processing": chat.id in self._running_chats,
         }
         payload.update(overrides)
         return payload
@@ -209,8 +218,17 @@ class DirectorChatWebsocketMixin:
         return _on_update, _on_done, _on_compacting, _on_compacted, _on_title_generated
 
     def _attach_task_done_callback(self, task, chat_id: str):
+        running = self._running_chats
+        running.add(chat_id)
+
+        def discard_running(task):
+            # runs for success, error and cancellation alike
+            running.discard(chat_id)
+
+        task.add_done_callback(discard_running)
+
         async def handle_task_done(task):
-            if task.exception():
+            if not task.cancelled() and task.exception():
                 exc = task.exception()
                 log.error("director.chat.websocket.task.error", error=exc)
                 try:

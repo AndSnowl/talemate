@@ -9867,3 +9867,16 @@ async def test_list_things_cost_with_many_facts(plugin):
         reads.append(time.monotonic() - started)
     took, read = sorted(times)[1], sorted(reads)[1]
     assert took < 8 * read, (times, reads)
+
+
+async def test_resync_sends_open_world(plugin):
+    await plugin.handle({"type": "worlds", "action": "create_world", "name": "Vael"})
+    plugin.websocket_handler.messages.clear()
+    await plugin.resync()
+    reply = _last(plugin, "session_world")
+    assert reply["data"]["id"] == plugin.world.id
+
+
+async def test_resync_sends_no_world(plugin):
+    await plugin.resync()
+    assert _last(plugin, "session_world")["data"] is None
