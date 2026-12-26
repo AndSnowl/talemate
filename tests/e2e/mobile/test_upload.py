@@ -185,7 +185,7 @@ def test_upload_visuals_tile(app, phone_page, tmp_path):
     assert sent[0]["character_name"] == "Elara"
 
 
-def test_upload_scene_cover(app, phone_page):
+def test_upload_scene_cover(app, phone_page, tmp_path):
     page = phone_page
     _scene(app, page)
     _open_world(page, "Scene")
@@ -195,10 +195,27 @@ def test_upload_scene_cover(app, phone_page):
     cover = left.locator(".cover-image[aria-label]")
     expect(cover).to_be_visible(timeout=TIMEOUT_MS)
 
-    _upload(cover.get_by_test_id("upload-image"), str(TINY))
+    scene_png = tmp_path / "scene.png"
+    scene_png.write_bytes(_recolor((200, 160, 20)))
+    _upload(cover.get_by_test_id("upload-image"), str(scene_png))
 
     _shown(cover)
     sent = _uploads(page)
     assert len(sent) == 1
     assert sent[0]["scene_cover_image"] is True
     assert sent[0]["vis_type"] == "SCENE_CARD"
+
+
+def test_upload_buttons_are_tap_sized_on_phone(app, phone_page):
+    page = phone_page
+    _scene(app, page)
+    main = _pick_character(page)
+
+    cover_btn = main.locator(".cover-image[aria-label]").get_by_test_id("upload-image")
+    expect(cover_btn).to_be_visible()
+    assert cover_btn.bounding_box()["height"] >= 40
+
+    main.get_by_role("tab", name="Visuals").click()
+    tile_btn = main.locator(".dropzone-card").first.get_by_test_id("upload-image")
+    expect(tile_btn).to_be_visible(timeout=TIMEOUT_MS)
+    assert tile_btn.bounding_box()["height"] >= 40

@@ -25,7 +25,7 @@
                             <v-btn
                                 data-testid="upload-image"
                                 class="mt-2"
-                                size="x-small"
+                                :size="touch ? 'large' : 'x-small'"
                                 variant="tonal"
                                 color="primary"
                                 prepend-icon="mdi-upload"
@@ -77,6 +77,8 @@
 </template>
 
 <script>
+import { isTouch } from '@/mobile.js';
+
 const ASPECT_CONFIG = {
     portrait: { ratio: '3 / 4', minWidth: '140px' },
     square: { ratio: '1 / 1', minWidth: '120px' },
@@ -123,6 +125,9 @@ export default {
         overflowVisible: Boolean,
     },
     emits: ['dragover', 'dragleave', 'drop'],
+    data() {
+        return { touch: isTouch() };
+    },
     methods: {
         openPicker() {
             this.$refs.fileInput?.click();

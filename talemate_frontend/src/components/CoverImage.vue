@@ -27,7 +27,7 @@
                 data-testid="upload-image"
                 class="upload-image-btn"
                 block
-                size="small"
+                :size="touch ? 'large' : 'small'"
                 variant="tonal"
                 color="primary"
                 prepend-icon="mdi-upload"
@@ -46,6 +46,7 @@
 <script>
 import { VIS_TYPE } from '@/constants/visual';
 import ImagePasteTargetMixin from './ImagePasteTargetMixin.js';
+import { isTouch } from '@/mobile.js';
 
 export default {
     name: 'CoverImage',
@@ -56,6 +57,7 @@ export default {
             base64: null,
             media_type: null,
             expanded: true,
+            touch: isTouch(),
             croppedSrc: null,
             _cropToken: 0,
         }
