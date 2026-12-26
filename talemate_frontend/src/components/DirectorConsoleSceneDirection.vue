@@ -213,7 +213,8 @@ export default {
             }));
         },
         handleMessage(message) {
-            // Reset when a new scene loads
+            // Reset when a new scene loads. A resync takes the same path:
+            // the reset only clears the view and refetches the history.
             if(message.type === 'system' && message.id === 'scene.loaded') {
                 this.resetDirectionForNewScene();
                 this.getSceneIntent();

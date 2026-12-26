@@ -85,6 +85,7 @@
 
 </template>
 <script>
+import { isNewImage } from "@/session.js";
 
 
 export default {
@@ -149,9 +150,14 @@ export default {
         },
         handleMessage(message) {
             if(message.type == "image_generated") {
+                // a reconnect replays recent images; skip the ones we hold
+                if(!isNewImage(this.images, message)) {
+                    return;
+                }
                 let image = {
                     "base64": message.data.base64,
                     "context": message.data.context,
+                    "requestId": message.data.request?.id || null,
                 }
                 this.images.unshift(image);
                 this.newImages = true;

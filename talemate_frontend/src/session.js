@@ -77,3 +77,16 @@ export function shouldConnectNow(reconnect, socket) {
     }
     return !socket || (socket.readyState !== OPEN && socket.readyState !== CONNECTING);
 }
+
+// Whether an image_generated message carries an image the visual queue
+// doesn't hold yet. A reconnect replays the recent images, so the queue
+// must skip the ones it already has. `images` entries keep the request id
+// they came from as `requestId`; without an id, compare the picture itself.
+export function isNewImage(images, message) {
+    const data = message.data || {};
+    const requestId = data.request?.id;
+    if (requestId) {
+        return !images.some((image) => image.requestId === requestId);
+    }
+    return !images.some((image) => image.base64 === data.base64);
+}
