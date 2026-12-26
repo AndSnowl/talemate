@@ -486,7 +486,7 @@
         "scope": "local"
       },
       "x": 38,
-      "y": 2876,
+      "y": 3256,
       "width": 210,
       "height": 122,
       "collapsed": false,
@@ -501,7 +501,7 @@
         "source": "player"
       },
       "x": 916,
-      "y": 3050,
+      "y": 3430,
       "width": 210,
       "height": 118,
       "collapsed": false,
@@ -516,7 +516,7 @@
         "emit_message": true
       },
       "x": 1176,
-      "y": 3050,
+      "y": 3430,
       "width": 210,
       "height": 58,
       "collapsed": false,
@@ -531,7 +531,7 @@
         "stage": 5
       },
       "x": 1716,
-      "y": 3110,
+      "y": 3490,
       "width": 210,
       "height": 118,
       "collapsed": true,
@@ -563,7 +563,7 @@
       "id": "520d12fd-c85a-4553-b1be-796daa06c4b7",
       "properties": {},
       "x": 638,
-      "y": 3646,
+      "y": 4026,
       "width": 140,
       "height": 106,
       "collapsed": false,
@@ -578,7 +578,7 @@
         "pass_through": false
       },
       "x": 448,
-      "y": 3616,
+      "y": 3996,
       "width": 210,
       "height": 78,
       "collapsed": true,
@@ -593,7 +593,7 @@
         "pass_through": false
       },
       "x": 418,
-      "y": 3776,
+      "y": 4156,
       "width": 210,
       "height": 78,
       "collapsed": true,
@@ -608,7 +608,7 @@
         "trigger_conversation_generated": true
       },
       "x": 868,
-      "y": 3786,
+      "y": 4166,
       "width": 275,
       "height": 98,
       "collapsed": false,
@@ -623,7 +623,7 @@
         "emit_message": true
       },
       "x": 1208,
-      "y": 3806,
+      "y": 4186,
       "width": 210,
       "height": 58,
       "collapsed": false,
@@ -639,7 +639,7 @@
         "scope": "local"
       },
       "x": 1478,
-      "y": 3796,
+      "y": 4176,
       "width": 210,
       "height": 122,
       "collapsed": false,
@@ -654,7 +654,7 @@
         "stage": 6
       },
       "x": 1768,
-      "y": 3836,
+      "y": 4216,
       "width": 210,
       "height": 118,
       "collapsed": true,
@@ -670,7 +670,7 @@
         "scope": "local"
       },
       "x": 38,
-      "y": 3576,
+      "y": 3956,
       "width": 286,
       "height": 123,
       "collapsed": false,
@@ -686,7 +686,7 @@
         "scope": "local"
       },
       "x": 38,
-      "y": 3796,
+      "y": 4176,
       "width": 210,
       "height": 122,
       "collapsed": false,
@@ -699,7 +699,7 @@
       "id": "833ef95c-be38-430b-ad56-789909260d25",
       "properties": {},
       "x": 471,
-      "y": 4198,
+      "y": 4578,
       "width": 246,
       "height": 77,
       "collapsed": false,
@@ -714,7 +714,7 @@
         "source": "player"
       },
       "x": 771,
-      "y": 4192,
+      "y": 4572,
       "width": 210,
       "height": 98,
       "collapsed": false,
@@ -730,7 +730,7 @@
         "scope": "local"
       },
       "x": 48,
-      "y": 4087,
+      "y": 4467,
       "width": 210,
       "height": 122,
       "collapsed": false,
@@ -745,7 +745,7 @@
         "emit_message": true
       },
       "x": 1038,
-      "y": 4197,
+      "y": 4577,
       "width": 210,
       "height": 58,
       "collapsed": false,
@@ -761,7 +761,7 @@
         "scope": "local"
       },
       "x": 1298,
-      "y": 4177,
+      "y": 4557,
       "width": 277,
       "height": 125,
       "collapsed": false,
@@ -776,7 +776,7 @@
         "stage": 7
       },
       "x": 1628,
-      "y": 4227,
+      "y": 4607,
       "width": 210,
       "height": 118,
       "collapsed": true,
@@ -891,7 +891,7 @@
         "scope": "local"
       },
       "x": 48,
-      "y": 4297,
+      "y": 4677,
       "width": 210,
       "height": 122,
       "collapsed": false,
@@ -907,7 +907,7 @@
         "scope": "local"
       },
       "x": 50,
-      "y": 4983,
+      "y": 5363,
       "width": 210,
       "height": 122,
       "collapsed": false,
@@ -923,7 +923,7 @@
         "scope": "local"
       },
       "x": 40,
-      "y": 4583,
+      "y": 4963,
       "width": 210,
       "height": 122,
       "collapsed": false,
@@ -939,7 +939,7 @@
         "scope": "local"
       },
       "x": 40,
-      "y": 4783,
+      "y": 5163,
       "width": 210,
       "height": 122,
       "collapsed": false,
@@ -952,7 +952,7 @@
       "id": "cf909063-2199-470d-846e-d66707bc6111",
       "properties": {},
       "x": 830,
-      "y": 4673,
+      "y": 5053,
       "width": 210,
       "height": 53,
       "collapsed": false,
@@ -965,7 +965,7 @@
       "id": "ed8cc660-f666-4634-a9a8-2eb3d52a3b99",
       "properties": {},
       "x": 830,
-      "y": 4833,
+      "y": 5213,
       "width": 210,
       "height": 53,
       "collapsed": false,
@@ -996,7 +996,7 @@
         "pass_through": true
       },
       "x": 340,
-      "y": 4783,
+      "y": 5163,
       "width": 210,
       "height": 78,
       "collapsed": false,
@@ -1011,7 +1011,7 @@
         "pass_through": true
       },
       "x": 340,
-      "y": 4593,
+      "y": 4973,
       "width": 210,
       "height": 78,
       "collapsed": false,
@@ -1024,7 +1024,7 @@
       "id": "072d7b58-fc75-4d7f-b45e-00eb26b40b8b",
       "properties": {},
       "x": 340,
-      "y": 4983,
+      "y": 5363,
       "width": 212,
       "height": 146,
       "collapsed": false,
@@ -1037,7 +1037,7 @@
       "id": "59b7f5a7-54c5-4a83-97cf-08fdecdc9f30",
       "properties": {},
       "x": 1108,
-      "y": 4773,
+      "y": 5153,
       "width": 140,
       "height": 86,
       "collapsed": false,
@@ -1052,7 +1052,7 @@
         "stage": 20
       },
       "x": 1668,
-      "y": 4813,
+      "y": 5193,
       "width": 210,
       "height": 118,
       "collapsed": true,
@@ -1068,7 +1068,7 @@
         "scope": "local"
       },
       "x": 1308,
-      "y": 4763,
+      "y": 5143,
       "width": 277,
       "height": 125,
       "collapsed": false,
@@ -1081,7 +1081,7 @@
       "id": "99a49891-916e-4609-9ae9-e816d9ed0cfc",
       "properties": {},
       "x": 359,
-      "y": 5427,
+      "y": 5807,
       "width": 140,
       "height": 106,
       "collapsed": false,
@@ -1094,7 +1094,7 @@
       "id": "a087da4f-ea67-4ede-8fc6-e6dda6f23b80",
       "properties": {},
       "x": 579,
-      "y": 5447,
+      "y": 5827,
       "width": 161,
       "height": 48,
       "collapsed": false,
@@ -1110,7 +1110,7 @@
         "scope": "local"
       },
       "x": 39,
-      "y": 5507,
+      "y": 5887,
       "width": 210,
       "height": 122,
       "collapsed": false,
@@ -1125,7 +1125,7 @@
         "stage": 21
       },
       "x": 370,
-      "y": 5611,
+      "y": 5991,
       "width": 210,
       "height": 118,
       "collapsed": true,
@@ -1284,11 +1284,12 @@
       "base_type": "core/Node"
     },
     "0b50049e-3a50-47c2-8528-2f5602240c04": {
-      "title": "Strip @",
+      "title": "@ -> [render]",
       "id": "0b50049e-3a50-47c2-8528-2f5602240c04",
       "properties": {
-        "start": 1,
-        "end": null
+        "old": "@",
+        "new": "[render] ",
+        "count": 1
       },
       "x": 1357,
       "y": 2536,
@@ -1296,7 +1297,7 @@
       "height": 122,
       "collapsed": false,
       "inherited": false,
-      "registry": "data/string/Substring",
+      "registry": "data/string/Replace",
       "base_type": "core/Node"
     },
     "474eb227-10a6-4cdf-832c-ebce5da6d052": {
@@ -1320,7 +1321,7 @@
         "scope": "local"
       },
       "x": 40,
-      "y": 3090,
+      "y": 3470,
       "width": 286,
       "height": 123,
       "collapsed": false,
@@ -1336,7 +1337,7 @@
         "scope": "local"
       },
       "x": 40,
-      "y": 3310,
+      "y": 3690,
       "width": 210,
       "height": 122,
       "collapsed": false,
@@ -1351,7 +1352,7 @@
         "pass_through": false
       },
       "x": 370,
-      "y": 3360,
+      "y": 3740,
       "width": 210,
       "height": 78,
       "collapsed": true,
@@ -1366,7 +1367,7 @@
         "pass_through": false
       },
       "x": 370,
-      "y": 3130,
+      "y": 3510,
       "width": 210,
       "height": 78,
       "collapsed": true,
@@ -1382,7 +1383,7 @@
         "scope": "local"
       },
       "x": 1430,
-      "y": 3050,
+      "y": 3430,
       "width": 210,
       "height": 122,
       "collapsed": false,
@@ -1395,7 +1396,7 @@
       "id": "bd5266ed-6ba6-473b-b85c-0aa28fb3d601",
       "properties": {},
       "x": 670,
-      "y": 2980,
+      "y": 3360,
       "width": 140,
       "height": 106,
       "collapsed": false,
@@ -1411,7 +1412,7 @@
         "scope": "local"
       },
       "x": 650,
-      "y": 3170,
+      "y": 3550,
       "width": 210,
       "height": 122,
       "collapsed": false,
@@ -1427,7 +1428,7 @@
         "scope": "local"
       },
       "x": 40,
-      "y": 5300,
+      "y": 5680,
       "width": 210,
       "height": 122,
       "collapsed": false,
@@ -1462,6 +1463,144 @@
       "collapsed": false,
       "inherited": false,
       "registry": "data/string/Trim",
+      "base_type": "core/Node"
+    },
+    "14fe7f56-e8fc-4301-8c20-80606e19a9c8": {
+      "title": "GET local.act_as_narrator",
+      "id": "14fe7f56-e8fc-4301-8c20-80606e19a9c8",
+      "properties": {
+        "name": "act_as_narrator",
+        "scope": "local"
+      },
+      "x": 40,
+      "y": 2796,
+      "width": 286,
+      "height": 123,
+      "collapsed": false,
+      "inherited": false,
+      "registry": "state/GetState",
+      "base_type": "core/Node"
+    },
+    "6ca19503-5ebe-4266-95a4-d91aa5b07b31": {
+      "title": "GET local.text",
+      "id": "6ca19503-5ebe-4266-95a4-d91aa5b07b31",
+      "properties": {
+        "name": "text",
+        "scope": "local"
+      },
+      "x": 40,
+      "y": 2936,
+      "width": 286,
+      "height": 123,
+      "collapsed": false,
+      "inherited": false,
+      "registry": "state/GetState",
+      "base_type": "core/Node"
+    },
+    "15bd3768-43ca-4b20-a3c3-31dcb35d00e8": {
+      "title": "RSwitch Advanced",
+      "id": "15bd3768-43ca-4b20-a3c3-31dcb35d00e8",
+      "properties": {},
+      "x": 380,
+      "y": 2856,
+      "width": 166,
+      "height": 74,
+      "collapsed": false,
+      "inherited": false,
+      "registry": "core/RSwitchAdvanced",
+      "base_type": "core/Node"
+    },
+    "9e99166e-9fe5-4278-b43d-80cc679aac9e": {
+      "title": "Trim",
+      "id": "9e99166e-9fe5-4278-b43d-80cc679aac9e",
+      "properties": {
+        "mode": "both",
+        "chars": "\"*"
+      },
+      "x": 600,
+      "y": 2836,
+      "width": 210,
+      "height": 102,
+      "collapsed": false,
+      "inherited": false,
+      "registry": "data/string/Trim",
+      "base_type": "core/Node"
+    },
+    "db5d441f-0d0b-49fd-9e0b-1e0c68a655e7": {
+      "title": "MakeString",
+      "id": "db5d441f-0d0b-49fd-9e0b-1e0c68a655e7",
+      "properties": {
+        "value": "~"
+      },
+      "x": 600,
+      "y": 2966,
+      "width": 210,
+      "height": 58,
+      "collapsed": false,
+      "inherited": false,
+      "registry": "data/string/Make",
+      "base_type": "core/Node"
+    },
+    "4db93b1d-275b-4300-b526-f3e5435d704e": {
+      "title": "Starts With ~",
+      "id": "4db93b1d-275b-4300-b526-f3e5435d704e",
+      "properties": {
+        "substring": "",
+        "mode": "startswith",
+        "case_sensitive": false
+      },
+      "x": 860,
+      "y": 2836,
+      "width": 210,
+      "height": 126,
+      "collapsed": false,
+      "inherited": false,
+      "registry": "data/string/StringCheck",
+      "base_type": "core/Node"
+    },
+    "684a5af3-3332-431a-9121-3643c21266f6": {
+      "title": "RSwitch Advanced",
+      "id": "684a5af3-3332-431a-9121-3643c21266f6",
+      "properties": {},
+      "x": 1120,
+      "y": 2796,
+      "width": 166,
+      "height": 74,
+      "collapsed": false,
+      "inherited": false,
+      "registry": "core/RSwitchAdvanced",
+      "base_type": "core/Node"
+    },
+    "cc9b40ba-d1b4-45e7-8d83-f04130c2ff06": {
+      "title": "Strip ~",
+      "id": "cc9b40ba-d1b4-45e7-8d83-f04130c2ff06",
+      "properties": {
+        "start": 1,
+        "end": null
+      },
+      "x": 1360,
+      "y": 2836,
+      "width": 210,
+      "height": 122,
+      "collapsed": false,
+      "inherited": false,
+      "registry": "data/string/Substring",
+      "base_type": "core/Node"
+    },
+    "ef1f795c-2954-49ea-898a-ead4e4d59907": {
+      "title": "SET local.quick_action_instruction",
+      "id": "ef1f795c-2954-49ea-898a-ead4e4d59907",
+      "properties": {
+        "name": "quick_action_instruction",
+        "scope": "local"
+      },
+      "x": 1620,
+      "y": 2836,
+      "width": 286,
+      "height": 123,
+      "collapsed": false,
+      "inherited": false,
+      "registry": "state/SetState",
       "base_type": "core/Node"
     }
   },
@@ -1725,6 +1864,34 @@
     "e88a4d9e-f1e7-46c2-acd3-0d61fe0259b5.result": [
       "93ca6a99-2bef-462d-8e26-f7d0d237709e.string",
       "474eb227-10a6-4cdf-832c-ebce5da6d052.value"
+    ],
+    "14fe7f56-e8fc-4301-8c20-80606e19a9c8.value": [
+      "15bd3768-43ca-4b20-a3c3-31dcb35d00e8.check"
+    ],
+    "6ca19503-5ebe-4266-95a4-d91aa5b07b31.value": [
+      "15bd3768-43ca-4b20-a3c3-31dcb35d00e8.no"
+    ],
+    "15bd3768-43ca-4b20-a3c3-31dcb35d00e8.no": [
+      "9e99166e-9fe5-4278-b43d-80cc679aac9e.string"
+    ],
+    "9e99166e-9fe5-4278-b43d-80cc679aac9e.result": [
+      "4db93b1d-275b-4300-b526-f3e5435d704e.string",
+      "684a5af3-3332-431a-9121-3643c21266f6.yes"
+    ],
+    "db5d441f-0d0b-49fd-9e0b-1e0c68a655e7.value": [
+      "4db93b1d-275b-4300-b526-f3e5435d704e.substring"
+    ],
+    "4db93b1d-275b-4300-b526-f3e5435d704e.result": [
+      "684a5af3-3332-431a-9121-3643c21266f6.check"
+    ],
+    "684a5af3-3332-431a-9121-3643c21266f6.yes": [
+      "cc9b40ba-d1b4-45e7-8d83-f04130c2ff06.string"
+    ],
+    "cc9b40ba-d1b4-45e7-8d83-f04130c2ff06.result": [
+      "ef1f795c-2954-49ea-898a-ead4e4d59907.value"
+    ],
+    "ef1f795c-2954-49ea-898a-ead4e4d59907.value": [
+      "0d076cb7-e2c4-4614-b7d4-e9f26c690638.state_b"
     ]
   },
   "groups": [
@@ -1789,7 +1956,7 @@
       "inherited": false
     },
     {
-      "title": "Check for generate action instruction (@)",
+      "title": "Check for @ (render described action, marker [render])",
       "x": 1,
       "y": 2236,
       "width": 2167,
@@ -1801,7 +1968,7 @@
     {
       "title": "Process Input - Pass through as message for a character",
       "x": 1,
-      "y": 2772,
+      "y": 3152,
       "width": 1892,
       "height": 696,
       "color": "#8AA",
@@ -1809,9 +1976,9 @@
       "inherited": false
     },
     {
-      "title": "Process Input - Generate from action instruction (@)",
+      "title": "Process Input - Generate from action instruction (@ render / ~ generate)",
       "x": 0,
-      "y": 3474,
+      "y": 3854,
       "width": 1897,
       "height": 505,
       "color": "#8AA",
@@ -1821,7 +1988,7 @@
     {
       "title": "Process Input - Pass through as narrator message",
       "x": 0,
-      "y": 3985,
+      "y": 4365,
       "width": 1898,
       "height": 492,
       "color": "#8AA",
@@ -1831,7 +1998,7 @@
     {
       "title": "Finalize",
       "x": 0,
-      "y": 4488,
+      "y": 4868,
       "width": 1896,
       "height": 699,
       "color": "#3f789e",
@@ -1841,10 +2008,20 @@
     {
       "title": "If acted as a character raise an Acted As to reset the scene loop",
       "x": 1,
-      "y": 5191,
+      "y": 5571,
       "width": 844,
       "height": 481,
       "color": "#b58b2a",
+      "font_size": 24,
+      "inherited": false
+    },
+    {
+      "title": "Check for ~ (stock generate-from-instruction, raw input)",
+      "x": 1,
+      "y": 2756,
+      "width": 2167,
+      "height": 360,
+      "color": "#3f789e",
       "font_size": 24,
       "inherited": false
     }

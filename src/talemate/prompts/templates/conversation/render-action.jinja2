@@ -1,0 +1,47 @@
+{#-
+Render a player-described action as prose (the `@` input).
+
+Variables (from the process-input override):
+  - talking_character: the character performing the action
+  - action_description: the player's description, prefix already stripped
+  - scene, max_tokens (from Template Variables)
+-#}
+{%- if talking_character.is_player -%}{%- set speaker_role = "player" -%}{%- else -%}{%- set speaker_role = "other" -%}{%- endif -%}
+{%- set resolved_perspective = scene.perspective_for_role(speaker_role) -%}
+{% with include_dialogue_instructions=True %}{% include "character-context.jinja2" %}{% endwith %}
+{% if scene.description %}
+<|SECTION:SCENE DESCRIPTION|>
+{{ scene.description }}
+<|CLOSE_SECTION|>
+{% endif -%}
+{% with budget=max_tokens-1500 %}{% include "scene-context.jinja2" %}{% endwith %}
+
+{% if agent_config("conversation.content.use_writing_style") %}{% include "writing-style-instructions.jinja2" %}{% endif %}
+
+<|SECTION:TASK|>
+The player has described what {{ talking_character.name }} does next. This has NOT happened in the story yet. Your job is to write it into the story as prose.
+
+``` what {{ talking_character.name }} does next (player's description)
+{{ action_description.strip() }}
+```
+
+Rewrite the description above as the next passage of the story, in the same tense, perspective and style as the scene so far.
+
+Rules:
+- Include EVERY action, gesture, line and beat from the description. Nothing may be skipped, merged away or summarized out.
+- Keep them in the SAME ORDER the player wrote them.
+- You may add texture: sensory detail, how {{ talking_character.name }} moves or sounds, small physical specifics, a brief inner thought that fits the action.
+- Do NOT add new actions, decisions or events that the description does not contain.
+- If the description reports speech (e.g. "she tells him to leave"), you may write it as a spoken line in {{ talking_character.name }}'s voice. Do not invent anything else for them to say.
+- Write only {{ talking_character.name }}. Do not write other characters' actions, reactions or dialogue.
+- STOP once the last beat of the description has been written. Do not continue the scene past it.
+**TENSE**: Keep the exact tense (past/present) used in the scene so far.
+{% if resolved_perspective -%}
+**PERSPECTIVE**: {{ resolved_perspective }}
+{%- else -%}
+**PERSPECTIVE**: Match the narrative perspective of the existing story for {{ talking_character.name }}.
+{%- endif %}
+
+Write the passage now, starting directly with the prose. No preamble, no heading, no character name prefix.
+<|CLOSE_SECTION|>
+{{ bot_token }}

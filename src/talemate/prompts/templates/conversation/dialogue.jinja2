@@ -1,3 +1,9 @@
+{#- `@` render-action switch: direct_instruction starting with "[render]" (set by process-input) renders render-action.jinja2 -#}
+{%- set _render_text = (direct_instruction[8:] if direct_instruction is string and direct_instruction.startswith("[render]") else none) -%}
+{%- if _render_text is not none and not _render_text.strip() -%}{%- set direct_instruction = none -%}{%- set _render_text = none -%}{%- endif -%}
+{%- if _render_text is not none -%}
+{% with action_description=_render_text %}{% include "render-action.jinja2" %}{% endwith %}
+{%- else -%}
 {#-
 Extractors:
   - response: AsIsExtractor()
@@ -153,3 +159,5 @@ Override example:
 {# END RENDER PROMPT #}
 
 {% block response_scaffolding %}{% endblock -%}
+
+{%- endif -%}

@@ -93,6 +93,12 @@ const PREFIXES = [
     icon: 'mdi-at',
     // color / label / longHint are resolved dynamically based on actAs
   },
+  {
+    match: '~',
+    mode: 'direct-action',
+    icon: 'mdi-tilde',
+    // color / label / longHint are resolved dynamically based on actAs
+  },
 ];
 
 export default {
@@ -221,7 +227,15 @@ export default {
             ...p,
             label: `${this.actAsDisplayName} acts`,
             color: this.actAsColor || 'primary',
-            longHint: `Generate action or dialogue for ${this.actAsDisplayName}. Text after '@' is the directive.`,
+            longHint: `Write out the action ${this.actAsDisplayName} takes. Text after '@' is written out as the character's action.`,
+          };
+        }
+        if (p.mode === 'direct-action') {
+          return {
+            ...p,
+            label: `${this.actAsDisplayName} acts (directed)`,
+            color: this.actAsColor || 'primary',
+            longHint: `Generate action or dialogue for ${this.actAsDisplayName}. Text after '~' directs the character's next turn.`,
           };
         }
         return p;
