@@ -269,6 +269,9 @@ class WebsocketHandler(SceneAssetsBatchingMixin, Receiver):
             async def show_loaded_history(loaded_scene):
                 if not is_current():
                     raise asyncio.CancelledError()
+                # a frontend attaching while the rest still loads gets the
+                # history again (`resync`)
+                self.history_shown_for = loaded_scene
                 loaded_scene.emit_status()
                 self.queue_put(
                     {
@@ -371,7 +374,25 @@ class WebsocketHandler(SceneAssetsBatchingMixin, Receiver):
         )
 
         with ActiveScene(self.scene):
-            if scene_active:
+            if scene_active and getattr(self.scene, "loading", False):
+                # the load's own `scene.loaded` follows when it is done
+                self.queue_put(
+                    {"type": "system", "id": "scene.loading", "status": "loading"}
+                )
+                if getattr(self, "history_shown_for", None) is self.scene:
+                    # the load already showed the history (it indexes
+                    # memory now); the frontend shows it again as the load
+                    # did, nothing re-emits it before the scene starts
+                    self.scene.emit_status()
+                    self.queue_put(
+                        {
+                            "type": "system",
+                            "id": "scene.history_ready",
+                            "data": {"hidden": True, "resync": True},
+                        }
+                    )
+                    await self.scene.emit_history()
+            elif scene_active:
                 self.queue_put(
                     {
                         "type": "system",
