@@ -158,6 +158,15 @@ def resolve_all_generation_errors(action: GenerationErrorAction):
         resolve_generation_error(request_id, action)
 
 
+def pending_generation_error_ids() -> set[str]:
+    """Request ids of the generation error dialogs still waiting for an answer."""
+    return {
+        request_id
+        for request_id, future in _generation_error_futures.items()
+        if not future.done()
+    }
+
+
 class CommonDefaults(pydantic.BaseModel):
     rate_limit: int | None = None
     retry_empty_response: int = 0

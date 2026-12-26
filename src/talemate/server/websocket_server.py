@@ -8,6 +8,10 @@ import structlog
 
 import talemate.instance as instance
 from talemate import Scene
+from talemate.client.base import (
+    pending_generation_error_ids,
+    resolve_all_generation_errors,
+)
 from talemate.client.system_prompts import RENDER_CACHE as SYSTEM_PROMPTS_CACHE
 from talemate.config.schema import SceneAssetUpload
 from talemate.config import get_config, Config
@@ -38,6 +42,7 @@ from talemate.server import (
     worlds,
 )
 from talemate.server.scene_assets_batching import SceneAssetsBatchingMixin
+from talemate.server.session import SessionMemory
 
 __all__ = [
     "WebsocketHandler",
@@ -48,15 +53,28 @@ log = structlog.get_logger("talemate.server.websocket_server")
 AGENT_INSTANCES = {}
 
 
+def close_outgoing_scene(scene: Scene) -> None:
+    """Release what a scene that is being replaced or closed holds open."""
+    close_world_scene(scene)
+    instance.get_agent("memory").close_db(scene)
+    scene.disconnect()
+    scene.active = False
+
+
 class WebsocketHandler(SceneAssetsBatchingMixin, Receiver):
     def __init__(self, socket, out_queue, llm_clients=dict()):
+        # `None` for the session's handler: it outlives any one connection
+        # and only ever sends through `out_queue`
         self.socket = socket
         self.waiting_for_input = False
         self.input = None
         self.scene = Scene()
         self.out_queue = out_queue
+        # the outgoing messages a reattaching frontend needs again; the
+        # session replaces it with its own (`talemate.server.api.get_session`)
+        self.memory = SessionMemory()
         # the fantasymate world the `worlds` router has open, one per
-        # connection (`talemate.world.World`, set by `WorldsPlugin`)
+        # session (`talemate.world.World`, set by `WorldsPlugin`)
         self.world = None
 
         # Initialize scene assets batching
@@ -164,12 +182,13 @@ class WebsocketHandler(SceneAssetsBatchingMixin, Receiver):
         if isinstance(path_or_data, WorldSceneRef):
             path_or_data = path_or_data.target
 
+        memory = getattr(self, "memory", None)
+        if memory is not None:
+            memory.clear_scene()
+
         try:
             if self.scene:
-                close_world_scene(self.scene)
-                instance.get_agent("memory").close_db(self.scene)
-                self.scene.disconnect()
-                self.scene.active = False
+                close_outgoing_scene(self.scene)
 
             scene = self.init_scene()
 
@@ -227,7 +246,69 @@ class WebsocketHandler(SceneAssetsBatchingMixin, Receiver):
             }
         )
 
-    def queue_put(self, data):
+    async def close_scene(self):
+        """Unload the scene, leaving an empty one in its place."""
+        # pending error dialogs belong to the closed scene's generations
+        resolve_all_generation_errors("cancel")
+        if self.scene:
+            close_outgoing_scene(self.scene)
+        self.scene = self.init_scene()
+        self.memory.clear_scene()
+        self.queue_put(
+            {"type": "system", "id": "scene.closed", "data": {"hidden": True}}
+        )
+
+    async def resync(self):
+        """Bring a frontend that just attached up to date with the session."""
+        scene_active = bool(self.scene and self.scene.active)
+        self.queue_put(
+            {
+                "type": "system",
+                "id": "session.attached",
+                "data": {"hidden": True, "scene_active": scene_active},
+            }
+        )
+
+        with ActiveScene(self.scene):
+            if scene_active:
+                self.queue_put(
+                    {
+                        "type": "system",
+                        "id": "scene.loaded",
+                        "status": "success",
+                        "data": {
+                            "hidden": True,
+                            "environment": self.scene.environment,
+                            "resync": True,
+                        },
+                    }
+                )
+                self.scene.emit_status()
+                await self.scene.emit_history()
+                self.scene.world_state.emit()
+
+            instance.emit_agents_status()
+            await instance.emit_clients_status()
+
+            for plugin in self.routes.values():
+                resync = getattr(plugin, "resync", None)
+                if resync is None:
+                    continue
+                try:
+                    await resync()
+                except Exception:
+                    # one plugin failing must not keep the rest from the client
+                    log.error("plugin resync", error=traceback.format_exc())
+
+        for message in self.memory.replay(
+            self.waiting_for_input, pending_generation_error_ids()
+        ):
+            self.queue_put(message, record=False)
+
+    def queue_put(self, data, record: bool = True):
+        memory = getattr(self, "memory", None)
+        if record and memory is not None:
+            memory.record(data)
         # Get the current event loop
         loop = asyncio.get_event_loop()
         # Schedule the put coroutine to run as soon as possible
