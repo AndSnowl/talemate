@@ -48,3 +48,6 @@ talemate_frontend/eslint.config.cjs
 /data.db
 /data.db-wal
 /data.db-shm
+.mypy_cache/
+.test-artifacts/
+.superpowers/

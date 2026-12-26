@@ -94,6 +94,7 @@ dev = [
     "mkdocs-awesome-pages-plugin>=2.9.2",
     "mkdocs-glightbox>=0.4.0",
     "pre-commit>=2.13",
+    "playwright>=1.40",
 ]
 
 [project.scripts]
@@ -190,8 +191,11 @@ asyncio_mode = "auto"
 # single CPU. `-n0` runs serially, which is what you want for `-s` /
 # `--capture=no` or readable output. (`--pdb` needs no flag — xdist disables
 # distribution for it by itself.)
-addopts = "-n auto --dist worksteal"
+# `-m "not e2e"` keeps the plain suite free of browser tests, which need a Guix
+# Chromium — run them explicitly (see tests/e2e/conftest.py).
+addopts = "-n auto --dist worksteal -m \"not e2e\""
 markers = [
+    "e2e: browser tests driving a real Chromium via Playwright (tests/e2e), excluded by default",
     "requires_compose: renders shipped Compose files with the Docker Compose CLI (no daemon required)",
 ]
 
