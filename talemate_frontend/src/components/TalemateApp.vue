@@ -909,6 +909,7 @@ export default {
       promptsOverrideState: null,
       // Flag to ensure new-scene navigation only happens once per scene load
       newSceneNavigationPending: false,
+      sceneOpenedForLoad: false,
     }
   },
   watch:{
@@ -1135,7 +1136,9 @@ export default {
       return def ? def.title() : '';
     },
     bottomItems() {
-      return bottomNavItems({ sceneActive: this.sceneActive }).map(item => ({
+      // a scene still loading is not navigable yet: the load's end resets the
+      // World Editor, which would undo a tab picked meanwhile
+      return bottomNavItems({ sceneActive: this.sceneActive && !this.loading }).map(item => ({
         ...item,
         badge: item.key === 'settings' && !!this.appSettingsDirty,
       }));
@@ -1707,10 +1710,17 @@ export default {
           this.saveSceneDraftDebounced.flush();
           this.messageInput = '';
           this.lastSceneDraftKey = null;
+          this.sceneOpenedForLoad = false;
         } else if (data.id === 'scene.history_ready') {
           this.loading = true;
           this.showSceneView = true;
-          this.tab = 'main';
+          // the scene opens on the story once per load: a user who has moved
+          // on since (the load's end follows) is not taken back, and a tab
+          // that merely reconnected stays where it is
+          if (!data.data?.resync || resyncShowsScene(this.helloMode)) {
+            this.tab = 'main';
+          }
+          this.sceneOpenedForLoad = true;
         } else if (data.id === 'scene.loaded' && data.data?.resync) {
           // a reattach re-sends the running scene: re-render it in place. A
           // playthrough stays on: the history the resync re-sends replays it
@@ -1744,8 +1754,13 @@ export default {
           this.requestAppConfig();
           this.requestWorldStateTemplates();
           this.requestPromptOverrideCheck();
+          const openedAlready = this.sceneOpenedForLoad;
+          this.sceneOpenedForLoad = false;
           this.$nextTick(() => {
-            this.tab = 'main';
+            // a load that showed its history already opened the story then
+            if (!openedAlready) {
+              this.tab = 'main';
+            }
             this.scrollInputIntoView();
             debounce(this.onNodeEditorContainerResize, 500)();
           });
@@ -1854,7 +1869,11 @@ export default {
         // Navigate to world editor scene outline tab for new scenes (once per scene load)
         if (this.newSceneNavigationPending && this.isNewScene(this.scene)) {
           this.newSceneNavigationPending = false;
-          this.onOpenWorldStateManager('scene', 'outline');
+          // a user who has already moved on (World Editor, ...) while the
+          // scene finished loading is not taken anywhere
+          if (this.tab === 'main') {
+            this.onOpenWorldStateManager('scene', 'outline');
+          }
         }
         return;
       }

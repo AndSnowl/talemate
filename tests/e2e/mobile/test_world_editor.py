@@ -2,7 +2,6 @@
 
 import re
 
-from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import expect
 
 from e2e.seed import inject_frontend_message, open_scene, seed_scene_without_world
@@ -51,63 +50,38 @@ def _scene(app, page):
         expect(clients).to_have_class(ACTIVE, timeout=TIMEOUT_MS)
         close.click()
         expect(clients).not_to_have_class(ACTIVE, timeout=10_000)
-    page.wait_for_timeout(3000)  # the scene load's resync can still switch tabs
 
 
 def _open_world(page, tab_name):
-    """World Editor > tab; a late resync can switch back to Story, so retry."""
+    """World Editor > tab."""
     main = page.locator("main.v-main")
     tab = main.get_by_role("tab", name=tab_name, exact=True)
-    for _ in range(10):
-        page.get_by_test_id("bottom-nav-world-editor").click()
-        try:
-            expect(main).to_have_attribute("data-tab", "world", timeout=3_000)
-            tab.click(timeout=3_000)
-            expect(tab).to_have_attribute("aria-selected", "true", timeout=3_000)
-            page.wait_for_timeout(1200)  # window slide; a late resync shows up here
-            expect(main).to_have_attribute("data-tab", "world", timeout=1_000)
-            expect(tab).to_have_attribute("aria-selected", "true", timeout=1_000)
-            return main
-        except (AssertionError, PlaywrightError):
-            continue
-    raise AssertionError(f"could not open World Editor > {tab_name}")
+    page.get_by_test_id("bottom-nav-world-editor").click()
+    expect(main).to_have_attribute("data-tab", "world", timeout=TIMEOUT_MS)
+    tab.click()
+    expect(tab).to_have_attribute("aria-selected", "true", timeout=TIMEOUT_MS)
+    return main
 
 
 def _pick_character(page):
     left = page.get_by_test_id("drawer-scene")
-    main = page.locator("main.v-main")
-    for _ in range(10):
-        _open_world(page, "Characters")
-        page.get_by_test_id("drawer-toggle-left").click()
-        expect(left).to_have_class(ACTIVE, timeout=10_000)
-        left.get_by_text("Elara").locator("visible=true").first.click()
-        try:
-            expect(left).not_to_have_class(ACTIVE, timeout=3_000)
-            if main.get_attribute("data-tab") == "world":
-                break
-        except AssertionError:
-            if main.get_attribute("data-tab") == "world":
-                raise
-            left.get_by_test_id("drawer-close").click()
+    main = _open_world(page, "Characters")
+    page.get_by_test_id("drawer-toggle-left").click()
+    expect(left).to_have_class(ACTIVE, timeout=10_000)
+    left.get_by_text("Elara").locator("visible=true").first.click()
+    expect(left).not_to_have_class(ACTIVE, timeout=10_000)
     expect(main.locator(".cover-image[aria-label]")).to_be_visible(timeout=TIMEOUT_MS)
     return main
 
 
 def _more_tab(page, value):
-    """More > tab; a late resync can switch back to Story, so retry."""
+    """More > tab."""
     main = page.locator("main.v-main")
-    for _ in range(10):
-        page.get_by_test_id("bottom-nav-more").click()
-        page.get_by_test_id("more-sheet").wait_for(state="visible", timeout=10_000)
-        page.get_by_test_id(f"more-tab-{value}").click()
-        expect(page.get_by_test_id("more-sheet")).to_be_hidden()
-        try:
-            expect(main).to_have_attribute("data-tab", value, timeout=3_000)
-            page.wait_for_timeout(1000)
-            return
-        except AssertionError:
-            continue
-    raise AssertionError(f"could not open {value}")
+    page.get_by_test_id("bottom-nav-more").click()
+    page.get_by_test_id("more-sheet").wait_for(state="visible", timeout=10_000)
+    page.get_by_test_id(f"more-tab-{value}").click()
+    expect(page.get_by_test_id("more-sheet")).to_be_hidden()
+    expect(main).to_have_attribute("data-tab", value, timeout=TIMEOUT_MS)
 
 
 def test_character_page_fits(app, phone_page):
@@ -249,3 +223,44 @@ def test_scene_list_delete_confirms(app, phone_page):
     expect(dialog).to_contain_text("permanently delete")
     # nothing was deleted: the project's scene file is still on disk
     assert (app.root / "scenes" / TITLE).exists()
+
+
+# While a scene is loading (until its scene.loaded is in) the bottom nav must
+# not offer World Editor: the load's end resets that editor, which would undo a
+# tab picked meanwhile (and the load opens the story). Counts the frames in
+# which the button is enabled before then.
+_WATCH_NAV_JS = """
+() => {
+    window.__e2eLoaded = false;
+    window.__e2eEarly = 0;
+    for (const s of window.__e2eSockets.filter((s) => s.protocol !== 'vite-hmr')) {
+        s.addEventListener('message', (e) => {
+            const d = JSON.parse(e.data);
+            if (d.type === 'system' && d.id === 'scene.loaded') {
+                window.__e2eLoaded = true; // the app's own handling ran first
+            }
+        });
+    }
+    const watch = () => {
+        const b = document.querySelector('[data-testid=bottom-nav-world-editor]');
+        if (b && !b.disabled && !window.__e2eLoaded) window.__e2eEarly += 1;
+        requestAnimationFrame(watch);
+    };
+    watch();
+}
+"""
+
+
+def test_world_editor_is_not_offered_while_the_scene_loads(app, phone_page):
+    page = phone_page
+    path = seed_scene_without_world(app.root, project=TITLE)
+    page.evaluate(_WATCH_NAV_JS)
+    page.evaluate(
+        "(p) => window.__e2eSockets.filter((s) => s.protocol !== 'vite-hmr').pop()"
+        ".send(JSON.stringify({type: 'load_scene', file_path: p}))",
+        str(path),
+    )
+    nav = page.get_by_test_id("bottom-nav-world-editor")
+    expect(nav).to_be_enabled(timeout=TIMEOUT_MS)
+    assert page.evaluate("() => window.__e2eLoaded")
+    assert page.evaluate("() => window.__e2eEarly") == 0

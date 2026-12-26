@@ -82,9 +82,11 @@
                         </v-list-item>
                         <v-list-item min-height="44" v-if="!character.is_player" prepend-icon="mdi-account-star" :disabled="appBusy" @click="setIsPlayer(true)">
                             <v-list-item-title>Make Player Character</v-list-item-title>
+                            <v-list-item-subtitle class="text-wrap" data-testid="make-player-hint">{{ makePlayerCharacterHint }}</v-list-item-subtitle>
                         </v-list-item>
                         <v-list-item min-height="44" v-else prepend-icon="mdi-account-off-outline" @click="setIsPlayer(false)">
                             <v-list-item-title>Unmark as Player</v-list-item-title>
+                            <v-list-item-subtitle class="text-wrap">Unmark {{ character.name }} as the player character. They will become an AI actor and remain in the scene.</v-list-item-subtitle>
                         </v-list-item>
                         <v-list-item min-height="44" v-if="character.active" prepend-icon="mdi-exit-run" @click="deactivateCharacter">
                             <v-list-item-title>Deactivate</v-list-item-title>
@@ -94,6 +96,7 @@
                         </v-list-item>
                         <v-list-item min-height="44" :prepend-icon="character.shared ? 'mdi-checkbox-marked' : 'mdi-checkbox-blank-outline'" @click="toggleShared">
                             <v-list-item-title>Shared to World Context</v-list-item-title>
+                            <v-list-item-subtitle class="text-wrap">Share this character with other scenes linked to the same shared context.</v-list-item-subtitle>
                         </v-list-item>
                         <v-divider></v-divider>
                         <v-list-item min-height="44" prepend-icon="mdi-close-box-outline" base-color="delete" @click="startDeleteCharacter">

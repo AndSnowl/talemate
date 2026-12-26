@@ -2,7 +2,6 @@
 
 import re
 
-from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import expect
 
 from e2e.seed import (
@@ -35,20 +34,13 @@ def _close_clients_if_open(page):
 
 
 def _open_characters(page):
-    """Open World Editor > Characters. A scene load can still switch to the
-    story tab after we get here, so retry until the tab sticks."""
+    """Open World Editor > Characters."""
     main = page.locator("main.v-main")
     tab = main.get_by_role("tab", name="Characters")
-    for _ in range(10):
-        page.get_by_test_id("bottom-nav-world-editor").click()
-        try:
-            expect(main).to_have_attribute("data-tab", "world", timeout=3_000)
-            tab.click(timeout=3_000)
-            expect(tab).to_have_attribute("aria-selected", "true", timeout=3_000)
-            return
-        except (AssertionError, PlaywrightError):
-            continue
-    raise AssertionError("could not open World Editor > Characters")
+    page.get_by_test_id("bottom-nav-world-editor").click()
+    expect(main).to_have_attribute("data-tab", "world", timeout=TIMEOUT_MS)
+    tab.click()
+    expect(tab).to_have_attribute("aria-selected", "true", timeout=TIMEOUT_MS)
 
 
 def _open_more_tool(page, key):
@@ -130,25 +122,11 @@ def test_world_editor_pick_closes_drawer(app, phone_page):
         characters=[{"name": "Elara", "description": "A ranger.", "active": True}],
     )
     left = page.get_by_test_id("drawer-scene")
-    # a scene load can still switch to the story tab after we are on the
-    # world tab (then the pick lands on the story list): retry only then; a
-    # drawer that stays open on the world tab is a failure
-    main = page.locator("main.v-main")
-    for _ in range(10):
-        _open_characters(page)
-        page.get_by_test_id("drawer-toggle-left").click()
-        expect(left).to_have_class(ACTIVE, timeout=10_000)
-        left.get_by_text("Elara").locator("visible=true").first.click()
-        try:
-            expect(left).not_to_have_class(ACTIVE, timeout=3_000)
-            break
-        except AssertionError:
-            if main.get_attribute("data-tab") == "world":
-                raise
-            left.get_by_test_id("drawer-close").click()
-            expect(left).not_to_have_class(ACTIVE, timeout=10_000)
-    else:
-        raise AssertionError("the pick never reached the World Editor")
+    _open_characters(page)
+    page.get_by_test_id("drawer-toggle-left").click()
+    expect(left).to_have_class(ACTIVE, timeout=10_000)
+    left.get_by_text("Elara").locator("visible=true").first.click()
+    expect(left).not_to_have_class(ACTIVE, timeout=10_000)
     expect(
         page.locator("main.v-main .v-card-title", has_text="Elara").first
     ).to_be_visible(timeout=10_000)
