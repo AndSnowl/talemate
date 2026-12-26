@@ -16,7 +16,7 @@
         </v-tooltip>
         <v-menu v-if="hidden.length" v-model="moreOpen" location="bottom end">
             <template v-slot:activator="{ props: menuProps }">
-                <v-tooltip :text="`${hidden.length} more: ${hiddenNames}`" location="bottom" max-width="320" :disabled="moreOpen">
+                <v-tooltip :text="`${hidden.length} more: ${hiddenNames}`" location="bottom" max-width="320" :disabled="touch || moreOpen">
                     <template v-slot:activator="{ props: tooltipProps }">
                         <button
                             v-bind="mergeProps(menuProps, tooltipProps)"
@@ -46,6 +46,7 @@
 import { mergeProps } from 'vue';
 import VisualAssetsMixin from './VisualAssetsMixin.js';
 import { readableTextOn } from '@/utils/cssColor';
+import { isTouch } from '@/mobile';
 
 export default {
     name: 'SceneHeaderCharacters',
@@ -60,6 +61,7 @@ export default {
     data() {
         return {
             moreOpen: false,
+            touch: isTouch(),
         };
     },
     computed: {
