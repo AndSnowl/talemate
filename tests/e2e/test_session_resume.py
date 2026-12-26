@@ -2,11 +2,14 @@
 
 The backend keeps the loaded scene when a tab's socket drops: a reload
 comes back to it, another tab (a second browser context, so its own
-sessionStorage: "another device") takes it over, a tab waking from sleep
-doesn't take it back, and "Close scene" really ends it.
+client id: "another device") takes it over, a tab waking from sleep
+doesn't take it back (and reconnects at once; a silent socket is
+replaced), typed text outlives the page, and "Close scene" really ends it.
 """
 
 from contextlib import contextmanager
+
+from playwright.sync_api import expect
 
 from e2e.seed import (
     SOCKET_HOOK_JS,
@@ -47,7 +50,7 @@ def _notice(page):
 
 @contextmanager
 def _second_device(browser, app):
-    """A page in its own browser context (its own sessionStorage) on the app."""
+    """A page in its own browser context (another device) on the app."""
     context = browser.new_context()
     context.add_init_script(SOCKET_HOOK_JS)
     try:
@@ -105,6 +108,93 @@ def test_waking_tab_does_not_steal(app, page, browser):
         finally:
             # p2 owns the scene; the page fixture's teardown can't close it
             close_scene(p2)
+
+
+# the app's sockets (not vite's HMR socket), as a JS expression
+_SOCKETS = "(window.__e2eSockets || []).filter((s) => s.protocol !== 'vite-hmr')"
+
+
+def _socket_count(page):
+    return page.evaluate(f"() => {_SOCKETS}.length")
+
+
+def _wait_for_new_open_socket(page, before, timeout):
+    page.wait_for_function(
+        f"() => {_SOCKETS}.length > {before}"
+        f" && {_SOCKETS}.some((s) => s.readyState === WebSocket.OPEN)",
+        timeout=timeout,
+    )
+
+
+def test_waking_page_reconnects_at_once(app, page):
+    open_scene(page, _seed(app))
+    before = _socket_count(page)
+
+    # the phone slept: its socket is gone, and the retry is 3 s away
+    page.evaluate(f"() => {_SOCKETS}.forEach((s) => s.close())")
+    page.wait_for_function(
+        f"() => {_SOCKETS}.every((s) => s.readyState === WebSocket.CLOSED)"
+    )
+    page.evaluate("() => document.dispatchEvent(new Event('visibilitychange'))")
+
+    # a new socket opens well before the retry would have
+    _wait_for_new_open_socket(page, before, timeout=1_500)
+    _expect_scene(page)
+    assert not _notice(page).is_visible()
+
+
+def test_silent_socket_is_replaced(app, page):
+    open_scene(page, _seed(app))
+    before = _socket_count(page)
+
+    # a socket that still says OPEN but hears nothing (half-open after a
+    # sleep): its messages never reach the app
+    page.evaluate(f"() => {_SOCKETS}.forEach((s) => {{ s.onmessage = null; }})")
+
+    # the watchdog gives up on it and connects again
+    _wait_for_new_open_socket(page, before, timeout=15_000)
+    open_sockets = page.evaluate(
+        f"() => {_SOCKETS}.filter((s) => s.readyState === WebSocket.OPEN).length"
+    )
+    assert open_sockets == 1
+    _expect_scene(page)
+    assert not _notice(page).is_visible()
+
+
+# The e2e app has no AI client, so the message box stays disabled; make the
+# page count as ready (as tests/e2e/worlds/test_scene_languages.py does).
+_READY_JS = """
+() => {
+    let c = document.querySelector('.scene-message-input-root').__vueParentComponent;
+    while (c && !('ready' in (c.data || {}))) c = c.parent;
+    c.ctx.configurationRequired = () => false;
+    c.proxy.ready = true;
+}
+"""
+
+
+def _message_box(page):
+    box = page.locator(".scene-message-input-root textarea").first
+    box.wait_for(state="visible", timeout=TIMEOUT_MS)
+    return box
+
+
+def test_typed_text_survives_the_page_being_killed(app, page):
+    open_scene(page, _seed(app))
+    box = _message_box(page)
+    page.evaluate(_READY_JS)
+    expect(box).to_be_enabled(timeout=TIMEOUT_MS)
+
+    draft = "Ilsa looks at the river and"
+    box.fill(draft)
+    # the draft is saved shortly after typing stops
+    page.wait_for_timeout(1_000)
+
+    page.reload()
+    dismiss_onboarding(page)
+    _expect_scene(page)
+
+    expect(_message_box(page)).to_have_value(draft, timeout=TIMEOUT_MS)
 
 
 def test_close_scene_returns_to_start(app, page):

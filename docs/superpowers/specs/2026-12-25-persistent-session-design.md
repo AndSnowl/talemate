@@ -27,7 +27,7 @@ button.
 - While disconnected the frontend keeps the scene on screen with a
   "Reconnecting…" indicator instead of clearing it.
 - One owner at a time, identified per browser tab (a client id kept in
-  `sessionStorage`):
+  page memory; not `sessionStorage`, which a duplicated tab copies):
   - the same tab reconnecting (phone waking) silently resumes, even if the
     backend still holds its old half-open socket;
   - a different tab's *automatic* reconnect while another tab owns the
@@ -121,7 +121,7 @@ button.
   like a resync: re-render the scene without the one-time new-scene
   navigation jumps where they would be disruptive. Builder's call on how to
   tell the two apart (a `resync: true` flag in the payload is suggested).
-- Generate a client id per tab in `sessionStorage`; send `session.hello`
+- Generate a client id per page in page memory; send `session.hello`
   on open with `mode: "take"` on the first connect of a page load or after
   **Use here**, and `mode: "resume"` on automatic reconnects.
 - `session.taken_over`: set `reconnect = false`, show "Open on another
