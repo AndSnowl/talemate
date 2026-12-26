@@ -28,7 +28,10 @@
  * - getCharacterAssets(characterName, visType): method to get assets filtered by character name and optionally vis_type
  * - loadAssetsForComponent(visType): method to load assets for the component (requires assets computed property)
  * - saveGeneratedImage(base64, request, namePrefix): method to save generated image as scene asset
+ * - watchGenerationAcrossResync(data, clear): after a reconnect, calls clear() once the visual agent is idle
  */
+
+import { resyncGenerationWatch } from '@/session.js';
 
 /**
  * Creates a scene assets requester that batches and debounces asset requests.
@@ -279,6 +282,19 @@ export default {
             this.loadAssets(assetIds);
         },
         
+        // Generation spinners across a reconnect: a generation that finished
+        // while the page was away had its image saved by the backend, and its
+        // image_generated only comes back as a replay (flagged `resync`, which
+        // components ignore). Once the visual agent reports idle after the
+        // resync, `clear` resets the component's spinners.
+        watchGenerationAcrossResync(data, clear) {
+            const next = resyncGenerationWatch(this._awaitingVisualIdle, data);
+            this._awaitingVisualIdle = next.awaiting;
+            if (next.settled) {
+                clear();
+            }
+        },
+
         saveGeneratedImage(base64, request, namePrefix = 'asset', reference = null, nameContext = null) {
             // Save the generated image as a scene asset
             // namePrefix: prefix for the asset name (e.g., 'avatar', 'cover')

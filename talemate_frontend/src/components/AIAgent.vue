@@ -497,7 +497,8 @@ export default {
         handleMessage(data) {
 
             // When a new scene is loaded, clear the messages and agentHasMessages
-            if (data.type === "system" && data.id === 'scene.loaded') {
+            // (a resync re-sends the running scene: keep them)
+            if (data.type === "system" && data.id === 'scene.loaded' && !data.data?.resync) {
                 this.messages = {};
                 this.agentHasMessages = {};
             }

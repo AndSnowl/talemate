@@ -471,6 +471,13 @@ export default {
             this.getWebsocket().send(JSON.stringify(payload));
         },
 
+        clearGenerationFlags() {
+            this.isGeneratingNew = false;
+            this.pendingGenerateNewRequest = null;
+            this.isGenerating = false;
+            this.pendingGenerationRequest = null;
+        },
+
         buildBatchRequests(prompts) {
             const isFirstAvatar = this.assets.length === 0 && !this.defaultAvatarId;
 
@@ -502,8 +509,11 @@ export default {
 
             this.handleImageGenerationFailed(data);
 
-            // Handle image generation completion
-            if (data.type === 'image_generated') {
+            this.watchGenerationAcrossResync(data, this.clearGenerationFlags);
+
+            // Handle image generation completion (a replay after a reconnect
+            // is old news, not this component's generation finishing)
+            if (data.type === 'image_generated' && !data.resync) {
                 const request = data.data?.request;
                 const base64 = data.data?.base64;
 
