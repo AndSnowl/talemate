@@ -31,7 +31,7 @@
                     :message="m.message"
                 />
                 <div v-else-if="m.type === 'user_interaction'" class="text-body-medium">
-                    <v-chip size="x-small" label color="primary" class="mr-2">{{ m.is_direction ? 'instruction' : 'user' }}</v-chip>
+                    <v-chip :size="phone ? undefined : 'x-small'" label color="primary" class="mr-2">{{ m.is_direction ? 'instruction' : 'user' }}</v-chip>
                     <span v-if="m.is_direction">{{ m.user_input }}</span>
                     <span v-else-if="m.user_input && m.user_input.trim()">User interacted: {{ m.preview || m.user_input }}</span>
                     <span v-else>User decided to yield the turn back to you</span>
@@ -43,7 +43,14 @@
                     {{ m.message }}
                 </v-alert>
             </v-card>
-            <div v-if="!readonly" class="message-actions">
+            <div v-if="!readonly && phone" class="message-actions">
+                <MessageActionsMenu
+                    v-if="messageActions(m, idx).length"
+                    :actions="messageActions(m, idx)"
+                    @action="key => onMenuAction(key, m)"
+                />
+            </div>
+            <div v-else-if="!readonly" class="message-actions">
                 <ConfirmActionInline
                     confirm-label="Delete"
                     color="delete"
@@ -72,6 +79,16 @@
         <div v-if="messages.length === 0" class="text-body-small text-muted pa-2">
             <slot name="empty">No messages yet</slot>
         </div>
+        <ConfirmActionPrompt
+            ref="deletePrompt"
+            action-label="Delete message"
+            description="Delete this message from the chat?"
+            icon="mdi-close"
+            color="delete"
+            confirm-text="Delete"
+            cancel-text="Cancel"
+            @confirm="params => onRemove(params && params.id)"
+        />
     </div>
     
 </template>
@@ -83,6 +100,8 @@ import DirectorConsoleChatMessageMarkdown from './DirectorConsoleChatMessageMark
 import DirectorConsoleChatMessageLoading from './DirectorConsoleChatMessageLoading.vue';
 import DirectorConsoleChatMessageAssetView from './DirectorConsoleChatMessageAssetView.vue';
 import ConfirmActionInline from './ConfirmActionInline.vue';
+import ConfirmActionPrompt from './ConfirmActionPrompt.vue';
+import MessageActionsMenu from './MessageActionsMenu.vue';
 
 export default {
     name: 'DirectorConsoleChatMessages',
@@ -93,6 +112,8 @@ export default {
         DirectorConsoleChatMessageLoading,
         DirectorConsoleChatMessageAssetView,
         ConfirmActionInline,
+        ConfirmActionPrompt,
+        MessageActionsMenu,
     },
     props: {
         messages: {
@@ -117,7 +138,31 @@ export default {
         },
     },
     emits: ['confirm-action', 'remove-message', 'regenerate-last'],
+    computed: {
+        phone() {
+            return this.$vuetify.display.smAndDown;
+        },
+    },
     methods: {
+        // phone: delete / regenerate behind one "⋮" (the delete asks once)
+        messageActions(m, idx) {
+            const disabled = this.appBusy || !this.appReady;
+            const actions = [];
+            if(idx && m.id) {
+                actions.push({ key: 'delete', title: 'Delete', icon: 'mdi-close', disabled });
+            }
+            if(idx && this.isLastDirectorText(idx)) {
+                actions.push({ key: 'regenerate', title: 'Regenerate', icon: 'mdi-refresh', disabled });
+            }
+            return actions;
+        },
+        onMenuAction(key, m) {
+            if(key === 'delete') {
+                this.$refs.deletePrompt.initiateAction({ id: m.id });
+            } else if(key === 'regenerate') {
+                this.onRegenerateLast();
+            }
+        },
         getMessageColor(m) {
             if(m && (m.source === 'user' || m.type === 'user_interaction')) return 'actor';
             if(m && (m.type === 'action_result' || m.type === 'batch_result')) return 'dchat_msg_action_result';

@@ -9,7 +9,7 @@
                 <template v-slot:activator="{ props: menuProps }">
                     <v-chip
                         v-bind="Object.assign({}, menuProps, tooltipProps)"
-                        size="small"
+                        :size="phone ? undefined : 'small'"
                         class="ml-2"
                         color="primary"
                         label
@@ -87,6 +87,11 @@ export default {
             disabledActionIds: [],
             lockedActionIds: new Set(),
         }
+    },
+    computed: {
+        phone() {
+            return this.$vuetify.display.smAndDown;
+        },
     },
     methods: {
         handleMenuToggle(isOpen) {

@@ -37,8 +37,8 @@
         </v-btn>
     </v-toolbar>
 
-    <v-toolbar density="compact" flat color="transparent">
-        <v-toolbar-title class="text-title-small text-muted d-flex align-center" style="overflow: visible;">
+    <v-toolbar density="compact" flat color="transparent" :class="{ 'wrapping-toolbar': phone }">
+        <v-toolbar-title class="text-title-small text-muted d-flex align-center" :class="{ 'flex-wrap ga-1': phone }" style="overflow: visible;">
 
             <v-tooltip v-if="activeChatId" text="Select chat mode" location="top">
                 <template v-slot:activator="{ props: tooltipProps }">
@@ -46,7 +46,7 @@
                         <template v-slot:activator="{ props: menuProps }">
                             <v-chip
                                 v-bind="Object.assign({}, menuProps, tooltipProps)"
-                                size="small"
+                                :size="phone ? undefined : 'small'"
                                 :color="modeOptions[mode].color"
                                 label
                                 clickable
@@ -80,7 +80,7 @@
                     <v-chip
                         :disabled="appBusy"
                         v-bind="props"
-                        size="small"
+                        :size="phone ? undefined : 'small'"
                         class="ml-1"
                         :color="confirmWriteActions ? 'success' : 'warning'"
                         label
@@ -104,7 +104,33 @@
 
 
 
-        <v-tooltip text="Tokens / Scene Context Max. / Chat Context Max." location="top" v-if="tokens != null" >
+        <!-- phone: no hover, so the token budget and the cheat sheet open on tap -->
+        <v-menu v-if="phone" :close-on-content-click="false" location="bottom end">
+            <template v-slot:activator="{ props }">
+                <v-btn
+                    v-bind="props"
+                    icon="mdi-information-outline"
+                    variant="text"
+                    color="muted"
+                    size="40"
+                    aria-label="Chat info"
+                    data-testid="director-chat-info"
+                />
+            </template>
+            <v-card max-width="320">
+                <v-card-text class="text-body-small">
+                    <div v-if="tokens != null" class="mb-3">
+                        <div class="text-muted">Tokens / Scene Context Max. / Chat Context Max.</div>
+                        <div class="font-weight-medium">
+                            {{ tokens }} / {{ budgets ? budgets.scene_context : '-' }} / {{ budgets ? budgets.director_chat : '-' }}
+                        </div>
+                    </div>
+                    <div class="pre-wrap">{{ usageCheatSheet }}</div>
+                </v-card-text>
+            </v-card>
+        </v-menu>
+
+        <v-tooltip v-if="!phone && tokens != null" text="Tokens / Scene Context Max. / Chat Context Max." location="top">
             <template v-slot:activator="{ props }">
                 <v-chip size="small" class="mr-2" variant="text" color="muted" label v-bind="props">
                     <v-icon start>mdi-counter</v-icon>
@@ -122,7 +148,7 @@
             </template>
         </v-tooltip>
 
-        <v-tooltip :text="usageCheatSheet" location="top" max-width="300" class="pre-wrap">
+        <v-tooltip v-if="!phone" :text="usageCheatSheet" location="top" max-width="300" class="pre-wrap">
             <template v-slot:activator="{ props }">
                 <v-icon v-bind="props" color="muted">mdi-information-outline</v-icon>
             </template>
@@ -184,6 +210,9 @@ export default {
     },
     emits: ['start-chat', 'delete-chat', 'update-mode', 'update-confirm-write-actions', 'select-chat'],
     computed: {
+        phone() {
+            return this.$vuetify.display.smAndDown;
+        },
         modeOptions() {
             return {
                 normal: { value: 'normal', title: 'Normal', icon: 'mdi-chat-processing', color: '' },
@@ -214,6 +243,20 @@ export default {
 
 .chat-selector-toolbar :deep(.v-toolbar__content) {
     padding-right: 0;
+}
+
+/* phone: the chips wrap onto a second line instead of running off the edge */
+.wrapping-toolbar :deep(.v-toolbar__content) {
+    height: auto !important;
+    min-height: 48px;
+    flex-wrap: wrap;
+    row-gap: 4px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+.wrapping-toolbar :deep(.v-toolbar-title) {
+    flex: 1 1 0;
+    min-width: 0;
 }
 
 </style>

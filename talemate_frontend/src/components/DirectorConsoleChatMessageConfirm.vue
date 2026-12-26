@@ -14,11 +14,11 @@
             </div>
             <div class="text-body-small mt-2" v-else>A write action requires your confirmation to proceed.</div>
             <v-textarea v-if="editingInstructions" v-model="instructions" label="What should happen instead?" rows="2" auto-grow class="mt-2" :disabled="confirming" hint="Reject with instructions or Enter skips this call; Confirm applies it (clear text first); Reject and abort stops the batch." persistent-hint @keydown.enter="sendInstructions" />
-            <div class="d-flex flex-wrap ga-2 mt-2">
-                <v-btn size="x-small" color="primary" :disabled="confirming || hasInstructions" :loading="confirming && !hasInstructions" @click="decide('confirm')">Confirm</v-btn>
-                <v-btn size="x-small" color="delete" variant="text" :disabled="confirming" @click="decide('reject')">Reject and abort</v-btn>
-                <v-btn v-if="!editingInstructions" size="x-small" variant="text" :disabled="confirming" @click="editingInstructions = true">Reject with instructions</v-btn>
-                <v-btn v-else size="x-small" color="primary" :disabled="confirming || !hasInstructions" :loading="confirming && hasInstructions" @click="decide('reject_with_instructions')">Reject with instructions</v-btn>
+            <div class="d-flex ga-2 mt-2" :class="phone ? 'flex-column' : 'flex-wrap'">
+                <v-btn :size="btnSize" :block="phone" color="primary" :disabled="confirming || hasInstructions" :loading="confirming && !hasInstructions" @click="decide('confirm')">Confirm</v-btn>
+                <v-btn :size="btnSize" :block="phone" color="delete" variant="text" :disabled="confirming" @click="decide('reject')">Reject and abort</v-btn>
+                <v-btn v-if="!editingInstructions" :size="btnSize" :block="phone" variant="text" :disabled="confirming" @click="editingInstructions = true">Reject with instructions</v-btn>
+                <v-btn v-else :size="btnSize" :block="phone" color="primary" :disabled="confirming || !hasInstructions" :loading="confirming && hasInstructions" @click="decide('reject_with_instructions')">Reject with instructions</v-btn>
             </div>
         </template>
         <template v-else>
@@ -56,6 +56,13 @@ export default {
         };
     },
     computed: {
+        phone() {
+            return !!this.$vuetify?.display?.smAndDown;
+        },
+        // the buttons that approve or refuse a scene write: 44 px on a phone
+        btnSize() {
+            return this.phone ? 'large' : 'x-small';
+        },
         hasInstructions() {
             return Boolean(this.instructions.trim());
         },

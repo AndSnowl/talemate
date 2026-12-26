@@ -1,5 +1,5 @@
 <template>
-    <v-toolbar density="compact" flat color="mutedbg">
+    <v-toolbar density="compact" flat color="mutedbg" :class="{ 'wrapping-toolbar': phone }">
         <v-toolbar-title class="text-title-small text-muted">
             <v-icon class="mr-1">mdi-bullhorn</v-icon> Scene Direction
         </v-toolbar-title>
@@ -11,7 +11,7 @@
         />
         
         <v-spacer></v-spacer>
-        <v-btn @click="openWorldStateManager('scene','director')" color="primary" size="small">Manage</v-btn>
+        <v-btn @click="openWorldStateManager('scene','director')" color="primary" :size="phone ? undefined : 'small'">Manage</v-btn>
     </v-toolbar>
     <v-divider class="mb-2"></v-divider>
     <v-card>
@@ -51,12 +51,12 @@
 
     <v-divider class="my-2"></v-divider>
 
-    <v-toolbar density="compact" flat color="mutedbg">
+    <v-toolbar density="compact" flat color="mutedbg" :class="{ 'wrapping-toolbar': phone }">
         <v-toolbar-title class="text-title-small text-muted">
             <v-icon class="mr-1">mdi-timeline-text</v-icon> Direction Timeline
         </v-toolbar-title>
         <v-spacer></v-spacer>
-        <v-chip v-if="directionTokenTotal !== null" size="x-small" color="primary" label class="ml-2 mr-4">Tokens {{ directionTokenTotal }}</v-chip>
+        <v-chip v-if="directionTokenTotal !== null" :size="phone ? undefined : 'x-small'" color="primary" label class="ml-2 mr-4">Tokens {{ directionTokenTotal }}</v-chip>
         <confirm-action-inline
             v-if="directionMessages.length > 0"
             action-label="Clear"
@@ -134,6 +134,9 @@ export default {
         }
     },
     computed: {
+        phone() {
+            return this.$vuetify.display.smAndDown;
+        },
         sceneTypes() {
             if(!this.intent || !this.intent.scene_types) {
                 return [];
@@ -273,4 +276,17 @@ export default {
 </script>
 
 <style scoped>
+/* phone: the sub-header wraps instead of clipping its title */
+.wrapping-toolbar :deep(.v-toolbar__content) {
+    height: auto !important;
+    min-height: 48px;
+    flex-wrap: wrap;
+    row-gap: 4px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+.wrapping-toolbar :deep(.v-toolbar-title) {
+    flex: 0 1 auto;
+    white-space: normal;
+}
 </style>

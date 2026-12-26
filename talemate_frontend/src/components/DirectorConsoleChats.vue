@@ -1,5 +1,5 @@
 <template>
-    <div class="chats-root">
+    <div class="chats-root" :class="{ 'chats-root--phone': phone }">
     <DirectorConsoleChatsToolbar
         :active-chat-id="activeChatId"
         :tokens="tokenTotal"
@@ -19,7 +19,7 @@
     <v-divider class="mb-2"></v-divider>
 
     <v-card class="chat-card">
-        <v-card-text>
+        <v-card-text class="chat-card-text">
             <DirectorConsoleChatPlanBanner :plan="activePlan" />
             <DirectorConsoleChatMessages
                 :messages="chatMessages"
@@ -117,6 +117,9 @@ export default {
     computed: {
         askAgentRequests() {
             return askAgentRequests('director');
+        },
+        phone() {
+            return this.$vuetify.display.smAndDown;
         },
         // where the active chat's typed input is kept (localStorage)
         chatDraftKey() {
@@ -654,5 +657,31 @@ export default {
     display: flex;
     flex-direction: column;
     height: 100%;
+}
+/* phone: the card takes what the toolbar leaves; the message list is the one
+   thing that scrolls and the input row stays at the bottom */
+.chats-root--phone .chat-card {
+    flex: 1 1 0;
+    min-height: 0;
+    height: auto;
+}
+.chats-root--phone .chat-card-text {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+.chats-root--phone .chat-card-text :deep(.message-container) {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+}
+.chats-root--phone .chat-card :deep(.v-card-actions) {
+    flex: 0 0 auto;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+}
+.chats-root--phone > :deep(.v-toolbar),
+.chats-root--phone > .v-divider {
+    flex: 0 0 auto;
 }
 </style>

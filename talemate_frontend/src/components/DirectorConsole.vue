@@ -1,4 +1,5 @@
 <template>
+  <div class="director-console" :class="{ 'director-console--phone': phone }">
     <v-toolbar density="compact" flat color="mutedbg">
         <v-toolbar-title class="text-muted">
             <v-icon size="small" color="secondary">mdi-bullhorn</v-icon> Director Console
@@ -8,7 +9,7 @@
             <template v-slot:activator="{ props }">
                 <v-chip
                     v-bind="props"
-                    size="small"
+                    :size="phone ? undefined : 'small'"
                     class="ml-2 mr-2"
                     :color="directorPersonaName ? 'persona' : ''"
                     label
@@ -45,35 +46,39 @@
     
     <v-divider></v-divider>
 
-    <v-tabs v-model="activeTab" density="compact" align-tabs="center" color="secondary">
+    <v-tabs v-model="activeTab" density="compact" align-tabs="center" color="secondary" :grow="phone" :height="phone ? 60 : undefined">
         <v-tooltip text="Scene Direction" location="top">
             <template #activator="{ props }">
-                <v-tab v-bind="props" value="phase" :ripple="false">
+                <v-tab v-bind="props" value="phase" :ripple="false" :stacked="phone">
                     <v-icon>mdi-bullhorn</v-icon>
+                    <span v-if="phone">Direction</span>
                 </v-tab>
             </template>
         </v-tooltip>
 
         <v-tooltip text="Chat with the director" location="top">
             <template #activator="{ props }">
-                <v-tab v-bind="props" value="chats" :ripple="false">
+                <v-tab v-bind="props" value="chats" :ripple="false" :stacked="phone">
                     <v-icon>mdi-chat</v-icon>
+                    <span v-if="phone">Chat</span>
                 </v-tab>
             </template>
         </v-tooltip>
 
         <v-tooltip text="Actions taken by the director" location="top">
             <template #activator="{ props }">
-                <v-tab v-bind="props" value="actions" :ripple="false">
+                <v-tab v-bind="props" value="actions" :ripple="false" :stacked="phone">
                     <v-icon>mdi-brain</v-icon>
+                    <span v-if="phone">Actions</span>
                 </v-tab>
             </template>
         </v-tooltip>
 
         <v-tooltip text="Function calls done by the director" location="top">
             <template #activator="{ props }">
-                    <v-tab v-bind="props" value="function_calls" :ripple="false">
+                    <v-tab v-bind="props" value="function_calls" :ripple="false" :stacked="phone">
                     <v-icon>mdi-function</v-icon>
+                    <span v-if="phone">Calls</span>
                 </v-tab>
             </template>
         </v-tooltip>
@@ -81,7 +86,7 @@
 
     </v-tabs>
     
-    <v-tabs-window v-model="activeTab">
+    <v-tabs-window v-model="activeTab" class="director-console__window">
         <v-tabs-window-item value="phase">
             <DirectorConsoleSceneDirection :scene="scene" :app-busy="appBusy" :app-ready="appReady" />
         </v-tabs-window-item>
@@ -133,7 +138,7 @@
             />
         </v-tabs-window-item>
     </v-tabs-window>
-
+  </div>
 </template>
 
 <script>
@@ -173,6 +178,9 @@ export default {
     computed: {
         askAgentRequests() {
             return askAgentRequests('director');
+        },
+        phone() {
+            return this.$vuetify.display.smAndDown;
         },
         regularMessages() {
             return this.messages.filter(message => message.subtype !== 'function_call');
@@ -294,4 +302,28 @@ export default {
 </script>
 
 <style scoped>
+/* phone: the console fills the drawer below its close row (a 48 px button
+   and 4 px padding), between the app bar and the bottom nav, so the chat
+   input stays pinned and only the message list scrolls */
+.director-console--phone {
+    --drawer-close-row: 52px;
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - var(--v-layout-top, 0px) - var(--v-layout-bottom, 0px) - var(--drawer-close-row));
+}
+.director-console--phone > .v-toolbar,
+.director-console--phone > .v-tabs,
+.director-console--phone > .v-divider {
+    flex: 0 0 auto;
+}
+.director-console--phone .director-console__window {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+.director-console--phone .director-console__window :deep(.v-window__container),
+.director-console--phone .director-console__window :deep(.v-window-item) {
+    height: 100%;
+}
 </style>

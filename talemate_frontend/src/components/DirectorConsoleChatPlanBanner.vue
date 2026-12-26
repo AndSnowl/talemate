@@ -6,7 +6,7 @@
                     <v-icon size="small" class="mr-1">mdi-clipboard-list-outline</v-icon>
                     <span class="text-body-small font-weight-medium">Plan</span>
                     <v-chip
-                        size="x-small"
+                        :size="phone ? undefined : 'x-small'"
                         label
                         :color="planStatusColor"
                         class="ml-2"
@@ -14,7 +14,7 @@
                     <span class="text-body-small text-muted ml-2">{{ completedCount }}/{{ plan.tasks.length }}</span>
                 </div>
                 <v-btn
-                    size="x-small"
+                    :size="phone ? 40 : 'x-small'"
                     icon
                     variant="text"
                     density="compact"
@@ -35,17 +35,18 @@
                     <div
                         v-for="task in displayedTasks"
                         :key="task.id"
-                        class="d-flex align-center task-row"
+                        class="d-flex task-row"
+                        :class="phone ? 'align-start' : 'align-center'"
                     >
                         <v-icon
                             size="x-small"
                             :color="taskIconColor(task)"
                             class="mr-1"
                         >{{ taskIcon(task) }}</v-icon>
-                        <span class="text-body-small task-description" :class="{ 'text-muted': task.status === 'completed' || task.status === 'skipped' }">{{ task.description }}</span>
+                        <span class="text-body-small task-description" :class="{ 'text-muted': task.status === 'completed' || task.status === 'skipped', 'task-description--wrap': phone }">{{ task.description }}</span>
                         <v-spacer />
                         <v-chip
-                            size="x-small"
+                            :size="phone ? undefined : 'x-small'"
                             label
                             :color="taskStatusColor(task)"
                             class="ml-1"
@@ -87,6 +88,9 @@ export default {
         };
     },
     computed: {
+        phone() {
+            return this.$vuetify.display.smAndDown;
+        },
         completedCount() {
             if (!this.plan || !this.plan.tasks) return 0;
             return this.plan.tasks.filter(t => t.status === 'completed').length;
@@ -174,6 +178,14 @@ export default {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+/* phone: a task shows in full */
+.task-description--wrap {
+    min-width: 0;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 .completed-summary {
     cursor: pointer;
