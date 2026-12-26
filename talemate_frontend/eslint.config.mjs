@@ -31,4 +31,10 @@ export default [
         },
         rules,
     },
+    {
+        // a repeated key in an Options API component silently replaces the
+        // first: a second `watch:` drops every watcher of the first
+        files: ['src/**/*.js', 'src/**/*.vue'],
+        rules: { 'no-dupe-keys': 'error' },
+    },
 ];

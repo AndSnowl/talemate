@@ -834,6 +834,19 @@ export default {
     }
   },
   watch:{
+    // where a playthrough is, for a reload to come back to (sessionStorage);
+    // not while a replay is arriving, when the cursor isn't placed yet
+    playthroughPersistState(state) {
+      if (!state.active) {
+        clearPlaythrough(window.sessionStorage);
+        return;
+      }
+      if (state.replaying || !state.sceneKey) {
+        return;
+      }
+      const anchor = anchorForReveal(this.$refs.sceneMessages?.messages || [], state.reveal);
+      savePlaythrough(window.sessionStorage, state.sceneKey, anchor);
+    },
     helpAvailable(available) {
       // disabling the agent while its drawer is open leaves an open chat with
       // no way to close it once the toggle is gone
@@ -951,21 +964,6 @@ export default {
         }
       },
       deep: true,
-    },
-  },
-  watch: {
-    // where a playthrough is, for a reload to come back to (sessionStorage);
-    // not while a replay is arriving, when the cursor isn't placed yet
-    playthroughPersistState(state) {
-      if (!state.active) {
-        clearPlaythrough(window.sessionStorage);
-        return;
-      }
-      if (state.replaying || !state.sceneKey) {
-        return;
-      }
-      const anchor = anchorForReveal(this.$refs.sceneMessages?.messages || [], state.reveal);
-      savePlaythrough(window.sessionStorage, state.sceneKey, anchor);
     },
   },
   computed: {
