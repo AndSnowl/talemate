@@ -82,6 +82,8 @@
   
       <v-spacer></v-spacer>
 
+      <v-chip v-if="!connected && reconnect && sceneActive" prepend-icon="mdi-progress-helper" color="warning" size="small" variant="tonal" class="mr-2" label>Reconnecting…</v-chip>
+
       <DirectorConsoleWidget :scene-active="sceneActive" @open-director-console="toggleNavigation('directorConsole')" />
 
       <VoiceLibrary :scene-active="sceneActive" :scene="scene" :app-busy="busy" :app-ready="ready" v-if="agentStatus.tts?.available"/>
@@ -439,6 +441,18 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
+    <v-overlay :model-value="takenOver" persistent class="align-center justify-center">
+      <v-card max-width="420">
+        <v-card-title>
+          <v-icon start color="warning">mdi-cellphone-link</v-icon>
+          Open on another device
+        </v-card-title>
+        <v-card-actions>
+          <v-spacer></v-spacer>
+          <v-btn color="primary" variant="text" @click="useHere">Use here</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-overlay>
     <v-snackbar v-model="errorNotification" color="danger" :timeout="3000">
         {{ errorMessage }}
     </v-snackbar>
@@ -508,6 +522,7 @@ import { debounce } from 'lodash';
 import { effectiveActionEnabled } from '@/constants/sceneAgentSettings';
 import { isVisualAgentReady, isImageEditAvailable, isImageCreateAvailable } from '@/constants/visual';
 import { createSceneAssetsRequester } from './VisualAssetsMixin.js';
+import { getClientId, helloMessage, modeAfterOpen, nextStateOnAttached } from '@/session.js';
 import AutocompleteMixin from './AutocompleteMixin.js';
 import { themeFromConfig } from '@/theme/engine.js';
 import { applyTheme } from '@/theme/store.js';
@@ -687,6 +702,11 @@ export default {
       connected: false,
       connecting: false,
       reconnect: true,
+      // the hello's mode: 'take' on a page load's first connect and after
+      // Use here, then 'resume' on every automatic reconnect
+      sessionMode: 'take',
+      // another tab or device holds the session (session.taken_over)
+      takenOver: false,
       errorMessage: null,
       errorNotification: false,
       notificatioonBusy: false,
@@ -1167,6 +1187,9 @@ export default {
       
       this.websocket.onopen = () => {
         console.log('WebSocket connection established');
+        // the hello must be the socket's first message
+        this.websocket.send(JSON.stringify(helloMessage(getClientId(), this.sessionMode)));
+        this.sessionMode = modeAfterOpen(this.sessionMode);
         this.connected = true;
         this.connecting = false;
         this.requestAppConfig();
@@ -1177,12 +1200,9 @@ export default {
       this.websocket.onclose = (event) => {
         console.log('WebSocket connection closed', event);
         this.connected = false;
-        // the backend closes the connection's open world with it
+        // the backend keeps the scene and the open world for the reconnect
         this.worldsStore.disconnected();
         this.connecting = false;
-        this.sceneActive = false;
-        this.scene = {};
-        this.loading = false;
         if (this.reconnect) {
           // Wait for the configured reconnectInterval before trying again to reduce rapid retry loops
           setTimeout(() => {
@@ -1194,8 +1214,28 @@ export default {
         console.log('WebSocket error', error);
         // Close the WebSocket connection when an error occurs
         this.websocket.close();
-        this.setNavigation('settings');
+        if (!this.sceneActive) {
+          this.setNavigation('settings');
+        }
       };
+    },
+
+    // no scene any more (load failure, closed, or gone from the backend)
+    clearScene() {
+      this.loading = false;
+      this.sceneActive = false;
+      this.actAs = null;
+      this.scene = {};
+      this.clearUxInteractions(); // the scene's UX interactions went with it
+      this.$refs.generationErrorDialog.closeAll(); // Backend cancelled the outgoing scene's pending generations
+    },
+
+    // take the session back from the tab or device holding it
+    useHere() {
+      this.takenOver = false;
+      this.reconnect = true;
+      this.sessionMode = 'take';
+      this.connect();
     },
 
     registerMessageHandler(handler) {
@@ -1231,7 +1271,22 @@ export default {
 
       // Scene loaded
       if (data.type === "system") {
-        if (data.id === 'scene.loaded') {
+        if (data.id === 'session.attached') {
+          if (nextStateOnAttached({ sceneActive: this.sceneActive }, data.data).clearScene) {
+            this.clearScene();
+          }
+        } else if (data.id === 'session.taken_over') {
+          this.reconnect = false;
+          this.takenOver = true;
+        } else if (data.id === 'scene.loaded' && data.data?.resync) {
+          // a reattach re-sends the running scene: re-render it in place
+          this.loading = false;
+          this.sceneActive = true;
+          this.showSceneView = true;
+          this.clearUxInteractions(); // the backend replays the pending ones
+          this.$refs.generationErrorDialog.closeAll(); // and the open generation errors
+          this.requestAppConfig();
+        } else if (data.id === 'scene.loaded') {
           this.loading = false;
           this.sceneActive = true;
           this.actAs = null;
@@ -1249,12 +1304,10 @@ export default {
             debounce(this.onNodeEditorContainerResize, 500)();
           });
         } else if(data.id === 'scene.load_failure') {
-          this.loading = false;
-          this.sceneActive = false;
-          this.actAs = null;
-          this.scene = {};
-          this.clearUxInteractions(); // Clear any active UX interactions on load failure
-          this.$refs.generationErrorDialog.closeAll(); // Backend cancelled the outgoing scene's pending generations
+          this.clearScene();
+        } else if (data.id === 'scene.closed') {
+          this.clearScene();
+          this.tab = 'worlds'; // the start page, as when no scene is loaded
         } else if (data.id === 'load_scene_request') {
           // Load the requested scene (e.g., after forking)
           this.resetViews();

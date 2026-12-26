@@ -951,11 +951,11 @@ export const useWorldsStore = defineStore('worlds', {
             this.listWorlds();
         },
 
+        // the backend keeps the open world across a lost connection (a
+        // reconnect's `session_world` says what is open)
         disconnected() {
             this.dropDraftRender();
             this.connected = false;
-            this.currentWorld = null;
-            Object.assign(this, worldState());
         },
 
         request(action, data = {}) {
@@ -2705,6 +2705,23 @@ export const useWorldsStore = defineStore('worlds', {
             this.listScenes();
         },
 
+        // a reattach's open world: the same one keeps its page and
+        // refreshes its lists, another one opens, none closes it
+        sessionWorld(info) {
+            if (!info) {
+                this.currentWorld = null;
+                Object.assign(this, worldState());
+            } else if (this.currentWorld?.id === info.id) {
+                this.currentWorld = { ...this.currentWorld, ...info };
+                this.listAllThings();
+                this.listStubs();
+                this.listTags();
+                this.listScenes();
+            } else {
+                this.worldOpened(info);
+            }
+        },
+
         // the queued other names of `thing` (a `get_thing` reply), written
         // if any is new to it
         writeOtherNames(thing) {
@@ -2782,6 +2799,10 @@ export const useWorldsStore = defineStore('worlds', {
                     break;
                 case 'open_world':
                     this.worldOpened(data);
+                    break;
+                // on (re)attach: the backend's open world, or none
+                case 'session_world':
+                    this.sessionWorld(data);
                     break;
                 case 'get_present':
                 case 'set_present':
