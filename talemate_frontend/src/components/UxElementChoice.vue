@@ -4,15 +4,17 @@
       <v-list-item
         v-for="choice in choices"
         :key="choice.id"
+        class="choice-item"
         :disabled="!!choice.disabled || sent || uxLocked"
         @click="selectChoice(choice.id)"
       >
-        <v-list-item-title>
+        <v-list-item-title class="choice-title">
           {{ choice.label }}
         </v-list-item-title>
       </v-list-item>
       <v-list-item
         v-if="isClosable"
+        class="choice-item"
         :disabled="sent || uxLocked"
         prepend-icon="mdi-cancel"
         @click="cancel"

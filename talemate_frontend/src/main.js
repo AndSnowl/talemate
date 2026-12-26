@@ -2,6 +2,7 @@
 import '@mdi/font/css/materialdesignicons.css'
 import 'vuetify/styles'
 import './assets/vuetify-reset.css'
+import './assets/choice-list.css'
 
 import { createApp } from 'vue'
 import App from './App.vue'

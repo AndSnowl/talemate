@@ -1,0 +1,13 @@
+/* Shared by PlayerChoiceMessage and UxElementChoice: long choices wrap
+   instead of being cut off with an ellipsis (all widths). Imported once
+   from main.js so both components use the same class. */
+.v-list-item .v-list-item-title.choice-title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
+
+.v-list-item.choice-item {
+  min-height: 48px;
+  padding-block: 12px;
+}
