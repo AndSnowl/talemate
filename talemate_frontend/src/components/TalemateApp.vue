@@ -573,7 +573,7 @@ import { debounce } from 'lodash';
 import { effectiveActionEnabled } from '@/constants/sceneAgentSettings';
 import { isVisualAgentReady, isImageEditAvailable, isImageCreateAvailable } from '@/constants/visual';
 import { createSceneAssetsRequester } from './VisualAssetsMixin.js';
-import { draftAfterKeyChange, draftKey, getClientId, guardSocket, helloMessage, loadDraft, modeAfterOpen, nextStateOnAttached, resyncShowsScene, saveDraft, sendIfOpen, shouldConnectNow, socketLooksDead } from '@/session.js';
+import { draftAfterKeyChange, draftKey, getClientId, guardSocket, helloMessage, loadDraft, modeAfterOpen, nextStateOnAttached, resyncShowsScene, saveDraft, sendIfOpen, shouldConnectNow, socketLooksDead, SOCKET_SILENCE_PERIODIC_TIMEOUT_MS, SOCKET_SILENCE_TIMEOUT_MS } from '@/session.js';
 import AutocompleteMixin from './AutocompleteMixin.js';
 import PlaythroughMixin from './PlaythroughMixin.js';
 import { playthroughBlocksNavigation } from '../utils/playthrough.js';
@@ -753,8 +753,8 @@ export default {
       notificatioonBusy: false,
       ready: false,
       messageInput: '',
-      // the draft key the scene input last showed; null after a page load
-      // or once a scene load starts
+      // the draft key the scene input last showed; null after a page load,
+      // once a scene load starts or the scene is gone (another scene comes)
       lastSceneDraftKey: null,
       reconnectInterval: 3000,
       // the retry onclose scheduled, until it fires or a connect starts
@@ -1107,7 +1107,7 @@ export default {
     // a phone waking up: reconnect at once rather than on the retry timer
     document.addEventListener('visibilitychange', this.onPageShown);
     window.addEventListener('pageshow', this.onPageShown);
-    this.socketWatchdog = setInterval(this.checkSocketAlive, 1000);
+    this.socketWatchdog = setInterval(() => this.checkSocketAlive(SOCKET_SILENCE_PERIODIC_TIMEOUT_MS), 1000);
   },
   beforeUnmount() {
     document.documentElement.classList.remove('story-shown');
@@ -1386,12 +1386,13 @@ export default {
     // an OPEN socket that has gone silent is dead (the backend pings every
     // second): drop it without waiting for a close handshake that may never
     // finish, and connect again now
-    checkSocketAlive() {
+    checkSocketAlive(timeoutMs) {
       const dead = socketLooksDead({
         visible: document.visibilityState === 'visible',
         socket: this.websocket,
         lastMessageAt: this.lastMessageAt,
         now: Date.now(),
+        timeoutMs,
       });
       if (!dead) {
         return false;
@@ -1422,7 +1423,7 @@ export default {
       if (document.visibilityState !== 'visible') {
         return;
       }
-      if (this.checkSocketAlive()) {
+      if (this.checkSocketAlive(SOCKET_SILENCE_TIMEOUT_MS)) {
         return;
       }
       if (shouldConnectNow(this.reconnect, this.websocket)) {
@@ -1433,6 +1434,9 @@ export default {
     // the backend has no scene any more (it was closed while this page was
     // away, or the backend restarted)
     clearScene() {
+      // the next scene shown is another scene: its own draft
+      this.saveSceneDraftDebounced.flush();
+      this.lastSceneDraftKey = null;
       this.loading = false;
       this.sceneActive = false;
       this.setPlaythroughActive(false);
@@ -1561,6 +1565,9 @@ export default {
             debounce(this.onNodeEditorContainerResize, 500)();
           });
         } else if(data.id === 'scene.load_failure' || data.id === 'scene.closed') {
+          // the next scene shown is another scene: its own draft
+          this.saveSceneDraftDebounced.flush();
+          this.lastSceneDraftKey = null;
           this.loading = false;
           this.sceneActive = false;
           this.actAs = null;
@@ -1853,7 +1860,7 @@ export default {
       const stored = loadDraft(window.localStorage, key);
       const text = draftAfterKeyChange(previousKey, key, this.messageInput, stored);
       if (text && text !== stored) {
-        // the text typed so far moves with the scene (its first save)
+        // the text typed so far moves with the scene (first save, Save as)
         saveDraft(window.localStorage, key, text);
         if (previousKey && previousKey !== key) {
           saveDraft(window.localStorage, previousKey, '');

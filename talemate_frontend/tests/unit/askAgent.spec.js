@@ -119,6 +119,8 @@ function chatStub(source, label) {
         created: 0,
         historyRequests: [],
         sent: [],
+        heldConfirmations: {},
+        applyHeldConfirmations() {},
         createChat() { stub.created += 1; },
         sendChat() { stub.sent.push(stub.chatInput); stub.chatInput = ""; },
         // the components name their own history request differently

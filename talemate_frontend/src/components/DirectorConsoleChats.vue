@@ -135,6 +135,10 @@ export default {
     },
     created() {
         this.saveChatDraftDebounced = debounce((key, text) => saveDraft(window.localStorage, key, text), 300);
+        // confirmation requests for a chat that isn't shown yet (a replay
+        // after a page load arrives before the chat is selected), by chat
+        // id then confirmation id: { data, receivedAt }
+        this.heldConfirmations = {};
     },
     methods: {
         onChatInputTyped(text) {
@@ -151,7 +155,7 @@ export default {
             const stored = loadDraft(window.localStorage, key);
             const text = draftAfterKeyChange(previousKey, key, this.chatInput, stored);
             if (text && text !== stored) {
-                // the text typed so far moves with the scene (its first save)
+                // the text typed so far moves with the scene (first save, Save as)
                 saveDraft(window.localStorage, key, text);
                 if (previousKey && previousKey !== key) {
                     saveDraft(window.localStorage, previousKey, '');
@@ -159,6 +163,30 @@ export default {
             }
             this.chatInput = text;
             this.lastDraftKey = key;
+        },
+        holdConfirmation(data) {
+            const held = this.heldConfirmations[data.chat_id] || {};
+            held[data.id] = { data, receivedAt: Date.now() };
+            this.heldConfirmations[data.chat_id] = held;
+        },
+        // show the held confirmations of a chat that just got its history
+        applyHeldConfirmations(chatId) {
+            const held = this.heldConfirmations[chatId];
+            if (!held) return;
+            delete this.heldConfirmations[chatId];
+            for (const { data, receivedAt } of Object.values(held)) {
+                let timer = data.timer;
+                if (timer) {
+                    timer = Math.ceil(timer - (Date.now() - receivedAt) / 1000);
+                    if (timer <= 0) continue; // the backend gave up waiting
+                }
+                this.removeTrailingPlaceholder();
+                this.addOrUpdateConfirmRequest(data.id, data.name, data.description, timer);
+            }
+        },
+        dropHeldConfirmation(chatId, id) {
+            const held = this.heldConfirmations[chatId];
+            if (held) delete held[id];
         },
         startAskAgentChat() {
             // taken even when it is refused below, so a discarded ask leaves
@@ -181,6 +209,7 @@ export default {
             this.sendChat();
         },
         resetChatForNewScene() {
+            this.heldConfirmations = {};
             // what was typed stays as the outgoing chat's draft
             this.saveChatDraftDebounced.flush();
             this.lastDraftKey = null;
@@ -434,7 +463,11 @@ export default {
             // handle director action confirmation requests (passthrough signal)
             if(message.type === 'request_action_confirmation') {
                 const data = message.data || {};
-                if(!data.chat_id || data.chat_id !== this.activeChatId) return;
+                if(!data.chat_id) return;
+                if(data.chat_id !== this.activeChatId) {
+                    this.holdConfirmation(data);
+                    return;
+                }
                 // Remove any trailing thinking placeholder while waiting for user decision
                 this.removeTrailingPlaceholder();
                 this.addOrUpdateConfirmRequest(data.id, data.name, data.description, data.timer);
@@ -509,6 +542,11 @@ export default {
                     // the thinking placeholder while the chat still runs
                     const processing = ('processing' in message) ? !!message.processing : this.isProcessing;
                     this.chatMessages = mergeChatHistory(this.chatMessages, message.messages || [], processing);
+                    if (processing) {
+                        this.applyHeldConfirmations(message.chat_id);
+                    } else {
+                        delete this.heldConfirmations[message.chat_id];
+                    }
                     this.tokenTotal = message.token_total ?? null;
                     this.currentChatMode = message.mode || 'normal';
                     this.confirmWriteActions = (message.confirm_write_actions !== undefined) ? !!message.confirm_write_actions : true;
@@ -548,6 +586,7 @@ export default {
                 return;
             }
             if(message.action === 'chat_done') {
+                delete this.heldConfirmations[message.chat_id];
                 if(message.chat_id === this.activeChatId) {
                     this.removeTrailingPlaceholder();
                     this.isProcessing = false;
@@ -558,6 +597,7 @@ export default {
                 return;
             }
             if(message.action === 'confirm_action_processed') {
+                this.dropHeldConfirmation(message.chat_id, message.id);
                 if(message.chat_id === this.activeChatId) {
                     this.markConfirmRequestDecision(message.id, message.decision);
                     // Show a thinking placeholder immediately while backend continues

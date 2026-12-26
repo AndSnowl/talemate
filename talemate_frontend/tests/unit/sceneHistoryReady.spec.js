@@ -18,6 +18,7 @@ const app = () => ({
     $refs: { sceneMessages: { clear: vi.fn() }, generationErrorDialog: { closeAll: vi.fn() } },
     clearUxInteractions: vi.fn(),
     scrollInputIntoView: vi.fn(),
+    saveSceneDraftDebounced: { flush: vi.fn() },
 });
 
 describe('history display during scene indexing', () => {
