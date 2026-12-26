@@ -41,6 +41,7 @@ def get_session() -> Session:
         session = Session()
         handler = WebsocketHandler(None, session.queue)
         handler.memory = session.memory
+        handler.frontend_attached = False
         session.handler = handler
         _session = session
     return _session
@@ -94,7 +95,7 @@ async def websocket_endpoint(websocket):
 
     log.info("frontend attached", client_id=client_id, mode=mode)
 
-    await handler.resync()
+    await handler.resync(images_since=session.replay_images_since)
 
     disconnected = False
 
@@ -163,6 +164,10 @@ async def websocket_endpoint(websocket):
 
     # process a message from the frontend
     async def process_message(data: dict):
+        # a connection that was displaced but is still being read from
+        if not session.is_current(websocket):
+            log.debug("message from a displaced connection ignored")
+            return
         try:
             action_type = data.get("type")
 
@@ -350,6 +355,15 @@ async def websocket_endpoint(websocket):
 
         # handle disconnects
         except CONNECTION_CLOSED as exc:
+            await frontend_disconnect(exc)
+        except Exception as exc:
+            # nothing reads this connection any more: close it so the
+            # frontend reconnects instead of talking to a deaf socket
+            log.error("frontend receive loop failed", error=exc)
+            try:
+                await asyncio.wait_for(websocket.close(), timeout=1)
+            except Exception as close_exc:
+                log.debug("could not close socket", error=close_exc)
             await frontend_disconnect(exc)
 
     main_task = asyncio.create_task(handle_messages())

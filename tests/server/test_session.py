@@ -8,7 +8,7 @@ def ux_present(ux_id):
     return {
         "type": "ux",
         "id": ux_id,
-        "data": {"action": "present", "element": {"id": ux_id}},
+        "data": {"action": "present", "element": {"id": ux_id, "kind": "choice"}},
     }
 
 
@@ -221,3 +221,233 @@ async def test_attach_survives_errors_from_previous_socket():
     assert await session.attach(b, "b", "take") is True
     assert session.socket is b
     assert session.owner_id == "b"
+
+
+# --- final review fixes ---
+
+
+class Clock:
+    def __init__(self, now=1000.0):
+        self.now = now
+
+    def __call__(self):
+        return self.now
+
+
+def ux_present_kind(ux_id, kind):
+    message = ux_present(ux_id)
+    message["data"]["element"]["kind"] = kind
+    return message
+
+
+def confirmation(confirm_id, chat_id="c1", timer=30):
+    return {
+        "type": "request_action_confirmation",
+        "data": {
+            "chat_id": chat_id,
+            "id": confirm_id,
+            "name": "act",
+            "description": "do it",
+            "timer": timer,
+        },
+    }
+
+
+def test_only_awaited_ux_kinds_are_remembered():
+    memory = SessionMemory()
+    memory.record(ux_present_kind("n1", "notice"))
+    memory.record(ux_present_kind("c1", "choice"))
+    memory.record(ux_present_kind("t1", "text_input"))
+    replayed = memory.replay(False, set())
+    assert [m["id"] for m in replayed] == ["c1", "t1"]
+
+
+def test_replay_forgets_errors_that_are_no_longer_pending():
+    memory = SessionMemory()
+    memory.record(error("r1"))
+    memory.record(error("r2"))
+    memory.replay(False, {"r2"})
+    # r1 resolved: even if its id came back it is gone from memory
+    assert [m["data"]["request_id"] for m in memory.replay(False, {"r1", "r2"})] == [
+        "r2"
+    ]
+
+
+def test_confirmation_replayed_with_remaining_time():
+    clock = Clock()
+    memory = SessionMemory(clock=clock)
+    memory.record(confirmation("x1", timer=30))
+    clock.now += 12
+    replayed = memory.replay(False, set())
+    assert len(replayed) == 1
+    assert replayed[0]["type"] == "request_action_confirmation"
+    assert replayed[0]["data"]["timer"] == 18
+    assert replayed[0]["resync"] is True
+    # the stored message keeps its original timer
+    assert memory.replay(False, set())[0]["data"]["timer"] == 18
+
+
+def test_confirmation_without_timer_keeps_no_timer():
+    clock = Clock()
+    memory = SessionMemory(clock=clock)
+    memory.record(confirmation("x1", timer=0))
+    clock.now += 500
+    assert memory.replay(False, set())[0]["data"]["timer"] == 0
+
+
+def test_expired_confirmation_is_not_replayed():
+    clock = Clock()
+    memory = SessionMemory(clock=clock)
+    memory.record(confirmation("x1", timer=10))
+    clock.now += 11
+    assert memory.replay(False, set()) == []
+
+
+def test_processed_confirmation_is_forgotten():
+    memory = SessionMemory()
+    memory.record(confirmation("x1"))
+    memory.record(confirmation("x2"))
+    memory.record(
+        {
+            "type": "director",
+            "action": "confirm_action_processed",
+            "chat_id": "c1",
+            "id": "x1",
+            "decision": "confirm",
+        }
+    )
+    assert [m["data"]["id"] for m in memory.replay(False, set())] == ["x2"]
+
+
+def test_chat_done_forgets_that_chats_confirmations():
+    memory = SessionMemory()
+    memory.record(confirmation("x1", chat_id="c1"))
+    memory.record(confirmation("x2", chat_id="c2"))
+    memory.record({"type": "director", "action": "chat_done", "chat_id": "c1"})
+    assert [m["data"]["id"] for m in memory.replay(False, set())] == ["x2"]
+
+
+def test_clear_scene_forgets_confirmations():
+    memory = SessionMemory()
+    memory.record(confirmation("x1"))
+    memory.clear_scene()
+    assert memory.replay(False, set()) == []
+
+
+def test_replay_order_puts_images_last():
+    memory = SessionMemory()
+    memory.record(image("i1"))
+    memory.record({"type": "request_input", "message": "?"})
+    memory.record(confirmation("x1"))
+    memory.record(error("r1"))
+    memory.record(ux_present_kind("u1", "choice"))
+    replayed = memory.replay(True, {"r1"})
+    assert [m["type"] for m in replayed] == [
+        "ux",
+        "generation_error",
+        "request_action_confirmation",
+        "request_input",
+        "image_generated",
+    ]
+
+
+def test_replay_images_since_a_time():
+    clock = Clock()
+    memory = SessionMemory(clock=clock)
+    for i in range(5):
+        memory.record(image(f"i{i}"))
+        clock.now += 10
+    # images recorded at 1000, 1010, 1020, 1030, 1040
+    replayed = memory.replay(False, set(), images_since=1020)
+    assert [m["data"]["request"]["id"] for m in replayed] == ["i2", "i3", "i4"]
+    assert len(memory.replay(False, set())) == 5
+
+
+class GatedCloseSocket(FakeSocket):
+    """A half-open socket: `close` waits for the close handshake forever
+    (until `release`)."""
+
+    def __init__(self):
+        super().__init__()
+        self.release = asyncio.Event()
+
+    async def close(self):
+        await self.release.wait()
+        self.closed = True
+
+
+async def test_attach_does_not_wait_for_the_previous_socket_to_close():
+    session = Session()
+    a, b = GatedCloseSocket(), FakeSocket()
+    await session.attach(a, "a", "take")
+    assert await asyncio.wait_for(session.attach(b, "b", "take"), 0.5) is True
+    assert session.socket is b
+    # the notice still goes out, and the close finishes when it can
+    await asyncio.sleep(0)
+    assert a.sent == [TAKEN_OVER]
+    a.release.set()
+    await asyncio.sleep(0.01)
+    assert a.closed
+
+
+async def test_superseded_attach_does_not_drain_the_new_connections_resync():
+    session = Session()
+    a, b, c = GatedCloseSocket(), FakeSocket(), FakeSocket()
+    await session.attach(a, "a", "take")
+
+    b_attach = asyncio.create_task(session.attach(b, "b", "take"))
+    await asyncio.sleep(0)
+    assert await session.attach(c, "c", "take") is True
+    resync = {"type": "system", "id": "session.attached"}
+    session.queue.put_nowait(resync)
+
+    a.release.set()
+    assert await b_attach is False
+    assert session.socket is c
+    assert session.queue.get_nowait() is resync
+
+
+class Handler:
+    frontend_attached = None
+
+
+async def test_attach_and_detach_switch_frontend_delivery():
+    session = Session()
+    session.handler = Handler()
+    a = FakeSocket()
+    await session.attach(a, "a", "take")
+    assert session.handler.frontend_attached is True
+    session.detach(a)
+    assert session.handler.frontend_attached is False
+
+
+async def test_resume_replays_images_from_shortly_before_the_drop():
+    clock = Clock()
+    session = Session(clock=clock)
+    a1, a2 = FakeSocket(), FakeSocket()
+    await session.attach(a1, "a", "take")
+    assert session.replay_images_since is None
+    clock.now = 2000.0
+    session.detach(a1)
+    clock.now = 5000.0
+    await session.attach(a2, "a", "resume")
+    assert session.replay_images_since == 2000.0 - 60
+
+
+async def test_resume_over_a_still_current_socket_counts_from_now():
+    clock = Clock(3000.0)
+    session = Session(clock=clock)
+    a1, a2 = FakeSocket(), FakeSocket()
+    await session.attach(a1, "a", "take")
+    await session.attach(a2, "a", "resume")
+    assert session.replay_images_since == 3000.0 - 60
+
+
+async def test_take_replays_the_last_images():
+    clock = Clock()
+    session = Session(clock=clock)
+    a, b = FakeSocket(), FakeSocket()
+    await session.attach(a, "a", "take")
+    session.detach(a)
+    await session.attach(b, "b", "take")
+    assert session.replay_images_since is None

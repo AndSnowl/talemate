@@ -73,6 +73,9 @@ class WebsocketHandler(SceneAssetsBatchingMixin, Receiver):
         # the outgoing messages a reattaching frontend needs again; the
         # session replaces it with its own (`talemate.server.api.get_session`)
         self.memory = SessionMemory()
+        # whether a frontend connection reads `out_queue`; the session turns
+        # it off while none is attached (then messages are only recorded)
+        self.frontend_attached = True
         # the fantasymate world the `worlds` router has open, one per
         # session (`talemate.world.World`, set by `WorldsPlugin`)
         self.world = None
@@ -258,8 +261,13 @@ class WebsocketHandler(SceneAssetsBatchingMixin, Receiver):
             {"type": "system", "id": "scene.closed", "data": {"hidden": True}}
         )
 
-    async def resync(self):
-        """Bring a frontend that just attached up to date with the session."""
+    async def resync(self, images_since: float | None = None):
+        """
+        Bring a frontend that just attached up to date with the session.
+
+        `images_since`: replay only the images recorded since then (a
+        resume), `None` for all the ones kept (a fresh page).
+        """
         scene_active = bool(self.scene and self.scene.active)
         self.queue_put(
             {
@@ -306,7 +314,9 @@ class WebsocketHandler(SceneAssetsBatchingMixin, Receiver):
                     log.error("plugin resync", error=traceback.format_exc())
 
         for message in self.memory.replay(
-            self.waiting_for_input, pending_generation_error_ids()
+            self.waiting_for_input,
+            pending_generation_error_ids(),
+            images_since=images_since,
         ):
             self.queue_put(message, record=False)
 
@@ -314,6 +324,10 @@ class WebsocketHandler(SceneAssetsBatchingMixin, Receiver):
         memory = getattr(self, "memory", None)
         if record and memory is not None:
             memory.record(data)
+        if not getattr(self, "frontend_attached", True):
+            # nobody reads the queue; an attach resyncs from the scene and
+            # the memory instead
+            return
         # Get the current event loop
         loop = asyncio.get_event_loop()
         # Schedule the put coroutine to run as soon as possible
