@@ -4,7 +4,6 @@ import json
 import re
 from pathlib import Path
 
-from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import expect
 
 from e2e.seed import open_scene, seed_scene_without_world
@@ -48,37 +47,23 @@ def _uploads(page, kind="upload_scene_asset"):
 
 
 def _open_world(page, tab_name):
-    """World Editor > tab; a late resync can switch back to Story, so retry."""
+    """World Editor > tab."""
     main = page.locator("main.v-main")
     tab = main.get_by_role("tab", name=tab_name, exact=True)
-    for _ in range(10):
-        page.get_by_test_id("bottom-nav-world-editor").click()
-        try:
-            expect(main).to_have_attribute("data-tab", "world", timeout=3_000)
-            tab.click(timeout=3_000)
-            expect(tab).to_have_attribute("aria-selected", "true", timeout=3_000)
-            return main
-        except (AssertionError, PlaywrightError):
-            continue
-    raise AssertionError(f"could not open World Editor > {tab_name}")
+    page.get_by_test_id("bottom-nav-world-editor").click()
+    expect(main).to_have_attribute("data-tab", "world", timeout=TIMEOUT_MS)
+    tab.click()
+    expect(tab).to_have_attribute("aria-selected", "true", timeout=TIMEOUT_MS)
+    return main
 
 
 def _pick_character(page):
     left = page.get_by_test_id("drawer-scene")
-    main = page.locator("main.v-main")
-    for _ in range(10):
-        _open_world(page, "Characters")
-        page.get_by_test_id("drawer-toggle-left").click()
-        expect(left).to_have_class(ACTIVE, timeout=10_000)
-        left.get_by_text("Elara").locator("visible=true").first.click()
-        try:
-            expect(left).not_to_have_class(ACTIVE, timeout=3_000)
-            if main.get_attribute("data-tab") == "world":
-                break
-        except AssertionError:
-            if main.get_attribute("data-tab") == "world":
-                raise
-            left.get_by_test_id("drawer-close").click()
+    main = _open_world(page, "Characters")
+    page.get_by_test_id("drawer-toggle-left").click()
+    expect(left).to_have_class(ACTIVE, timeout=10_000)
+    left.get_by_text("Elara").locator("visible=true").first.click()
+    expect(left).not_to_have_class(ACTIVE, timeout=10_000)
     expect(main.locator(".cover-image[aria-label]")).to_be_visible(timeout=TIMEOUT_MS)
     return main
 
@@ -219,3 +204,28 @@ def test_upload_buttons_are_tap_sized_on_phone(app, phone_page):
     tile_btn = main.locator(".dropzone-card").first.get_by_test_id("upload-image")
     expect(tile_btn).to_be_visible(timeout=TIMEOUT_MS)
     assert tile_btn.bounding_box()["height"] >= 40
+
+
+def test_cover_hint_wording_follows_the_pointer(app, phone_page):
+    page = phone_page
+    _scene(app, page)
+    _open_world(page, "Scene")
+    page.get_by_test_id("drawer-toggle-left").click()
+    left = page.get_by_test_id("drawer-scene")
+    expect(left).to_have_class(ACTIVE, timeout=10_000)
+    hint = left.locator(".drop-hint")
+    expect(hint.first).to_be_visible(timeout=TIMEOUT_MS)
+    text = hint.first.inner_text()
+    assert text.startswith("Tap to upload or paste"), text
+    assert "drag" not in text and "Click" not in text, text
+
+
+def test_cover_hint_on_a_mouse_says_click_and_drag(app, page):
+    page.set_viewport_size({"width": 1400, "height": 900})
+    open_scene(page, seed_scene_without_world(app.root, project=TITLE))
+    page.get_by_role("tab", name="World Editor").click()
+    main = page.locator("main.v-main")
+    main.get_by_role("tab", name="Scene", exact=True).click()
+    hint = page.locator(".cover-image .drop-hint").first
+    expect(hint).to_be_visible(timeout=TIMEOUT_MS)
+    assert hint.inner_text().startswith("Click to upload, or drag, drop or paste")

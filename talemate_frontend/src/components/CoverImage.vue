@@ -15,10 +15,10 @@
             <v-card-text v-if="allowUpdate && !compact" class="drop-hint text-center">
                 <v-icon size="48" color="primary">mdi-upload</v-icon>
                 <div class="text-body-small text-medium-emphasis" v-if="type === 'character' && target">
-                    {{ $vuetify.display.mobile ? 'Tap to upload or paste' : 'Tap to upload, or drag, drop or paste' }} an image to update <span class="text-primary">{{ target.name }}</span>'s main image.
+                    {{ uploadHint }} an image to update <span class="text-primary">{{ target.name }}</span>'s main image.
                 </div>
                 <div class="text-body-small text-medium-emphasis" v-else>
-                    {{ $vuetify.display.mobile ? 'Tap to upload or paste' : 'Tap to upload, or drag, drop or paste' }} an image to update <span class="text-primary">the scene's</span> cover image.
+                    {{ uploadHint }} an image to update <span class="text-primary">the scene's</span> cover image.
                 </div>
             </v-card-text>
         </v-card>
@@ -116,6 +116,10 @@ export default {
         originalSrc() {
             if (!this.base64 || !this.media_type) return null;
             return `data:${this.media_type};base64,${this.base64}`;
+        },
+        // the verb follows the pointer; drag and drop is a mouse thing
+        uploadHint() {
+            return this.touch ? 'Tap to upload or paste' : 'Click to upload, or drag, drop or paste';
         },
         displaySrc() {
             return this.croppedSrc || this.originalSrc;
