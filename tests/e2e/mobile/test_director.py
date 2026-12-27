@@ -325,3 +325,27 @@ def test_director_tap_targets_are_40px(app, phone_page):
     drawer.get_by_role("tab", name="Chat").click()
     send = drawer.get_by_role("button", name="Send")
     assert send.bounding_box()["height"] >= 40
+
+
+def test_chat_send_without_an_open_socket_keeps_the_text(app, phone_page):
+    page = phone_page
+    drawer, chat_id = _open_director(app, page)
+    _history(page, chat_id, _messages(2))
+    box = drawer.locator(".chats-root textarea").first
+    _mark_ready(page)
+    expect(box).to_be_enabled(timeout=TIMEOUT_MS)
+    box.fill("A long instruction I must not lose")
+    page.evaluate(
+        """() => {
+            const s = (window.__e2eSockets || []).filter(
+                (x) => x.readyState === WebSocket.OPEN && x.protocol !== "vite-hmr"
+            ).pop();
+            Object.defineProperty(s, "readyState", { get: () => WebSocket.CLOSED });
+        }"""
+    )
+    drawer.get_by_role("button", name="Send").click()
+    expect(page.get_by_text("Not connected", exact=False)).to_be_visible(timeout=10_000)
+    expect(page.get_by_text("your text is kept", exact=False)).to_be_visible()
+    expect(box).to_have_value("A long instruction I must not lose")
+    # no optimistic bubble for a message that never went out
+    expect(drawer.get_by_text("A long instruction I must not lose")).to_have_count(0)

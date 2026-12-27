@@ -81,6 +81,8 @@ export default {
         'getWebsocket',
         'registerMessageHandler',
         'unregisterMessageHandler',
+        'notifyError',
+        'checkConnection',
     ],
     props: {
         scene: Object,
@@ -428,6 +430,13 @@ export default {
         },
         sendChat() {
             if(!this.chatInput || !this.activeChatId) return;
+            // a send on a socket that is not open is dropped: keep the text
+            const socket = this.getWebsocket();
+            if(!socket || socket.readyState !== WebSocket.OPEN) {
+                if(this.notifyError) this.notifyError('Not connected \u2014 your text is kept.');
+                if(this.checkConnection) this.checkConnection();
+                return;
+            }
             const message = this.chatInput;
             this.chatInput = '';
             this.saveChatDraftDebounced.cancel();

@@ -1361,6 +1361,8 @@ export default {
       sendConfigSave: (config, options) => this.sendConfigSave(config, options),
       openAppConfig: this.openAppConfig,
       notifyError: (error) => this.uxErrorHandler(error),
+      // look for a dead socket now / connect again
+      checkConnection: () => this.onPageShown(),
       openAgentActionOverrides: (options) => this.$refs.agentActionOverrides?.open(options),
       settingsDirty: () => this.appSettingsDirty,
       openSceneRevisions: (options) => this.$refs.sceneRevisions.open(options),
