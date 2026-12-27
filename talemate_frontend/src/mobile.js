@@ -19,12 +19,14 @@ export function drawerWidth(px, viewportWidth) {
   return Math.min(px, Math.round(viewportWidth * 0.9));
 }
 
-export function bottomNavItems({ sceneActive }) {
+// `playthroughActive`: a replay refuses to open the director, so that item is
+// a dead tap while it runs.
+export function bottomNavItems({ sceneActive, playthroughActive = false }) {
   const needsScene = !sceneActive;
   return [
     { key: 'story', label: 'Story', icon: 'mdi-script', disabled: needsScene },
     { key: 'world-editor', label: 'World Editor', icon: 'mdi-earth-box', disabled: needsScene },
-    { key: 'director', label: 'Director', icon: 'mdi-bullhorn', disabled: needsScene },
+    { key: 'director', label: 'Director', icon: 'mdi-bullhorn', disabled: needsScene || !!playthroughActive },
     { key: 'settings', label: 'Settings', icon: 'mdi-cog', disabled: false },
     { key: 'more', label: 'More', icon: 'mdi-dots-horizontal', disabled: false },
   ];

@@ -28,6 +28,11 @@ describe("mobile helpers", () => {
         expect(bottomNavItems({ sceneActive: true }).some((i) => i.disabled)).toBe(false);
     });
 
+    it("bottomNavItems disables only Director during a playthrough", () => {
+        const items = bottomNavItems({ sceneActive: true, playthroughActive: true });
+        expect(items.map((i) => i.disabled)).toEqual([false, false, true, false, false]);
+    });
+
     it("navTarget maps keys", () => {
         expect(navTarget("settings")).toEqual({ tab: "settings" });
         expect(navTarget("story")).toEqual({ tab: "main" });

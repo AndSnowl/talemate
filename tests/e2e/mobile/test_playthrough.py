@@ -96,3 +96,11 @@ def test_toolbar_no_overflow(app, phone_page):
     assert phone_page.evaluate(
         "document.documentElement.scrollWidth <= document.documentElement.clientWidth"
     )
+
+
+def test_bottom_nav_director_disabled_during_playthrough(app, phone_page):
+    _playthrough(app, phone_page)
+    director = phone_page.get_by_test_id("bottom-nav-director")
+    expect(director).to_be_disabled()
+    # the rest of the bar still works
+    expect(phone_page.get_by_test_id("bottom-nav-settings")).to_be_enabled()

@@ -1138,7 +1138,7 @@ export default {
     bottomItems() {
       // a scene still loading is not navigable yet: the load's end resets the
       // World Editor, which would undo a tab picked meanwhile
-      return bottomNavItems({ sceneActive: this.sceneActive && !this.loading }).map(item => ({
+      return bottomNavItems({ sceneActive: this.sceneActive && !this.loading, playthroughActive: !!this.playthroughActive }).map(item => ({
         ...item,
         badge: item.key === 'settings' && !!this.appSettingsDirty,
       }));
