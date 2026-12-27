@@ -12,7 +12,11 @@
             <!-- update world state -->
             <v-list-item density="compact" prepend-icon="mdi-refresh" @click="updateWorlState($event)">
                 <v-list-item-title>Update world snapshot</v-list-item-title>
-                <v-list-item-subtitle>{{ primaryModifierLabel }}+click to add instructions or wipe and start fresh</v-list-item-subtitle>
+                <v-list-item-subtitle v-if="!touch">{{ primaryModifierLabel }}+click to add instructions or wipe and start fresh</v-list-item-subtitle>
+                <v-list-item-subtitle v-else>Or add instructions or wipe and start fresh</v-list-item-subtitle>
+                <template v-if="touch" #append>
+                    <TouchVariantButton label="Update world snapshot with instructions or wipe it" @activate="updateWorlState(PRIMARY_MODIFIER_EVENT)" />
+                </template>
             </v-list-item>
 
             <!-- track state -->
@@ -133,7 +137,9 @@
 import ContextualGenerateFromTopic from './ContextualGenerateFromTopic.vue';
 import QuickCreateStateReinforcement from './QuickCreateStateReinforcement.vue';
 import WorldStateRefreshDialog from './WorldStateRefreshDialog.vue';
-import { primaryModifierLabel } from '@/utils/keyboardModifiers';
+import TouchVariantButton from './TouchVariantButton.vue';
+import { isTouch } from '@/mobile.js';
+import { primaryModifierLabel, PRIMARY_MODIFIER_EVENT } from '@/utils/keyboardModifiers';
 
 export default {
     name: 'SceneToolsWorld',
@@ -141,6 +147,7 @@ export default {
         ContextualGenerateFromTopic,
         QuickCreateStateReinforcement,
         WorldStateRefreshDialog,
+        TouchVariantButton,
     },
     props: {
         disabled: Boolean,
@@ -155,6 +162,8 @@ export default {
                 { "title": "Conversation Context", "value": "conversation-context", "props": { "subtitle": "Insert into conversation context for this character" } },
             ],
             primaryModifierLabel,
+            PRIMARY_MODIFIER_EVENT,
+            touch: isTouch(),
         }
     },
     inject: [

@@ -10,12 +10,18 @@
             <v-list-item v-for="npcName in npcCharacters" :key="npcName"
                 @click="(ev) => { actionGenerateActingAction(ev, null, {character: npcName}) }" prepend-icon="mdi-comment-account-outline">
                 <v-list-item-title>Actor Action ({{ npcName }})</v-list-item-title>
-                <v-list-item-subtitle>Generate Actor Action <v-chip variant="text" color="highlight5" class="ml-1" size="x-small">{{ primaryModifierLabel }}: Provide direction</v-chip></v-list-item-subtitle>
+                <template v-if="touch" #append>
+                    <TouchVariantButton :label="`Actor Action (${npcName}) with instructions`" @activate="actionGenerateActingAction(PRIMARY_MODIFIER_EVENT, null, {character: npcName})" />
+                </template>
+                <v-list-item-subtitle>Generate Actor Action <v-chip v-if="!touch" variant="text" color="highlight5" class="ml-1" size="x-small">{{ primaryModifierLabel }}: Provide direction</v-chip></v-list-item-subtitle>
             </v-list-item>
 
             <v-list-item @click="actionGenerateActingAction" prepend-icon="mdi-comment-text-outline">
                 <v-list-item-title>Actor Action</v-list-item-title>
-                <v-list-item-subtitle>Generate Actor Action <v-chip variant="text" color="highlight5" class="ml-1" size="x-small">{{ primaryModifierLabel }}: Provide direction</v-chip></v-list-item-subtitle>
+                <template v-if="touch" #append>
+                    <TouchVariantButton label="Actor Action with instructions" @activate="actionGenerateActingAction(PRIMARY_MODIFIER_EVENT)" />
+                </template>
+                <v-list-item-subtitle>Generate Actor Action <v-chip v-if="!touch" variant="text" color="highlight5" class="ml-1" size="x-small">{{ primaryModifierLabel }}: Provide direction</v-chip></v-list-item-subtitle>
             </v-list-item>
 
             <SceneToolsShortcutItems
@@ -43,13 +49,16 @@
 <script>
 import RequestInput from './RequestInput.vue';
 import SceneToolsShortcutItems from './SceneToolsShortcutItems.vue';
-import { isPrimaryModifier, primaryModifierLabel } from '@/utils/keyboardModifiers';
+import TouchVariantButton from './TouchVariantButton.vue';
+import { isTouch } from '@/mobile.js';
+import { isPrimaryModifier, primaryModifierLabel, PRIMARY_MODIFIER_EVENT } from '@/utils/keyboardModifiers';
 
 export default {
     name: "SceneToolsActor",
     components: {
         RequestInput,
         SceneToolsShortcutItems,
+        TouchVariantButton,
     },
     props: {
         npcCharacters: Array,
@@ -72,6 +81,8 @@ export default {
     data() {
         return {
             primaryModifierLabel,
+            PRIMARY_MODIFIER_EVENT,
+            touch: isTouch(),
         }
     },
     methods: {

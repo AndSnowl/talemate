@@ -9,8 +9,11 @@
         :ripple="canRun(row)"
         @click="(ev) => { runShortcut(ev, row) }"
     >
-        <v-list-item-title>{{ rowTitle(row) }} <v-chip variant="text" color="highlight5" class="ml-1" size="x-small">{{ primaryModifierLabel }}: Edit</v-chip></v-list-item-title>
+        <v-list-item-title>{{ rowTitle(row) }} <v-chip v-if="!touch" variant="text" color="highlight5" class="ml-1" size="x-small">{{ primaryModifierLabel }}: Edit</v-chip></v-list-item-title>
         <v-list-item-subtitle v-if="rowBlockedReason(row)">{{ rowBlockedReason(row) }}</v-list-item-subtitle>
+        <template v-if="touch" #append>
+            <TouchVariantButton :label="`Edit shortcut ${rowTitle(row)}`" icon="mdi-pencil-outline" @activate="$emit('edit', row.shortcut)" />
+        </template>
     </v-list-item>
 
     <v-divider></v-divider>
@@ -53,11 +56,14 @@
 </template>
 
 <script>
+import TouchVariantButton from './TouchVariantButton.vue';
+import { isTouch } from '@/mobile.js';
 import { isPrimaryModifier, primaryModifierLabel } from '@/utils/keyboardModifiers';
 import { expandShortcutEntries, shortcutTemplatesForSection } from '@/utils/sceneToolShortcuts';
 
 export default {
     name: 'SceneToolsShortcutItems',
+    components: { TouchVariantButton },
     props: {
         section: String,
         catalog: {
@@ -86,6 +92,7 @@ export default {
     data() {
         return {
             primaryModifierLabel,
+            touch: isTouch(),
         }
     },
     computed: {

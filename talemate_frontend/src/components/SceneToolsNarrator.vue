@@ -16,10 +16,13 @@
                 @click="actionProgress" 
                 prepend-icon="mdi-script-text-play"
             >
-                <v-list-item-title>Progress Story <v-chip variant="text" color="highlight5" class="ml-1" size="x-small">{{ primaryModifierLabel }}: Provide direction</v-chip></v-list-item-title>
+                <v-list-item-title>Progress Story <v-chip v-if="!touch" variant="text" color="highlight5" class="ml-1" size="x-small">{{ primaryModifierLabel }}: Provide direction</v-chip></v-list-item-title>
                 <v-btn @click.stop="(e) => { actionProgress(e, PROGRESS_SHORTCUT_MINOR) }" variant="tonal" color="highlight2" class="mr-1" size="x-small" :prepend-icon="'mdi-dice-multiple'">Minor</v-btn>
                 <v-btn @click.stop="(e) => { actionProgress(e, PROGRESS_SHORTCUT_MAJOR) }" variant="tonal" color="highlight2" class="mr-1" size="x-small" :prepend-icon="'mdi-dice-multiple'">Major</v-btn>
                 <v-btn @click.stop="(e) => { actionProgress(e, PROGRESS_SHORTCUT_CURVEBALL) }" variant="tonal" color="highlight2" size="x-small" :prepend-icon="'mdi-dice-multiple'">Curveball</v-btn>
+                <template v-if="touch" #append>
+                    <TouchVariantButton label="Progress Story with instructions" @activate="actionProgress(PRIMARY_MODIFIER_EVENT)" />
+                </template>
             </v-list-item>
 
             <!-- Environment -->
@@ -28,7 +31,10 @@
                 @click="actionNarrateEnvironment" 
                 prepend-icon="mdi-waves"
             >
-                <v-list-item-title>Narrate Environment <v-chip variant="text" color="highlight5" class="ml-1" size="x-small">{{ primaryModifierLabel }}: Provide direction</v-chip></v-list-item-title>
+                <v-list-item-title>Narrate Environment <v-chip v-if="!touch" variant="text" color="highlight5" class="ml-1" size="x-small">{{ primaryModifierLabel }}: Provide direction</v-chip></v-list-item-title>
+                <template v-if="touch" #append>
+                    <TouchVariantButton label="Narrate Environment with instructions" @activate="actionNarrateEnvironment(PRIMARY_MODIFIER_EVENT)" />
+                </template>
             </v-list-item>
 
             <!-- Look at Scene -->
@@ -37,7 +43,10 @@
                 @click="actionLookAtScene" 
                 prepend-icon="mdi-image-filter-hdr"
             >
-                <v-list-item-title>Look at Scene <v-chip variant="text" color="highlight5" class="ml-1" size="x-small">{{ primaryModifierLabel }}: Provide direction</v-chip></v-list-item-title>
+                <v-list-item-title>Look at Scene <v-chip v-if="!touch" variant="text" color="highlight5" class="ml-1" size="x-small">{{ primaryModifierLabel }}: Provide direction</v-chip></v-list-item-title>
+                <template v-if="touch" #append>
+                    <TouchVariantButton label="Look at Scene with instructions" @activate="actionLookAtScene(PRIMARY_MODIFIER_EVENT)" />
+                </template>
             </v-list-item>
 
             <!-- Look at NPCs -->
@@ -47,7 +56,10 @@
                 @click="(ev) => { actionLookAtCharacter(ev, null, {character: npc_name}) }" 
                 prepend-icon="mdi-account-eye"
             >
-                <v-list-item-title>Look at {{ npc_name }} <v-chip variant="text" color="highlight5" class="ml-1" size="x-small">{{ primaryModifierLabel }}: Provide direction</v-chip></v-list-item-title>
+                <v-list-item-title>Look at {{ npc_name }} <v-chip v-if="!touch" variant="text" color="highlight5" class="ml-1" size="x-small">{{ primaryModifierLabel }}: Provide direction</v-chip></v-list-item-title>
+                <template v-if="touch" #append>
+                    <TouchVariantButton :label="`Look at ${npc_name} with instructions`" @activate="actionLookAtCharacter(PRIMARY_MODIFIER_EVENT, null, {character: npc_name})" />
+                </template>
             </v-list-item>
 
             <!-- Query -->
@@ -90,7 +102,9 @@
 <script>
 import RequestInput from './RequestInput.vue';
 import SceneToolsShortcutItems from './SceneToolsShortcutItems.vue';
-import { isPrimaryModifier, primaryModifierLabel } from '@/utils/keyboardModifiers';
+import TouchVariantButton from './TouchVariantButton.vue';
+import { isTouch } from '@/mobile.js';
+import { isPrimaryModifier, primaryModifierLabel, PRIMARY_MODIFIER_EVENT } from '@/utils/keyboardModifiers';
 
 const PROGRESS_SHORTCUT_MINOR = "Introduce a minor change to the story.";
 const PROGRESS_SHORTCUT_MAJOR = "Introduce a major shift in the story.";
@@ -101,6 +115,7 @@ export default {
     components: {
         RequestInput,
         SceneToolsShortcutItems,
+        TouchVariantButton,
     },
     props: {
         npcCharacters: Array,
@@ -126,6 +141,8 @@ export default {
             PROGRESS_SHORTCUT_MAJOR,
             PROGRESS_SHORTCUT_CURVEBALL,
             primaryModifierLabel,
+            PRIMARY_MODIFIER_EVENT,
+            touch: isTouch(),
         }
     },
     methods: {

@@ -35,6 +35,7 @@
             </div>
             <div v-else>
                 <v-btn v-if="hasSourceEntries" :disabled="editing || locked" prepend-icon="mdi-refresh" color="primary" @click="(ev) => regenerateEntry(isPrimaryModifier(ev))">Regenerate</v-btn>
+                <v-btn v-if="hasSourceEntries && touch" :disabled="editing || locked" prepend-icon="mdi-text-box-edit-outline" color="primary" @click="regenerateEntry(true)">Regenerate with instructions</v-btn>
                 <v-btn v-if="hasSourceEntries" :disabled="editing || locked" color="primary" prepend-icon="mdi-magnify-expand" @click="toggleSourceEntries">{{ entry.source_entries ? 'Collapse' : 'Inspect' }}</v-btn>
                 <v-btn v-if="hasSourceEntries" :disabled="editing || locked" prepend-icon="mdi-clock-plus-outline" color="primary" @click="insertingTimePassage = true">Time Passage</v-btn>
                 <ConfirmActionInline
@@ -89,6 +90,7 @@
 <script>
 
 import { SceneTextParser } from '@/utils/sceneMessageRenderer';
+import { isTouch } from '@/mobile.js';
 import { isPrimaryModifier } from '@/utils/keyboardModifiers';
 import { MAX_CONTENT_WIDTH } from '@/constants/layout';
 import ContextualGenerate from './ContextualGenerate.vue';
@@ -130,6 +132,7 @@ export default {
     },
     data() {
         return {
+            touch: isTouch(),
             editing: false,
             hovered: false,
             pendingDelete: false,

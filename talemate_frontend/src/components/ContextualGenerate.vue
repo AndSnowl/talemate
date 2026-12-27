@@ -68,11 +68,14 @@
                 <v-btn v-bind="props" color="primary" @click.stop="open" variant="text" prepend-icon="mdi-auto-fix" :disabled="disabled">Generate</v-btn>
             </template>
         </v-tooltip>
+        <TouchVariantButton :disabled="disabled" label="Generate with instructions" @activate="open(PRIMARY_MODIFIER_EVENT)" />
+        <TouchVariantButton v-if="rewriteEnabled && original" :disabled="disabled" label="Rewrite the original" icon="mdi-pencil-outline" @activate="open(ALT_MODIFIER_EVENT)" />
     </v-sheet>
 </template>
 <script>
 import { newUuid } from '@/utils/uuid';
-import { isPrimaryModifier } from '@/utils/keyboardModifiers';
+import TouchVariantButton from './TouchVariantButton.vue';
+import { isPrimaryModifier, PRIMARY_MODIFIER_EVENT, ALT_MODIFIER_EVENT } from '@/utils/keyboardModifiers';
 
 // In-memory (non-persistent) per-uid selection memory, capped to 100 entries.
 // Uses Map insertion order as an LRU: re-setting a key moves it to the end.
@@ -99,6 +102,7 @@ function getRememberedLengthForUid(uid) {
 
 export default {
     name: 'ContextualGenerate',
+    components: { TouchVariantButton },
     props: {
         uid: {
             type: String,
@@ -181,6 +185,8 @@ export default {
     },
     data() {
         return {
+            PRIMARY_MODIFIER_EVENT,
+            ALT_MODIFIER_EVENT,
             dialog: false,
             instructions: "",
             withInstructions: false,

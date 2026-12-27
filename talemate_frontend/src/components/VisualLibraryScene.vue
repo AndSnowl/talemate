@@ -50,6 +50,12 @@
             </v-tooltip>
             Analyze
           </v-btn>
+          <TouchVariantButton
+            v-if="selectedId"
+            :disabled="!analysisAvailable || analyzing"
+            label="Analyze with instructions"
+            @activate="handleAnalyzeClick(PRIMARY_MODIFIER_EVENT)"
+          />
           <v-btn 
             v-if="analyzing"
             variant="text" 
@@ -170,13 +176,14 @@ import ConfirmActionPrompt from './ConfirmActionPrompt.vue';
 import VisualLibraryUpload from './VisualLibraryUpload.vue';
 import VisualAssetsTree from './VisualAssetsTree.vue';
 import { debounce } from 'lodash';
-import { isPrimaryModifier, primaryModifierLabel } from '@/utils/keyboardModifiers';
+import TouchVariantButton from './TouchVariantButton.vue';
+import { isPrimaryModifier, primaryModifierLabel, PRIMARY_MODIFIER_EVENT } from '@/utils/keyboardModifiers';
 import { VIS_TYPE, FORMAT_TYPE } from '@/constants/visual';
 
 export default {
   name: 'VisualLibraryScene',
   emits: ['open-generate', 'open-iterate', 'update:open-nodes', 'update:active-nodes', 'update:selected-id'],
-  components: { VisualImageView, ConfirmActionPrompt, VisualLibraryUpload, VisualAssetsTree },
+  components: { VisualImageView, ConfirmActionPrompt, VisualLibraryUpload, VisualAssetsTree, TouchVariantButton },
   inject: ['getWebsocket', 'registerMessageHandler', 'unregisterMessageHandler', 'requestSceneAssets'],
   props: {
     scene: { type: Object, required: false, default: () => ({}) },
@@ -190,6 +197,7 @@ export default {
   data() {
     return {
       primaryModifierLabel,
+      PRIMARY_MODIFIER_EVENT,
       base64ById: {},
       assetSearchInput: '',
       assetSearch: '',

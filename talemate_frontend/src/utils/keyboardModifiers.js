@@ -17,3 +17,8 @@ export function isPrimaryModifier(event) {
 
 // Human-readable label for the primary modifier, for use in tooltips.
 export const primaryModifierLabel = isMac ? 'Cmd' : 'Ctrl';
+
+// A stand-in event for the touch buttons that run the "hold Ctrl/Cmd" (or
+// Alt) variant of an action: handlers read `ctrlKey`/`metaKey`/`altKey`.
+export const PRIMARY_MODIFIER_EVENT = Object.freeze({ ctrlKey: true, preventDefault() {}, stopPropagation() {} });
+export const ALT_MODIFIER_EVENT = Object.freeze({ altKey: true, preventDefault() {}, stopPropagation() {} });

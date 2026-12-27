@@ -165,6 +165,21 @@
                     </template>
                 </v-tooltip>
 
+                <!-- touch: no Ctrl/Alt to hold, so the variants are menu entries -->
+                <v-menu v-if="touch">
+                    <template v-slot:activator="{ props }">
+                        <v-btn class="hotkey" v-bind="props" :disabled="appBusy || !appReady || !canRegenerate"
+                            data-testid="regenerate-more" aria-label="More regenerate options" icon>
+                            <v-icon>mdi-dots-vertical</v-icon>
+                        </v-btn>
+                    </template>
+                    <v-list density="comfortable">
+                        <v-list-item v-for="option in touchRegenOptions" :key="option.key"
+                            :data-testid="`regenerate-${option.key}`" :title="option.title" min-height="48"
+                            @click="startRegenerate(option)" />
+                    </v-list>
+                </v-menu>
+
 
                 <v-tooltip v-if="commandActive" location="top"
                     text="Abort / end action.">
@@ -423,6 +438,15 @@ export default {
             // touch: tooltips that set their own `disabled` must still stay off
             touch: isTouch(),
             primaryModifierLabel,
+            // what Ctrl/Cmd and Alt do on the regenerate buttons, for touch
+            touchRegenOptions: [
+                { key: 'direction', title: 'Regenerate with instructions', nuke: false, withDirection: true },
+                { key: 'rewrite', title: 'Regenerate, rewrite in place', nuke: false, method: 'edit' },
+                { key: 'direction-rewrite', title: 'Regenerate with instructions, rewrite', nuke: false, withDirection: true, method: 'edit' },
+                { key: 'nuke-direction', title: 'Nuke with instructions', nuke: true, withDirection: true },
+                { key: 'nuke-rewrite', title: 'Nuke, rewrite in place', nuke: true, method: 'edit' },
+                { key: 'nuke-direction-rewrite', title: 'Nuke with instructions, rewrite', nuke: true, withDirection: true, method: 'edit' },
+            ],
             commandActive: false,
             commandName: null,
             autoSave: true,
@@ -574,36 +598,26 @@ export default {
         },
 
         regenerate(event) {
-            // primary modifier (Ctrl/Cmd) opens the directed regenerate dialog
-            let withDirection = isPrimaryModifier(event);
-            let method = event.altKey ? "edit" : "replace";
-            const nuke_repetition = 0.0;
-
-            if (!this.canStartRegen) return;
-
-            if (withDirection) {
-                this.pendingDirectedRegen = { nuke_repetition, method };
-                this.$refs.requestDirectedRegenerate?.openDialog({});
-                return;
-            }
-
-            if (this.appBusy) return;
-
-            if (!this.requestRegenerateLastMessage()) return;
-
-            this.setInputDisabled(true);
-            this.getWebsocket().send(JSON.stringify({
-                type: 'assistant',
-                action: 'regenerate',
-                nuke_repetition,
-            }));
+            // primary modifier (Ctrl/Cmd) opens the directed regenerate dialog,
+            // Alt rewrites in place
+            this.startRegenerate({
+                nuke: false,
+                withDirection: isPrimaryModifier(event),
+                method: event.altKey ? "edit" : "replace",
+            });
         },
 
         regenerateNuke(event) {
-            // primary modifier (Ctrl/Cmd) opens the directed regenerate dialog
-            let withDirection = isPrimaryModifier(event);
-            let method = event.altKey ? "edit" : "replace";
-            const nuke_repetition = 0.5;
+            this.startRegenerate({
+                nuke: true,
+                withDirection: isPrimaryModifier(event),
+                method: event.altKey ? "edit" : "replace",
+            });
+        },
+
+        // the shared body of the regenerate buttons and their touch menu
+        startRegenerate({ nuke, withDirection, method = "replace" }) {
+            const nuke_repetition = nuke ? 0.5 : 0.0;
 
             if (!this.canStartRegen) return;
 
@@ -624,7 +638,6 @@ export default {
                 nuke_repetition,
             }));
         },
-
 
         interruptScene() {
             this.getWebsocket().send(JSON.stringify({ type: 'interrupt' }));

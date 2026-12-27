@@ -15,8 +15,11 @@
                 <template v-slot:prepend>
                     <v-icon color="secondary">mdi-exit-run</v-icon>
                 </template>
-                <v-list-item-title>Take out of scene: {{ character }}<v-chip variant="text" color="info" class="ml-1" size="x-small">{{ primaryModifierLabel }}: no narration</v-chip></v-list-item-title>
+                <v-list-item-title>Take out of scene: {{ character }}<v-chip v-if="!touch" variant="text" color="info" class="ml-1" size="x-small">{{ primaryModifierLabel }}: no narration</v-chip></v-list-item-title>
                 <v-list-item-subtitle>Make {{ character }} a passive character.</v-list-item-subtitle>
+                <template v-if="touch" #append>
+                    <TouchVariantButton :label="`Take ${character} out of scene, no narration`" icon="mdi-message-off-outline" @activate="deactivateCharacter(PRIMARY_MODIFIER_EVENT, character)" />
+                </template>
             </v-list-item>
 
             <!-- reactivate inactive characters -->
@@ -25,8 +28,11 @@
                 <template v-slot:prepend>
                     <v-icon color="secondary">mdi-human-greeting</v-icon>
                 </template>
-                <v-list-item-title>Call into scene: {{ character }}<v-chip variant="text" color="info" class="ml-1" size="x-small">{{ primaryModifierLabel }}: no narration</v-chip></v-list-item-title>
+                <v-list-item-title>Call into scene: {{ character }}<v-chip v-if="!touch" variant="text" color="info" class="ml-1" size="x-small">{{ primaryModifierLabel }}: no narration</v-chip></v-list-item-title>
                 <v-list-item-subtitle>Make {{ character }} an active character.</v-list-item-subtitle>
+                <template v-if="touch" #append>
+                    <TouchVariantButton :label="`Call ${character} into scene, no narration`" icon="mdi-message-off-outline" @activate="activateCharacter(PRIMARY_MODIFIER_EVENT, character)" />
+                </template>
             </v-list-item>
 
             <!-- persist a new character from instructions -->
@@ -44,8 +50,11 @@
                 <template v-slot:prepend>
                     <v-icon color="warning">mdi-human-greeting</v-icon>
                 </template>
-                <v-list-item-title>Introduce {{ character }}<v-chip variant="text" color="highlight5" class="ml-1" size="x-small">{{ primaryModifierLabel }}: Advanced</v-chip></v-list-item-title>
+                <v-list-item-title>Introduce {{ character }}<v-chip v-if="!touch" variant="text" color="highlight5" class="ml-1" size="x-small">{{ primaryModifierLabel }}: Advanced</v-chip></v-list-item-title>
                 <v-list-item-subtitle>Make {{ character }} an active character.</v-list-item-subtitle>
+                <template v-if="touch" #append>
+                    <TouchVariantButton :label="`Introduce ${character} (advanced)`" icon="mdi-tune-variant" @activate="introduceCharacter(PRIMARY_MODIFIER_EVENT, character)" />
+                </template>
             </v-list-item>
 
             <!-- static tools -->
@@ -140,12 +149,15 @@
 <script>
 
 import WorldStateManagerTemplateApplicator from './WorldStateManagerTemplateApplicator.vue';
-import { isPrimaryModifier, primaryModifierLabel } from '@/utils/keyboardModifiers';
+import TouchVariantButton from './TouchVariantButton.vue';
+import { isTouch } from '@/mobile.js';
+import { isPrimaryModifier, primaryModifierLabel, PRIMARY_MODIFIER_EVENT } from '@/utils/keyboardModifiers';
 import { dispatchActivateCharacter, dispatchDeactivateCharacter } from '@/utils/entityActions';
 export default {
     name: 'SceneToolsCreative',
     components: {
         WorldStateManagerTemplateApplicator,
+        TouchVariantButton,
     },
     props: {
         activeCharacters: Array,
@@ -195,6 +207,8 @@ export default {
     data() {
         return {
             primaryModifierLabel,
+            PRIMARY_MODIFIER_EVENT,
+            touch: isTouch(),
             dialogIntroduceCharacter: false,
             newIntroduction: null,
             introduction: {

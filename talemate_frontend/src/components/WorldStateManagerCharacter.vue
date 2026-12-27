@@ -80,6 +80,9 @@
                         <v-list-item min-height="44" prepend-icon="mdi-lightbulb-on" :disabled="appBusy || !appReady" @click="suggestChanges(character.name, false)">
                             <v-list-item-title>Suggest Changes</v-list-item-title>
                         </v-list-item>
+                        <v-list-item min-height="44" data-testid="suggest-changes-with-instructions" prepend-icon="mdi-lightbulb-on-outline" :disabled="appBusy || !appReady" @click="suggestChanges(character.name, true)">
+                            <v-list-item-title>Suggest Changes with instructions</v-list-item-title>
+                        </v-list-item>
                         <v-list-item min-height="44" v-if="!character.is_player" prepend-icon="mdi-account-star" :disabled="appBusy" @click="setIsPlayer(true)">
                             <v-list-item-title>Make Player Character</v-list-item-title>
                             <v-list-item-subtitle class="text-wrap" data-testid="make-player-hint">{{ makePlayerCharacterHint }}</v-list-item-subtitle>

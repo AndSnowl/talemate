@@ -53,6 +53,10 @@
                     <AgentMessages :ref="el => setAgentMessageRef(el, agent.name)" v-if="agentHasMessages[agent.name]" :messages="messages[agent.name] || []" :agent="agent.name" :messageReceiveTime="agentHasMessages[agent.name]" />
 
                 </v-list-item-title>
+                <!-- touch: no Ctrl/Cmd to hold, so the enable toggle is a button -->
+                <template v-if="touch && agent.data && agent.data.has_toggle" #append>
+                    <TouchVariantButton :label="agent.enabled ? `Disable ${agent.label || agent.name}` : `Enable ${agent.label || agent.name}`" icon="mdi-power" :color="agent.enabled ? 'success' : undefined" @activate="listItemClicked(PRIMARY_MODIFIER_EVENT, agent)" />
+                </template>
                 
                 <div class="d-flex flex-wrap align-center chip-container" v-if="agent.enabled">
                     <!-- Client chip for string type -->
@@ -174,7 +178,9 @@
 </template>
 
 <script>
-import { isPrimaryModifier } from '@/utils/keyboardModifiers';
+import TouchVariantButton from './TouchVariantButton.vue';
+import { isTouch } from '@/mobile.js';
+import { isPrimaryModifier, PRIMARY_MODIFIER_EVENT } from '@/utils/keyboardModifiers';
 import { countOverrides } from '@/utils/agentActionOverrides';
 import { effortMode, effortPatch, effortPinPatch } from '@/utils/knowledgeEffort';
 import { perspectivesEnabled } from '@/utils/sceneSettings';
@@ -198,11 +204,14 @@ export default {
     components: {
         AgentMessages,
         SceneOverridePendingSave,
+        TouchVariantButton,
     },
     emits: ['agents-updated'],
 
     data() {
         return {
+            touch: isTouch(),
+            PRIMARY_MODIFIER_EVENT,
             pendingEffort: null,
             // agent name -> reportedValues() of its last status frame
             lastReported: {},

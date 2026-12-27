@@ -394,3 +394,58 @@ def test_story_tap_targets_are_40px(app, phone_page):
     )
     assert bad == [], bad
     assert phone_page.get_by_test_id("act-as").bounding_box()["height"] >= 40
+
+
+def _dialog_titled(page, title):
+    return page.locator(".v-overlay--active .v-card", has_text=title)
+
+
+def test_regenerate_with_direction_without_a_keyboard(app, phone_page):
+    page = phone_page
+    _scene(app, page, narration="The rain keeps falling.")
+    more = page.get_by_test_id("regenerate-more")
+    expect(more).to_be_visible()
+    assert more.bounding_box()["height"] >= 40
+    inject_frontend_message(
+        page,
+        {
+            "type": "scene_status",
+            "name": TITLE,
+            "status": "ok",
+            "data": {
+                "can_regenerate": True,
+                "can_auto_save": True,
+                "auto_save": False,
+                "auto_progress": False,
+                "characters": [],
+            },
+        },
+    )
+    expect(more).to_be_enabled(timeout=TIMEOUT_MS)
+    more.tap()
+    page.wait_for_timeout(600)  # the menu finishes opening
+    for key in ("direction", "rewrite", "nuke-direction", "nuke-rewrite"):
+        expect(page.get_by_test_id(f"regenerate-{key}")).to_be_visible()
+    page.get_by_test_id("regenerate-direction").tap()
+    expect(_dialog_titled(page, "Directed regenerate")).to_be_visible(timeout=10_000)
+
+
+def test_narrator_menu_progress_with_instructions(app, phone_page):
+    page = phone_page
+    _scene(app, page)
+    page.get_by_role("button", name="Narrator actions").tap()
+    variant = page.get_by_role("button", name="Progress Story with instructions")
+    expect(variant).to_be_visible()
+    page.wait_for_timeout(600)  # the menu finishes opening
+    assert variant.bounding_box()["height"] >= 40
+    variant.tap()
+    expect(_dialog_titled(page, "Narrator Prompt")).to_be_visible(timeout=10_000)
+
+
+def test_desktop_has_no_touch_variant_buttons(app, page):
+    page.set_viewport_size({"width": 1400, "height": 900})
+    _scene(app, page)
+    page.get_by_role("button", name="Narrator actions").click()
+    expect(page.get_by_text("Progress Story")).to_be_visible()
+    assert page.get_by_test_id("touch-variant").count() == 0
+    assert page.get_by_test_id("regenerate-more").count() == 0

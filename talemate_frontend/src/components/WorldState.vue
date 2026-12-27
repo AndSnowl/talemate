@@ -15,6 +15,7 @@
                 <v-btn :disabled="busy"  size="x-small" icon="mdi-refresh" class="mr-1" v-bind="props" variant="tonal" density="comfortable" rounded="sm" @click.stop="refresh($event)"></v-btn>
             </template>
         </v-tooltip>
+        <TouchVariantButton v-if="!requesting && !isPlaythroughActive()" :disabled="busy" label="Update world snapshot with instructions or wipe it" @activate="refresh(PRIMARY_MODIFIER_EVENT)" />
     </v-list-subheader>
 
     <v-sheet ref="worldStateContainer">
@@ -113,6 +114,7 @@
 
                                 </template>
                             </v-tooltip>
+                            <TouchVariantButton v-if="row.active && !isPlaythroughActive()" :disabled="busy" :label="`${deactivateLabel(row.name)}, no narration`" icon="mdi-message-off-outline" @activate="deactivateCharacter(PRIMARY_MODIFIER_EVENT, row.name)" />
                             <v-tooltip v-if="characterSuggestions(row.name)" text="Review proposed changes for this character">
                                 <template v-slot:activator="{ props }">
                                     <v-btn size="x-small" color="highlight5" class="mr-1" v-bind="props" variant="tonal" density="comfortable" rounded="sm" @click.stop="openWorldStateManager('suggestions', 'character-'+row.name)" icon="mdi-lightbulb-on"></v-btn>
@@ -197,6 +199,7 @@
                                     <v-btn :disabled="busy" :aria-label="activateLabel(name)" size="x-small" color="secondary" v-bind="props" variant="text" density="comfortable" rounded="sm" @click.stop="activateCharacter($event, name)" icon="mdi-human-greeting"></v-btn>
                                 </template>
                             </v-tooltip>
+                            <TouchVariantButton :disabled="busy" :label="`${activateLabel(name)}, no narration`" icon="mdi-message-off-outline" @activate="activateCharacter(PRIMARY_MODIFIER_EVENT, name)" />
                         </div>
                     </v-expansion-panel-text>
                 </v-expansion-panel>
@@ -330,7 +333,8 @@ import {
     dispatchLookAtEntity,
     isKnownSceneCharacter,
 } from '@/utils/entityActions';
-import { isPrimaryModifier, primaryModifierLabel } from '@/utils/keyboardModifiers';
+import TouchVariantButton from './TouchVariantButton.vue';
+import { isPrimaryModifier, primaryModifierLabel, PRIMARY_MODIFIER_EVENT } from '@/utils/keyboardModifiers';
 
 const MANUAL_ENTRY_TOOLTIP =
     'Added by hand from a scene message. While the snapshot is durable it never ages out as a '
@@ -360,12 +364,14 @@ export default {
     name: 'WorldState',
     components: {
         WorldStateRefreshDialog,
+        TouchVariantButton,
         KnowledgeChangeMarker,
         CharacterKnowledgeHub,
     },
     mixins: [VisualAssetsMixin],
     data() {
         return {
+            PRIMARY_MODIFIER_EVENT,
             characters: {},
             suggestions: [],
             items: {},

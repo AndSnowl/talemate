@@ -76,10 +76,16 @@
             <v-list-item @click="(event) => handleVisualize(null, event, VIS_TYPE.SCENE_CARD)" prepend-icon="mdi-image-filter-hdr">
                 <v-list-item-title>Visualize Scene (Card)</v-list-item-title>
                 <v-list-item-subtitle>Generate a cover image of the scene</v-list-item-subtitle>
+                <template v-if="touch" #append>
+                    <TouchVariantButton label="Visualize Scene (Card) with instructions" @activate="handleVisualize(null, PRIMARY_MODIFIER_EVENT, VIS_TYPE.SCENE_CARD)" />
+                </template>
             </v-list-item>
             <v-list-item @click="(event) => handleVisualize(null, event, VIS_TYPE.SCENE_BACKGROUND)" prepend-icon="mdi-image-filter-hdr">
                 <v-list-item-title>Visualize Scene (Background)</v-list-item-title>
                 <v-list-item-subtitle>Generate a purely environmental image of the scene</v-list-item-subtitle>
+                <template v-if="touch" #append>
+                    <TouchVariantButton label="Visualize Scene (Background) with instructions" @activate="handleVisualize(null, PRIMARY_MODIFIER_EVENT, VIS_TYPE.SCENE_BACKGROUND)" />
+                </template>
             </v-list-item>
             <!-- character submenus -->
             <v-menu v-for="character_name in characters" :key="character_name" open-on-hover location="end">
@@ -92,10 +98,16 @@
                     <v-list-item @click="(event) => handleVisualize(character_name, event, VIS_TYPE.CHARACTER_CARD)" prepend-icon="mdi-brush">
                         <v-list-item-title>Card</v-list-item-title>
                         <v-list-item-subtitle>Generate a cover image portrait</v-list-item-subtitle>
+                <template v-if="touch" #append>
+                    <TouchVariantButton label="Visualize card with instructions" @activate="handleVisualize(character_name, PRIMARY_MODIFIER_EVENT, VIS_TYPE.CHARACTER_CARD)" />
+                </template>
                     </v-list-item>
                     <v-list-item @click="(event) => handleVisualize(character_name, event, VIS_TYPE.CHARACTER_PORTRAIT)" prepend-icon="mdi-brush">
                         <v-list-item-title>Portrait</v-list-item-title>
                         <v-list-item-subtitle>Generate an image of {{ character_name }}'s face</v-list-item-subtitle>
+                <template v-if="touch" #append>
+                    <TouchVariantButton label="Visualize portrait with instructions" @activate="handleVisualize(character_name, PRIMARY_MODIFIER_EVENT, VIS_TYPE.CHARACTER_PORTRAIT)" />
+                </template>
                     </v-list-item>
                 </v-list>
             </v-menu>
@@ -103,6 +115,9 @@
             <v-list-item @click="(event) => handleVisualize(null, event, VIS_TYPE.SCENE_ILLUSTRATION)" prepend-icon="mdi-image-filter-hdr">
                 <v-list-item-title>Visualize Moment (Illustration)</v-list-item-title>
                 <v-list-item-subtitle>Generate an image of the current moment</v-list-item-subtitle>
+                <template v-if="touch" #append>
+                    <TouchVariantButton label="Visualize Moment (Illustration) with instructions" @activate="handleVisualize(null, PRIMARY_MODIFIER_EVENT, VIS_TYPE.SCENE_ILLUSTRATION)" />
+                </template>
             </v-list-item>
 
             <SceneToolsShortcutItems
@@ -134,6 +149,8 @@
                     rows="4"
                     auto-grow
                 ></v-textarea>
+                <!-- touch: no Alt key to ask for the prompt only -->
+                <v-switch v-if="touch" v-model="dialogPromptOnly" label="Prompt only (do not generate the image)" color="primary" hide-details></v-switch>
             </v-card-text>
             <v-card-actions>
                 <v-spacer></v-spacer>
@@ -145,7 +162,9 @@
 </template>
 <script>
 import { VIS_TYPE, VIS_TYPE_OPTIONS } from '@/constants/visual';
-import { isPrimaryModifier } from '@/utils/keyboardModifiers';
+import TouchVariantButton from './TouchVariantButton.vue';
+import { isTouch } from '@/mobile.js';
+import { isPrimaryModifier, PRIMARY_MODIFIER_EVENT } from '@/utils/keyboardModifiers';
 import {
     automaticGenerationState,
     generationState,
@@ -159,6 +178,7 @@ export default {
     components: {
         SceneOverridePendingSave,
         SceneToolsShortcutItems,
+        TouchVariantButton,
     },
     emits: ['shortcut-add', 'shortcut-edit', 'shortcut-add-template'],
     props: {
@@ -260,6 +280,8 @@ export default {
 
     data() {
         return {
+            touch: isTouch(),
+            PRIMARY_MODIFIER_EVENT,
             dialogOpen: false,
             dialogTitle: '',
             dialogPromptOnly: false,

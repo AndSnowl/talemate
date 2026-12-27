@@ -320,3 +320,27 @@ def test_load_ends_on_story_after_a_reconnect_during_it(app, phone_page):
         },
     )
     expect(main).to_have_attribute("data-tab", "main", timeout=10_000)
+
+
+def test_character_menu_suggests_with_instructions(app, phone_page):
+    page = phone_page
+    _scene(app, page)
+    _pick_character(page)
+    # the item is disabled until the app has a client: mark it ready
+    page.evaluate(
+        """() => {
+            let c = document.querySelector('main.v-main').__vueParentComponent;
+            while (c && !('ready' in (c.proxy.$data || {}))) c = c.parent;
+            c.proxy.ready = true;
+        }"""
+    )
+    page.get_by_test_id("character-actions").click()
+    item = page.get_by_test_id("suggest-changes-with-instructions")
+    expect(item).to_be_visible(timeout=10_000)
+    page.wait_for_timeout(600)  # the menu finishes opening
+    assert item.bounding_box()["height"] >= 40
+    item.click()
+    expect(
+        page.locator(".v-overlay--active .v-card", has_text="Suggest Changes")
+    ).to_be_visible(timeout=10_000)
+    expect(page.locator(".v-overlay--active textarea").first).to_be_visible()

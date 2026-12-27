@@ -13,8 +13,11 @@
                 @click="actionRequestDynamicChoices"
                 prepend-icon="mdi-tournament"
             >
-                <v-list-item-title>Generate dynamic actions<v-chip variant="text" color="highlight5" class="ml-1" size="x-small">{{ primaryModifierLabel }}: Provide direction</v-chip></v-list-item-title>
+                <v-list-item-title>Generate dynamic actions<v-chip v-if="!touch" variant="text" color="highlight5" class="ml-1" size="x-small">{{ primaryModifierLabel }}: Provide direction</v-chip></v-list-item-title>
                 <v-list-item-subtitle>{{ getActAsCharacterName() }}</v-list-item-subtitle>
+                <template v-if="touch" #append>
+                    <TouchVariantButton label="Generate dynamic actions with instructions" @activate="actionRequestDynamicChoices(PRIMARY_MODIFIER_EVENT)" />
+                </template>
             </v-list-item>
             <!-- Trigger scene direction turn -->
             <v-list-item
@@ -23,8 +26,11 @@
                 prepend-icon="mdi-movie-play"
                 :disabled="!sceneDirectionEnabled"
             >
-                <v-list-item-title>Scene direction turn<v-chip variant="text" color="highlight5" class="ml-1" size="x-small">{{ primaryModifierLabel }}: Provide direction</v-chip></v-list-item-title>
+                <v-list-item-title>Scene direction turn<v-chip v-if="!touch" variant="text" color="highlight5" class="ml-1" size="x-small">{{ primaryModifierLabel }}: Provide direction</v-chip></v-list-item-title>
                 <v-list-item-subtitle>Manually trigger a scene direction turn</v-list-item-subtitle>
+                <template v-if="touch" #append>
+                    <TouchVariantButton label="Scene direction turn with instructions" @activate="actionSceneDirectionTurn(PRIMARY_MODIFIER_EVENT)" />
+                </template>
             </v-list-item>
             <!-- Evaluate scene intent -->
             <v-list-item
@@ -32,8 +38,11 @@
                 @click="actionDetermineSceneIntent"
                 prepend-icon="mdi-flag-variant"
             >
-                <v-list-item-title>Evaluate scene intent<v-chip variant="text" color="highlight5" class="ml-1" size="x-small">{{ primaryModifierLabel }}: Provide direction</v-chip></v-list-item-title>
+                <v-list-item-title>Evaluate scene intent<v-chip v-if="!touch" variant="text" color="highlight5" class="ml-1" size="x-small">{{ primaryModifierLabel }}: Provide direction</v-chip></v-list-item-title>
                 <v-list-item-subtitle>Have the director evaluate and possibly update the scene intent</v-list-item-subtitle>
+                <template v-if="touch" #append>
+                    <TouchVariantButton label="Evaluate scene intent with instructions" @activate="actionDetermineSceneIntent(PRIMARY_MODIFIER_EVENT)" />
+                </template>
             </v-list-item>
             <!-- Generate long progress -->
             <v-list-item
@@ -181,13 +190,16 @@
 import RequestInput from './RequestInput.vue';
 import SceneToolsShortcutItems from './SceneToolsShortcutItems.vue';
 import { effectiveActionEnabled } from '@/constants/sceneAgentSettings';
-import { isPrimaryModifier, primaryModifierLabel } from '@/utils/keyboardModifiers';
+import TouchVariantButton from './TouchVariantButton.vue';
+import { isTouch } from '@/mobile.js';
+import { isPrimaryModifier, primaryModifierLabel, PRIMARY_MODIFIER_EVENT } from '@/utils/keyboardModifiers';
 
 export default {
     name: "SceneToolsDirector",
     components: {
         RequestInput,
         SceneToolsShortcutItems,
+        TouchVariantButton,
     },
     props: {
         npcCharacters: Array,
@@ -212,6 +224,8 @@ export default {
     data() {
         return {
             primaryModifierLabel,
+            PRIMARY_MODIFIER_EVENT,
+            touch: isTouch(),
             scenePlanDialog: false,
             scenePlanInstructions: '',
             scenePlanBeats: 8,
