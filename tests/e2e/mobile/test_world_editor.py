@@ -99,12 +99,16 @@ def test_character_page_fits(app, phone_page):
     # the first tab's content starts near the top, not ~1000 px down
     tab = main.get_by_role("tab", name="Description")
     expect(tab).to_be_visible()
-    assert tab.bounding_box()["y"] < 400, tab.bounding_box()
+    assert tab.bounding_box()["y"] < 460, tab.bounding_box()  # 40 px buttons
     # the thumbnail is small and the actions are in a menu
     assert main.locator("[data-testid=character-phone-header] .cover-image").bounding_box()["width"] <= 100
     page.get_by_test_id("character-actions").click()
     for label in ("Generate Image", "Suggest Changes", "Delete"):
-        expect(page.locator(".v-overlay--active .v-list-item", has_text=label)).to_be_visible()
+        expect(
+            page.locator(".v-overlay--active .v-list-item").filter(
+                has_text=re.compile(rf"^{label}$")
+            )
+        ).to_be_visible()
 
 
 def test_character_delete_still_confirms(app, phone_page):

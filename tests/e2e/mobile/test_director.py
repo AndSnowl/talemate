@@ -107,6 +107,7 @@ def test_toolbar_fits(app, phone_page):
     drawer, chat_id = _open_director(app, page)
     _history(page, chat_id, _messages(2))
     expect(drawer.get_by_text("Confirm On")).to_be_visible(timeout=TIMEOUT_MS)
+    _mark_ready(page)  # the chips are disabled (not tap targets) until then
     over = page.evaluate(
         """() => {
             const d = document.querySelector('[data-testid=drawer-director]').getBoundingClientRect();
@@ -125,8 +126,9 @@ def test_toolbar_fits(app, phone_page):
     drawer.get_by_test_id("director-chat-info").click()
     expect(page.get_by_text("Chat with the director about the story")).to_be_visible()
     expect(page.get_by_text("Tokens / Scene Context Max.")).to_be_visible()
-    chip = drawer.locator(".chats-root .v-chip", has_text="Actions").bounding_box()
-    assert chip["height"] >= 40, chip
+    chip = drawer.locator(".chats-root .v-chip", has_text="Actions")
+    expect(chip).not_to_have_class(re.compile("v-chip--disabled"), timeout=10_000)
+    assert chip.bounding_box()["height"] >= 40, chip.bounding_box()
 
 
 def test_confirm_buttons_big(app, phone_page):
