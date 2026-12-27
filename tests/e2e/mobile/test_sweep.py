@@ -43,6 +43,7 @@ SCREENS = [
     "tool-clients",
     "tool-help",
     "tool-debug",
+    "tool-visual-library",
 ]
 
 
@@ -83,6 +84,10 @@ def _close_clients(page):
 
 def _close_overlays(page):
     """Back to a plain screen: close the sheet and the drawers."""
+    dialog = page.locator(".v-dialog.v-overlay--active")
+    if dialog.count():
+        page.keyboard.press("Escape")
+        expect(dialog).to_have_count(0)
     for _ in range(3):
         sheet = page.get_by_test_id("more-sheet")
         if sheet.is_visible():
@@ -118,6 +123,10 @@ def _open_phone_screen(page, screen):
         if kind == "tab":
             expect(page.locator("main.v-main")).to_have_attribute(
                 "data-tab", value, timeout=TIMEOUT_MS
+            )
+        elif value == "visual-library":
+            expect(page.locator(".v-dialog.v-overlay--active")).to_be_visible(
+                timeout=10_000
             )
         else:
             expect(nav(f"drawer-{value}")).to_have_class(ACTIVE, timeout=10_000)

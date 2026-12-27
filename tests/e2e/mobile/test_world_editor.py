@@ -231,11 +231,15 @@ def test_scene_list_delete_confirms(app, phone_page):
 # which the button is enabled before then.
 _WATCH_NAV_JS = """
 () => {
+    window.__e2eLoading = false;
     window.__e2eLoaded = false;
     window.__e2eEarly = 0;
     for (const s of window.__e2eSockets.filter((s) => s.protocol !== 'vite-hmr')) {
         s.addEventListener('message', (e) => {
             const d = JSON.parse(e.data);
+            if (d.type === 'system' && d.id === 'scene.loading') {
+                window.__e2eLoading = true;
+            }
             if (d.type === 'system' && d.id === 'scene.loaded') {
                 window.__e2eLoaded = true; // the app's own handling ran first
             }
@@ -243,7 +247,7 @@ _WATCH_NAV_JS = """
     }
     const watch = () => {
         const b = document.querySelector('[data-testid=bottom-nav-world-editor]');
-        if (b && !b.disabled && !window.__e2eLoaded) window.__e2eEarly += 1;
+        if (b && !b.disabled && window.__e2eLoading && !window.__e2eLoaded) window.__e2eEarly += 1;
         requestAnimationFrame(watch);
     };
     watch();
@@ -260,7 +264,59 @@ def test_world_editor_is_not_offered_while_the_scene_loads(app, phone_page):
         ".send(JSON.stringify({type: 'load_scene', file_path: p}))",
         str(path),
     )
+    # (a scene left over from an earlier test can enable the nav before this
+    # load starts: only the load's own span counts)
+    page.wait_for_function("() => window.__e2eLoaded", timeout=TIMEOUT_MS)
     nav = page.get_by_test_id("bottom-nav-world-editor")
     expect(nav).to_be_enabled(timeout=TIMEOUT_MS)
-    assert page.evaluate("() => window.__e2eLoaded")
     assert page.evaluate("() => window.__e2eEarly") == 0
+
+
+def test_character_menu_keeps_the_hints(app, phone_page):
+    page = phone_page
+    _scene(app, page)
+    _pick_character(page)
+    page.get_by_test_id("character-actions").click()
+    hint = page.get_by_test_id("make-player-hint")
+    expect(hint).to_be_visible(timeout=10_000)
+    expect(hint).to_contain_text("Mark Elara as the player character")
+    expect(page.locator(".v-overlay--active .v-list")).to_contain_text(
+        "Share this character with other scenes"
+    )
+
+
+def test_load_ends_on_story_after_a_reconnect_during_it(app, phone_page):
+    page = phone_page
+    main = page.locator("main.v-main")
+    expect(main).to_have_attribute("data-tab", "home", timeout=TIMEOUT_MS)
+    # the socket drops and the page reconnects in resume mode
+    before = page.evaluate("() => window.__e2eSockets.length")
+    page.evaluate(
+        "() => window.__e2eSockets.filter((s) => s.protocol !== 'vite-hmr')"
+        ".forEach((s) => s.close())"
+    )
+    page.evaluate("() => document.dispatchEvent(new Event('visibilitychange'))")
+    page.wait_for_function(
+        f"() => window.__e2eSockets.length > {before}"
+        " && window.__e2eSockets.some((s) => s.readyState === WebSocket.OPEN"
+        " && s.protocol !== 'vite-hmr')",
+        timeout=TIMEOUT_MS,
+    )
+    # a load is under way; the reconnect gets its history (a resync, which a
+    # resumed tab does not show), then the load's own end arrives
+    for message in (
+        {"type": "system", "id": "scene.loading", "status": "loading"},
+        {"type": "system", "id": "scene.history_ready", "data": {"hidden": True, "resync": True}},
+    ):
+        inject_frontend_message(page, message)
+    expect(main).to_have_attribute("data-tab", "home")
+    inject_frontend_message(
+        page,
+        {
+            "type": "system",
+            "id": "scene.loaded",
+            "status": "success",
+            "data": {"hidden": True, "environment": "scene"},
+        },
+    )
+    expect(main).to_have_attribute("data-tab", "main", timeout=10_000)

@@ -1719,8 +1719,10 @@ export default {
           // that merely reconnected stays where it is
           if (!data.data?.resync || resyncShowsScene(this.helloMode)) {
             this.tab = 'main';
+            // only a switch that happened counts: the load's end opens the
+            // story itself when a reconnect's history did not
+            this.sceneOpenedForLoad = true;
           }
-          this.sceneOpenedForLoad = true;
         } else if (data.id === 'scene.loaded' && data.data?.resync) {
           // a reattach re-sends the running scene: re-render it in place. A
           // playthrough stays on: the history the resync re-sends replays it

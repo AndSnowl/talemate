@@ -258,6 +258,20 @@ def dismiss_onboarding(page, timeout_ms: float = 60_000) -> None:
         skip.wait_for(state="hidden", timeout=10_000)
 
 
+_WATCH_READY_JS = """
+() => {
+    window.__e2eReady = false;
+    for (const s of window.__e2eSockets.filter((s) => s.protocol !== 'vite-hmr')) {
+        s.addEventListener('message', (e) => {
+            try {
+                if (JSON.parse(e.data).type === 'request_input') window.__e2eReady = true;
+            } catch (err) { /* not json */ }
+        });
+    }
+}
+"""
+
+
 def open_scene(page, scene_path: Path) -> None:
     """Load ``scene_path`` in the UI the way Load Scene does, wait for its title.
 
@@ -272,12 +286,18 @@ def open_scene(page, scene_path: Path) -> None:
     if page.evaluate("() => window.__e2eSockets === undefined"):
         raise RuntimeError("open_scene needs a page with seed.SOCKET_HOOK_JS installed")
     page.wait_for_function(f"!!({_BACKEND_SOCKET_JS})()", timeout=60_000)
+    page.evaluate(_WATCH_READY_JS)
     page.evaluate(
         f"(path) => ({_BACKEND_SOCKET_JS})().send("
         "JSON.stringify({type: 'load_scene', file_path: path}))",
         str(scene_path),
     )
     scene_title(page, title).wait_for(state="visible", timeout=SCENE_TITLE_TIMEOUT_MS)
+    # the end of the scene's start-up: the backend's first request_input (the
+    # app has handled it by then). A message a test injects earlier can be
+    # dropped by the start-up's own messages (a scene message removes a
+    # pending player choice, history replaces the list).
+    page.wait_for_function("() => window.__e2eReady", timeout=SCENE_TITLE_TIMEOUT_MS)
 
 
 def scene_title(page, title: str):
