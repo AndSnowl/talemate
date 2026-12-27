@@ -391,7 +391,9 @@ export default {
         const sentText = this.inputValue;
         this.$emit('send', { text: sentText, actAs: this.actAs });
         const trimmed = (sentText || '').trim();
-        if (trimmed.length > 0) {
+        // a send that failed or is retried (the text stayed in the input)
+        // sends the same text again: it is one history entry
+        if (trimmed.length > 0 && this.inputHistory[0] !== sentText) {
           this.inputHistory.unshift(sentText);
           if (this.inputHistory.length > INPUT_HISTORY_MAX) {
             this.inputHistory.length = INPUT_HISTORY_MAX;

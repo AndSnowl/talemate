@@ -283,6 +283,33 @@ def test_send_without_an_open_socket_says_so_and_keeps_the_text(app, phone_page)
     expect(box).to_have_value("Still here")
 
 
+def test_retrying_a_failed_send_adds_one_history_entry(app, phone_page):
+    box = _scene(app, phone_page)
+    box.fill("Same words")
+    phone_page.wait_for_timeout(600)
+    phone_page.evaluate(
+        """() => {
+            const s = (window.__e2eSockets || []).filter(
+                (x) => x.readyState === WebSocket.OPEN && x.protocol !== "vite-hmr"
+            ).pop();
+            Object.defineProperty(s, "readyState", { get: () => WebSocket.CLOSED });
+        }"""
+    )
+    for _ in range(2):
+        phone_page.locator(SEND_BUTTON).tap()
+        expect(phone_page.get_by_text("Not connected", exact=False)).to_be_visible(
+            timeout=5_000
+        )
+    history = phone_page.evaluate(
+        """() => {
+            let c = document.querySelector('.scene-message-input-root').__vueParentComponent;
+            while (c && c.type.name !== 'SceneMessageInput') c = c.parent;
+            return c.proxy.inputHistory;
+        }"""
+    )
+    assert history == ["Same words"], history
+
+
 def _edit_frames(page):
     frames = [json.loads(d) for d in page.evaluate("() => window.__sent")]
     return [f for f in frames if f.get("action") == "edit"]
