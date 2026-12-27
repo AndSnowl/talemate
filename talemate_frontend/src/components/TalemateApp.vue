@@ -3102,6 +3102,15 @@ html.story-shown body {
   margin-left: 24px;
 }
 
+/* touch: every tap target is at least 40 px (Vuetify's button is 36 px, its
+   chip 32 px) */
+@media (pointer: coarse) {
+  .v-btn:not(.v-btn--icon),
+  .v-chip--link {
+    min-height: 40px;
+  }
+}
+
 /* phone: the close button at the top of each drawer */
 .drawer-close-row {
   --drawer-close-row: 52px;

@@ -126,7 +126,7 @@ def test_toolbar_fits(app, phone_page):
     expect(page.get_by_text("Chat with the director about the story")).to_be_visible()
     expect(page.get_by_text("Tokens / Scene Context Max.")).to_be_visible()
     chip = drawer.locator(".chats-root .v-chip", has_text="Actions").bounding_box()
-    assert chip["height"] >= 30, chip
+    assert chip["height"] >= 40, chip
 
 
 def test_confirm_buttons_big(app, phone_page):
@@ -292,3 +292,36 @@ def test_scene_type_label_does_not_overlap(app, phone_page):
     )
     assert info["label"]["bottom"] <= info["value"]["top"] + 0.5, info
     assert info["value"]["top"] - info["label"]["bottom"] >= 2, info
+
+
+_SMALL_TARGETS_JS = """(root) => {
+    const bad = [];
+    const sel = 'button, [role=button], [role=tab], .v-chip--link';
+    for (const el of root.querySelectorAll(sel)) {
+        const r = el.getBoundingClientRect();
+        const cs = getComputedStyle(el);
+        if (!r.width || !r.height || cs.visibility === 'hidden') continue;
+        if (r.bottom < 0 || r.top > innerHeight) continue;
+        if (r.height < 39.5 || r.width < 39.5) {
+            bad.push((el.innerText || el.getAttribute('aria-label') || el.className)
+                .trim().slice(0, 40) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
+        }
+    }
+    return bad;
+}"""
+
+
+def test_director_tap_targets_are_40px(app, phone_page):
+    page = phone_page
+    drawer, chat_id = _open_director(app, page)
+    _history(page, chat_id, _messages(4))
+    expect(drawer.get_by_text("Message number 3")).to_be_visible(timeout=TIMEOUT_MS)
+    _mark_ready(page)
+    for tab in ("Direction", "Chat", "Actions", "Calls"):
+        drawer.get_by_role("tab", name=tab).click()
+        page.wait_for_timeout(400)
+        bad = drawer.evaluate(_SMALL_TARGETS_JS)
+        assert bad == [], (tab, bad)
+    drawer.get_by_role("tab", name="Chat").click()
+    send = drawer.get_by_role("button", name="Send")
+    assert send.bounding_box()["height"] >= 40

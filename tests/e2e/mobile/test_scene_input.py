@@ -373,3 +373,24 @@ def test_ack_replayed_after_a_reload_clears_the_text(app, phone_page):
     dismiss_onboarding(phone_page)
     phone_page.wait_for_timeout(2_000)
     expect(_box(phone_page)).to_have_value("")
+
+
+def test_story_tap_targets_are_40px(app, phone_page):
+    _scene(app, phone_page, narration="The rain keeps falling.")
+    phone_page.wait_for_timeout(500)
+    bad = phone_page.evaluate(
+        """() => {
+            const bad = [];
+            const sel = 'button, [role=button], [role=tab], .v-chip--link';
+            for (const el of document.querySelectorAll('.scene-message-input-root ' + sel.split(', ').join(', .scene-message-input-root '))) {
+                const r = el.getBoundingClientRect();
+                if (!r.width || !r.height) continue;
+                if (r.height < 39.5 || r.width < 39.5)
+                    bad.push((el.innerText || el.className).trim().slice(0, 40)
+                        + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
+            }
+            return bad;
+        }"""
+    )
+    assert bad == [], bad
+    assert phone_page.get_by_test_id("act-as").bounding_box()["height"] >= 40
