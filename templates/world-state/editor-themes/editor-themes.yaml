@@ -1,0 +1,3126 @@
+author: AndSnowl
+description: 'Editor colour schemes: the Kaolin family, Gruvbox, Nord, Dracula, Oceanic
+  Next and Solarized.'
+name: Editor Themes
+templates:
+  dracula:
+    appearance:
+      actor:
+        bold: false
+        italic: false
+      backdrop_panel_opacity: 0.8
+      backdrop_text_shadow: true
+      brackets:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      context_investigation:
+        bold: false
+        italic: false
+        show: true
+      director:
+        bold: false
+        italic: false
+        show: true
+      emphasis:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      entities:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      information:
+        bold: false
+        italic: false
+      narrator:
+        bold: false
+        italic: false
+      parentheses:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      quotes:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      reinforcement:
+        bold: false
+        italic: false
+        show: true
+      time:
+        bold: false
+        italic: false
+    code_editor: one-dark
+    colors:
+      app:
+        cancel: '#A2A2A3'
+        delete: '#FF5555'
+        dirty: '#FFB86C'
+        error: '#FF5555'
+        favorite: '#F1FA8C'
+        highlight1: '#8BE9FD'
+        highlight2: '#BD93F9'
+        highlight3: '#50FA7B'
+        highlight4: '#FF5555'
+        highlight5: '#F1FA8C'
+        highlight6: '#FFB86C'
+        highlight7: '#8BE9FD'
+        inactive: '#FF5555'
+        info: '#8BE9FD'
+        module_locked_selected: '#6272A4'
+        module_selected: '#BD93F9'
+        muted: '#A2A2A3'
+        mutedbg: '#363848'
+        mutedheader: '#CDCDCA'
+        normal: '#D8D8D4'
+        persona: '#FF79C6'
+        primary: '#BD93F9'
+        secondary: '#FF79C6'
+        success: '#50FA7B'
+        unsaved: '#F1FA8C'
+        warning: '#FFB86C'
+      chats:
+        dchat_msg_action_result: '#FCD8AF'
+        dchat_msg_compaction: '#6272A4'
+        dchat_msg_director: '#FFB86C'
+        hchat_msg_doc_result: '#8BE9FD'
+        hchat_msg_help: '#A2A2A3'
+      messages:
+        actor: '#8BE9FD'
+        border: '#44475A'
+        brackets: '#FF5555'
+        context_investigation: '#F4F9B5'
+        defaultBadge: '#FFB86C'
+        director: '#FFB86C'
+        emphasis: '#BD93F9'
+        entities: '#F1FA8C'
+        information: '#B09588'
+        narrator: '#E9DFF4'
+        parentheses: '#FF79C6'
+        play_audio: '#F1FA8C'
+        quotes: '#F1FA8C'
+        reinforcement: '#8BE9FD'
+        time: '#F1FA8C'
+      surfaces:
+        background: '#21222C'
+        on_surface_variant: '#21222C'
+        surface: '#282A36'
+        surface_bright: '#D8D8D4'
+        surface_light: '#44475A'
+        surface_variant: '#E2E3DE'
+    dark: true
+    favorite: false
+    group: editor-themes
+    instructions: null
+    locked: false
+    name: Dracula
+    priority: 1
+    template_type: theme
+    uid: dracula
+  gruvbox-dark:
+    appearance:
+      actor:
+        bold: false
+        italic: false
+      backdrop_panel_opacity: 0.8
+      backdrop_text_shadow: true
+      brackets:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      context_investigation:
+        bold: false
+        italic: false
+        show: true
+      director:
+        bold: false
+        italic: false
+        show: true
+      emphasis:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      entities:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      information:
+        bold: false
+        italic: false
+      narrator:
+        bold: false
+        italic: false
+      parentheses:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      quotes:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      reinforcement:
+        bold: false
+        italic: false
+        show: true
+      time:
+        bold: false
+        italic: false
+    code_editor: one-dark
+    colors:
+      app:
+        cancel: '#9D937B'
+        delete: '#FB4934'
+        dirty: '#FE8019'
+        error: '#FB4934'
+        favorite: '#FABD2F'
+        highlight1: '#83A598'
+        highlight2: '#D3869B'
+        highlight3: '#B8BB26'
+        highlight4: '#FB4934'
+        highlight5: '#FABD2F'
+        highlight6: '#FE8019'
+        highlight7: '#8EC07C'
+        inactive: '#FB4934'
+        info: '#83A598'
+        module_locked_selected: '#928374'
+        module_selected: '#D3869B'
+        muted: '#9D937B'
+        mutedbg: '#413C3A'
+        mutedheader: '#C4B796'
+        normal: '#CEC09D'
+        persona: '#D3869B'
+        primary: '#FABD2F'
+        secondary: '#FE8019'
+        success: '#B8BB26'
+        unsaved: '#FABD2F'
+        warning: '#FE8019'
+      chats:
+        dchat_msg_action_result: '#F4AE66'
+        dchat_msg_compaction: '#928374'
+        dchat_msg_director: '#FE8019'
+        hchat_msg_doc_result: '#83A598'
+        hchat_msg_help: '#9D937B'
+      messages:
+        actor: '#83A598'
+        border: '#504945'
+        brackets: '#FB4934'
+        context_investigation: '#F4C963'
+        defaultBadge: '#FE8019'
+        director: '#FE8019'
+        emphasis: '#D3869B'
+        entities: '#FABD2F'
+        information: '#C88246'
+        narrator: '#EFD391'
+        parentheses: '#D3869B'
+        play_audio: '#FABD2F'
+        quotes: '#B8BB26'
+        reinforcement: '#8EC07C'
+        time: '#FABD2F'
+      surfaces:
+        background: '#282828'
+        on_surface_variant: '#282828'
+        surface: '#32302F'
+        surface_bright: '#CEC09D'
+        surface_light: '#504945'
+        surface_variant: '#D7C9A4'
+    dark: true
+    favorite: false
+    group: editor-themes
+    instructions: null
+    locked: false
+    name: Gruvbox Dark
+    priority: 1
+    template_type: theme
+    uid: gruvbox-dark
+  gruvbox-dark-hard:
+    appearance:
+      actor:
+        bold: false
+        italic: false
+      backdrop_panel_opacity: 0.8
+      backdrop_text_shadow: true
+      brackets:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      context_investigation:
+        bold: false
+        italic: false
+        show: true
+      director:
+        bold: false
+        italic: false
+        show: true
+      emphasis:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      entities:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      information:
+        bold: false
+        italic: false
+      narrator:
+        bold: false
+        italic: false
+      parentheses:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      quotes:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      reinforcement:
+        bold: false
+        italic: false
+        show: true
+      time:
+        bold: false
+        italic: false
+    code_editor: one-dark
+    colors:
+      app:
+        cancel: '#999078'
+        delete: '#FB4934'
+        dirty: '#FE8019'
+        error: '#FB4934'
+        favorite: '#FABD2F'
+        highlight1: '#83A598'
+        highlight2: '#D3869B'
+        highlight3: '#B8BB26'
+        highlight4: '#FB4934'
+        highlight5: '#FABD2F'
+        highlight6: '#FE8019'
+        highlight7: '#8EC07C'
+        inactive: '#FB4934'
+        info: '#83A598'
+        module_locked_selected: '#928374'
+        module_selected: '#D3869B'
+        muted: '#999078'
+        mutedbg: '#32302F'
+        mutedheader: '#C2B695'
+        normal: '#CCBF9C'
+        persona: '#D3869B'
+        primary: '#FABD2F'
+        secondary: '#FE8019'
+        success: '#B8BB26'
+        unsaved: '#FABD2F'
+        warning: '#FE8019'
+      chats:
+        dchat_msg_action_result: '#F4AE66'
+        dchat_msg_compaction: '#928374'
+        dchat_msg_director: '#FE8019'
+        hchat_msg_doc_result: '#83A598'
+        hchat_msg_help: '#999078'
+      messages:
+        actor: '#83A598'
+        border: '#3C3836'
+        brackets: '#FB4934'
+        context_investigation: '#F4C963'
+        defaultBadge: '#FE8019'
+        director: '#FE8019'
+        emphasis: '#D3869B'
+        entities: '#FABD2F'
+        information: '#C88246'
+        narrator: '#EFD391'
+        parentheses: '#D3869B'
+        play_audio: '#FABD2F'
+        quotes: '#B8BB26'
+        reinforcement: '#8EC07C'
+        time: '#FABD2F'
+      surfaces:
+        background: '#1D2021'
+        on_surface_variant: '#1D2021'
+        surface: '#282828'
+        surface_bright: '#CCBF9C'
+        surface_light: '#3C3836'
+        surface_variant: '#D6C8A3'
+    dark: true
+    favorite: false
+    group: editor-themes
+    instructions: null
+    locked: false
+    name: Gruvbox Dark Hard
+    priority: 1
+    template_type: theme
+    uid: gruvbox-dark-hard
+  gruvbox-dark-soft:
+    appearance:
+      actor:
+        bold: false
+        italic: false
+      backdrop_panel_opacity: 0.8
+      backdrop_text_shadow: true
+      brackets:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      context_investigation:
+        bold: false
+        italic: false
+        show: true
+      director:
+        bold: false
+        italic: false
+        show: true
+      emphasis:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      entities:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      information:
+        bold: false
+        italic: false
+      narrator:
+        bold: false
+        italic: false
+      parentheses:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      quotes:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      reinforcement:
+        bold: false
+        italic: false
+        show: true
+      time:
+        bold: false
+        italic: false
+    code_editor: one-dark
+    colors:
+      app:
+        cancel: '#A1977E'
+        delete: '#FB4934'
+        dirty: '#FE8019'
+        error: '#FB4934'
+        favorite: '#FABD2F'
+        highlight1: '#83A598'
+        highlight2: '#D3869B'
+        highlight3: '#B8BB26'
+        highlight4: '#FB4934'
+        highlight5: '#FABD2F'
+        highlight6: '#FE8019'
+        highlight7: '#8EC07C'
+        inactive: '#FB4934'
+        info: '#83A598'
+        module_locked_selected: '#928374'
+        module_selected: '#D3869B'
+        muted: '#A1977E'
+        mutedbg: '#46403D'
+        mutedheader: '#C6B998'
+        normal: '#CFC19E'
+        persona: '#D3869B'
+        primary: '#FABD2F'
+        secondary: '#FE8019'
+        success: '#B8BB26'
+        unsaved: '#FABD2F'
+        warning: '#FE8019'
+      chats:
+        dchat_msg_action_result: '#F4AE66'
+        dchat_msg_compaction: '#928374'
+        dchat_msg_director: '#FE8019'
+        hchat_msg_doc_result: '#83A598'
+        hchat_msg_help: '#A1977E'
+      messages:
+        actor: '#8FAEA2'
+        border: '#504945'
+        brackets: '#FB4934'
+        context_investigation: '#F4C963'
+        defaultBadge: '#FE8019'
+        director: '#FE8019'
+        emphasis: '#D792A5'
+        entities: '#FABD2F'
+        information: '#C88246'
+        narrator: '#EFD391'
+        parentheses: '#D3869B'
+        play_audio: '#FABD2F'
+        quotes: '#B8BB26'
+        reinforcement: '#8EC07C'
+        time: '#FABD2F'
+      surfaces:
+        background: '#32302F'
+        on_surface_variant: '#32302F'
+        surface: '#3C3836'
+        surface_bright: '#CFC19E'
+        surface_light: '#504945'
+        surface_variant: '#D8CAA5'
+    dark: true
+    favorite: false
+    group: editor-themes
+    instructions: null
+    locked: false
+    name: Gruvbox Dark Soft
+    priority: 1
+    template_type: theme
+    uid: gruvbox-dark-soft
+  gruvbox-light:
+    appearance:
+      actor:
+        bold: false
+        italic: false
+      backdrop_panel_opacity: 0.8
+      backdrop_text_shadow: false
+      brackets:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      context_investigation:
+        bold: false
+        italic: false
+        show: true
+      director:
+        bold: false
+        italic: false
+        show: true
+      emphasis:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      entities:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      information:
+        bold: false
+        italic: false
+      narrator:
+        bold: false
+        italic: false
+      parentheses:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      quotes:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      reinforcement:
+        bold: false
+        italic: false
+        show: true
+      time:
+        bold: false
+        italic: false
+    code_editor: github-light
+    colors:
+      app:
+        cancel: '#888270'
+        delete: '#9D0006'
+        dirty: '#AF3A03'
+        error: '#9D0006'
+        favorite: '#B57614'
+        highlight1: '#076678'
+        highlight2: '#8F3F71'
+        highlight3: '#79740E'
+        highlight4: '#9D0006'
+        highlight5: '#B57614'
+        highlight6: '#AF3A03'
+        highlight7: '#427B58'
+        inactive: '#9D0006'
+        info: '#076678'
+        module_locked_selected: '#7C6F64'
+        module_selected: '#8F3F71'
+        muted: '#888270'
+        mutedbg: '#E9DEBF'
+        mutedheader: '#625D53'
+        normal: '#59544C'
+        persona: '#8F3F71'
+        primary: '#076678'
+        secondary: '#AF3A03'
+        success: '#79740E'
+        unsaved: '#B57614'
+        warning: '#AF3A03'
+      chats:
+        dchat_msg_action_result: '#76391C'
+        dchat_msg_compaction: '#7C6F64'
+        dchat_msg_director: '#AF3A03'
+        hchat_msg_doc_result: '#076678'
+        hchat_msg_help: '#888270'
+      messages:
+        actor: '#427B58'
+        border: '#BEAF91'
+        brackets: '#9D0006'
+        context_investigation: '#855D22'
+        defaultBadge: '#AF3A03'
+        director: '#AF3A03'
+        emphasis: '#8F3F71'
+        entities: '#B57614'
+        information: '#965434'
+        narrator: '#2F4446'
+        parentheses: '#8F3F71'
+        play_audio: '#B57614'
+        quotes: '#79740E'
+        reinforcement: '#427B58'
+        time: '#B57614'
+      surfaces:
+        background: '#FBF1C7'
+        on_surface_variant: '#FDF7DD'
+        surface: '#FDF7DD'
+        surface_bright: '#FEFBEE'
+        surface_light: '#D5C4A1'
+        surface_variant: '#3C3836'
+    dark: false
+    favorite: false
+    group: editor-themes
+    instructions: null
+    locked: false
+    name: Gruvbox Light
+    priority: 1
+    template_type: theme
+    uid: gruvbox-light
+  gruvbox-light-hard:
+    appearance:
+      actor:
+        bold: false
+        italic: false
+      backdrop_panel_opacity: 0.8
+      backdrop_text_shadow: false
+      brackets:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      context_investigation:
+        bold: false
+        italic: false
+        show: true
+      director:
+        bold: false
+        italic: false
+        show: true
+      emphasis:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      entities:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      information:
+        bold: false
+        italic: false
+      narrator:
+        bold: false
+        italic: false
+      parentheses:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      quotes:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      reinforcement:
+        bold: false
+        italic: false
+        show: true
+      time:
+        bold: false
+        italic: false
+    code_editor: github-light
+    colors:
+      app:
+        cancel: '#888476'
+        delete: '#9D0006'
+        dirty: '#AF3A03'
+        error: '#9D0006'
+        favorite: '#B57614'
+        highlight1: '#076678'
+        highlight2: '#8F3F71'
+        highlight3: '#79740E'
+        highlight4: '#9D0006'
+        highlight5: '#B57614'
+        highlight6: '#AF3A03'
+        highlight7: '#427B58'
+        inactive: '#9D0006'
+        info: '#076678'
+        module_locked_selected: '#7C6F64'
+        module_selected: '#8F3F71'
+        muted: '#888476'
+        mutedbg: '#E8DEC4'
+        mutedheader: '#625E56'
+        normal: '#58544E'
+        persona: '#8F3F71'
+        primary: '#076678'
+        secondary: '#AF3A03'
+        success: '#79740E'
+        unsaved: '#B57614'
+        warning: '#AF3A03'
+      chats:
+        dchat_msg_action_result: '#76391C'
+        dchat_msg_compaction: '#7C6F64'
+        dchat_msg_director: '#AF3A03'
+        hchat_msg_doc_result: '#076678'
+        hchat_msg_help: '#888476'
+      messages:
+        actor: '#427B58'
+        border: '#BEAF91'
+        brackets: '#9D0006'
+        context_investigation: '#855D22'
+        defaultBadge: '#AF3A03'
+        director: '#AF3A03'
+        emphasis: '#8F3F71'
+        entities: '#B57614'
+        information: '#965434'
+        narrator: '#2F4446'
+        parentheses: '#8F3F71'
+        play_audio: '#B57614'
+        quotes: '#79740E'
+        reinforcement: '#427B58'
+        time: '#B57614'
+      surfaces:
+        background: '#F9F5D7'
+        on_surface_variant: '#FBF9E7'
+        surface: '#FBF9E7'
+        surface_bright: '#FDFCF3'
+        surface_light: '#D5C4A1'
+        surface_variant: '#3C3836'
+    dark: false
+    favorite: false
+    group: editor-themes
+    instructions: null
+    locked: false
+    name: Gruvbox Light Hard
+    priority: 1
+    template_type: theme
+    uid: gruvbox-light-hard
+  gruvbox-light-soft:
+    appearance:
+      actor:
+        bold: false
+        italic: false
+      backdrop_panel_opacity: 0.8
+      backdrop_text_shadow: false
+      brackets:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      context_investigation:
+        bold: false
+        italic: false
+        show: true
+      director:
+        bold: false
+        italic: false
+        show: true
+      emphasis:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      entities:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      information:
+        bold: false
+        italic: false
+      narrator:
+        bold: false
+        italic: false
+      parentheses:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      quotes:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      reinforcement:
+        bold: false
+        italic: false
+        show: true
+      time:
+        bold: false
+        italic: false
+    code_editor: github-light
+    colors:
+      app:
+        cancel: '#857D6C'
+        delete: '#9D0006'
+        dirty: '#AF3A03'
+        error: '#9D0006'
+        favorite: '#B57614'
+        highlight1: '#076678'
+        highlight2: '#8F3F71'
+        highlight3: '#79740E'
+        highlight4: '#9D0006'
+        highlight5: '#B57614'
+        highlight6: '#AF3A03'
+        highlight7: '#427B58'
+        inactive: '#9D0006'
+        info: '#076678'
+        module_locked_selected: '#7C6F64'
+        module_selected: '#8F3F71'
+        muted: '#857D6C'
+        mutedbg: '#E6DABC'
+        mutedheader: '#605B51'
+        normal: '#57524A'
+        persona: '#8F3F71'
+        primary: '#076678'
+        secondary: '#AF3A03'
+        success: '#79740E'
+        unsaved: '#B57614'
+        warning: '#AF3A03'
+      chats:
+        dchat_msg_action_result: '#76391C'
+        dchat_msg_compaction: '#7C6F64'
+        dchat_msg_director: '#AF3A03'
+        hchat_msg_doc_result: '#076678'
+        hchat_msg_help: '#857D6C'
+      messages:
+        actor: '#3B6F4F'
+        border: '#BEAF91'
+        brackets: '#9D0006'
+        context_investigation: '#855D22'
+        defaultBadge: '#AF3A03'
+        director: '#AF3A03'
+        emphasis: '#8F3F71'
+        entities: '#B57614'
+        information: '#965434'
+        narrator: '#2F4446'
+        parentheses: '#8F3F71'
+        play_audio: '#B57614'
+        quotes: '#6D680D'
+        reinforcement: '#427B58'
+        time: '#B57614'
+      surfaces:
+        background: '#F2E5BC'
+        on_surface_variant: '#F7EFD7'
+        surface: '#F7EFD7'
+        surface_bright: '#FBF7EB'
+        surface_light: '#D5C4A1'
+        surface_variant: '#3C3836'
+    dark: false
+    favorite: false
+    group: editor-themes
+    instructions: null
+    locked: false
+    name: Gruvbox Light Soft
+    priority: 1
+    template_type: theme
+    uid: gruvbox-light-soft
+  kaolin-aurora:
+    appearance:
+      actor:
+        bold: false
+        italic: false
+      backdrop_panel_opacity: 0.8
+      backdrop_text_shadow: true
+      brackets:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      context_investigation:
+        bold: false
+        italic: false
+        show: true
+      director:
+        bold: false
+        italic: false
+        show: true
+      emphasis:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      entities:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      information:
+        bold: false
+        italic: false
+      narrator:
+        bold: false
+        italic: false
+      parentheses:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      quotes:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      reinforcement:
+        bold: false
+        italic: false
+        show: true
+      time:
+        bold: false
+        italic: false
+    code_editor: one-dark
+    colors:
+      app:
+        cancel: '#87898C'
+        delete: '#E55C7A'
+        dirty: '#F5C791'
+        error: '#E55C7A'
+        favorite: '#DBAC66'
+        highlight1: '#62D2DB'
+        highlight2: '#9D81BA'
+        highlight3: '#35BF88'
+        highlight4: '#E55C7A'
+        highlight5: '#DBAC66'
+        highlight6: '#F5C791'
+        highlight7: '#0BC9CF'
+        inactive: '#E55C7A'
+        info: '#62D2DB'
+        module_locked_selected: '#58576A'
+        module_selected: '#9D81BA'
+        muted: '#87898C'
+        mutedbg: '#1F262E'
+        mutedheader: '#AEAFB1'
+        normal: '#B7B8BA'
+        persona: '#E55C7A'
+        primary: '#9D81BA'
+        secondary: '#0BC9CF'
+        success: '#35BF88'
+        unsaved: '#DBAC66'
+        warning: '#F5C791'
+      chats:
+        dchat_msg_action_result: '#E4CEB3'
+        dchat_msg_compaction: '#58576A'
+        dchat_msg_director: '#F5C791'
+        hchat_msg_doc_result: '#62D2DB'
+        hchat_msg_help: '#87898C'
+      messages:
+        actor: '#62D2DB'
+        border: '#252D35'
+        brackets: '#E55C7A'
+        context_investigation: '#D8BC93'
+        defaultBadge: '#F5C791'
+        director: '#F5C791'
+        emphasis: '#9D81BA'
+        entities: '#DBAC66'
+        information: '#9D8675'
+        narrator: '#C6BFCF'
+        parentheses: '#E55C7A'
+        play_audio: '#DBAC66'
+        quotes: '#F5C791'
+        reinforcement: '#0BC9CF'
+        time: '#DBAC66'
+      surfaces:
+        background: '#14191E'
+        on_surface_variant: '#14191E'
+        surface: '#191F26'
+        surface_bright: '#B7B8BA'
+        surface_light: '#252D35'
+        surface_variant: '#C1C1C4'
+    dark: true
+    favorite: false
+    group: editor-themes
+    instructions: null
+    locked: false
+    name: Kaolin Aurora
+    priority: 1
+    template_type: theme
+    uid: kaolin-aurora
+  kaolin-blossom:
+    appearance:
+      actor:
+        bold: false
+        italic: false
+      backdrop_panel_opacity: 0.8
+      backdrop_text_shadow: true
+      brackets:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      context_investigation:
+        bold: false
+        italic: false
+        show: true
+      director:
+        bold: false
+        italic: false
+        show: true
+      emphasis:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      entities:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      information:
+        bold: false
+        italic: false
+      narrator:
+        bold: false
+        italic: false
+      parentheses:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      quotes:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      reinforcement:
+        bold: false
+        italic: false
+        show: true
+      time:
+        bold: false
+        italic: false
+    code_editor: one-dark
+    colors:
+      app:
+        cancel: '#A19C8D'
+        delete: '#E84C58'
+        dirty: '#DBB68F'
+        error: '#E84C58'
+        favorite: '#F3C91F'
+        highlight1: '#DBB68F'
+        highlight2: '#DBB68F'
+        highlight3: '#65E6A7'
+        highlight4: '#E84C58'
+        highlight5: '#F3C91F'
+        highlight6: '#DBB68F'
+        highlight7: '#8EE6D6'
+        inactive: '#E84C58'
+        info: '#DBB68F'
+        module_locked_selected: '#7A5D64'
+        module_selected: '#DBB68F'
+        muted: '#A19C8D'
+        mutedbg: '#3C2A31'
+        mutedheader: '#C8C5B0'
+        normal: '#D1CFB9'
+        persona: '#CEA2CA'
+        primary: '#DBB68F'
+        secondary: '#EED47E'
+        success: '#65E6A7'
+        unsaved: '#F3C91F'
+        warning: '#DBB68F'
+      chats:
+        dchat_msg_action_result: '#E4D2B1'
+        dchat_msg_compaction: '#7A5D64'
+        dchat_msg_director: '#DBB68F'
+        hchat_msg_doc_result: '#DBB68F'
+        hchat_msg_help: '#A19C8D'
+      messages:
+        actor: '#8EE6D6'
+        border: '#453038'
+        brackets: '#E84C58'
+        context_investigation: '#F1D867'
+        defaultBadge: '#DBB68F'
+        director: '#DBB68F'
+        emphasis: '#DBB68F'
+        entities: '#F3C91F'
+        information: '#A38071'
+        narrator: '#E9E0C2'
+        parentheses: '#CEA2CA'
+        play_audio: '#F3C91F'
+        quotes: '#8EE6D6'
+        reinforcement: '#8EE6D6'
+        time: '#F3C91F'
+      surfaces:
+        background: '#2E2025'
+        on_surface_variant: '#2E2025'
+        surface: '#33242A'
+        surface_bright: '#D1CFB9'
+        surface_light: '#453038'
+        surface_variant: '#DBD9C2'
+    dark: true
+    favorite: false
+    group: editor-themes
+    instructions: null
+    locked: false
+    name: Kaolin Blossom
+    priority: 1
+    template_type: theme
+    uid: kaolin-blossom
+  kaolin-breeze:
+    appearance:
+      actor:
+        bold: false
+        italic: false
+      backdrop_panel_opacity: 0.8
+      backdrop_text_shadow: false
+      brackets:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      context_investigation:
+        bold: false
+        italic: false
+        show: true
+      director:
+        bold: false
+        italic: false
+        show: true
+      emphasis:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      entities:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      information:
+        bold: false
+        italic: false
+      narrator:
+        bold: false
+        italic: false
+      parentheses:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      quotes:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      reinforcement:
+        bold: false
+        italic: false
+        show: true
+      time:
+        bold: false
+        italic: false
+    code_editor: github-light
+    colors:
+      app:
+        cancel: '#737574'
+        delete: '#B85356'
+        dirty: '#BE5A35'
+        error: '#B85356'
+        favorite: '#BE5A35'
+        highlight1: '#4C6190'
+        highlight2: '#605DB3'
+        highlight3: '#39854C'
+        highlight4: '#B85356'
+        highlight5: '#BE5A35'
+        highlight6: '#BE5A35'
+        highlight7: '#2683B5'
+        inactive: '#B85356'
+        info: '#4C6190'
+        module_locked_selected: '#7D8468'
+        module_selected: '#605DB3'
+        muted: '#737574'
+        mutedbg: '#D3CEC9'
+        mutedheader: '#5C6060'
+        normal: '#535858'
+        persona: '#BF526C'
+        primary: '#605DB3'
+        secondary: '#7D6360'
+        success: '#39854C'
+        unsaved: '#BE5A35'
+        warning: '#BE5A35'
+      chats:
+        dchat_msg_action_result: '#935740'
+        dchat_msg_compaction: '#7D8468'
+        dchat_msg_director: '#BE5A35'
+        hchat_msg_doc_result: '#4C6190'
+        hchat_msg_help: '#737574'
+      messages:
+        actor: '#445782'
+        border: '#B3AEAA'
+        brackets: '#B85356'
+        context_investigation: '#A55C41'
+        defaultBadge: '#BE5A35'
+        director: '#BE5A35'
+        emphasis: '#5654A1'
+        entities: '#BE5A35'
+        information: '#A46E4C'
+        narrator: '#42465C'
+        parentheses: '#BF526C'
+        play_audio: '#BE5A35'
+        quotes: '#775177'
+        reinforcement: '#2683B5'
+        time: '#BE5A35'
+      surfaces:
+        background: '#EBE8E4'
+        on_surface_variant: '#DEDAD5'
+        surface: '#DEDAD5'
+        surface_bright: '#EEECEA'
+        surface_light: '#C9C2BD'
+        surface_variant: '#383E3F'
+    dark: false
+    favorite: false
+    group: editor-themes
+    instructions: null
+    locked: false
+    name: Kaolin Breeze
+    priority: 1
+    template_type: theme
+    uid: kaolin-breeze
+  kaolin-bubblegum:
+    appearance:
+      actor:
+        bold: false
+        italic: false
+      backdrop_panel_opacity: 0.8
+      backdrop_text_shadow: true
+      brackets:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      context_investigation:
+        bold: false
+        italic: false
+        show: true
+      director:
+        bold: false
+        italic: false
+        show: true
+      emphasis:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      entities:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      information:
+        bold: false
+        italic: false
+      narrator:
+        bold: false
+        italic: false
+      parentheses:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      quotes:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      reinforcement:
+        bold: false
+        italic: false
+        show: true
+      time:
+        bold: false
+        italic: false
+    code_editor: one-dark
+    colors:
+      app:
+        cancel: '#87888C'
+        delete: '#E55C7A'
+        dirty: '#DBAC66'
+        error: '#E55C7A'
+        favorite: '#DBAC66'
+        highlight1: '#41B0F3'
+        highlight2: '#C79AF4'
+        highlight3: '#35BF88'
+        highlight4: '#E55C7A'
+        highlight5: '#DBAC66'
+        highlight6: '#DBAC66'
+        highlight7: '#62D2DB'
+        inactive: '#E55C7A'
+        info: '#41B0F3'
+        module_locked_selected: '#58576A'
+        module_selected: '#C79AF4'
+        muted: '#87888C'
+        mutedbg: '#202430'
+        mutedheader: '#AEAEB1'
+        normal: '#B7B8BA'
+        persona: '#D6A0D1'
+        primary: '#9587DD'
+        secondary: '#D6A0D1'
+        success: '#35BF88'
+        unsaved: '#DBAC66'
+        warning: '#DBAC66'
+      chats:
+        dchat_msg_action_result: '#D8C09E'
+        dchat_msg_compaction: '#58576A'
+        dchat_msg_director: '#DBAC66'
+        hchat_msg_doc_result: '#41B0F3'
+        hchat_msg_help: '#87888C'
+      messages:
+        actor: '#41B0F3'
+        border: '#272C3A'
+        brackets: '#E55C7A'
+        context_investigation: '#D8BC93'
+        defaultBadge: '#DBAC66'
+        director: '#DBAC66'
+        emphasis: '#C79AF4'
+        entities: '#DBAC66'
+        information: '#907860'
+        narrator: '#C4C1D8'
+        parentheses: '#D6A0D1'
+        play_audio: '#DBAC66'
+        quotes: '#62D2DB'
+        reinforcement: '#62D2DB'
+        time: '#DBAC66'
+      surfaces:
+        background: '#14171E'
+        on_surface_variant: '#14171E'
+        surface: '#191D26'
+        surface_bright: '#B7B8BA'
+        surface_light: '#272C3A'
+        surface_variant: '#C1C1C4'
+    dark: true
+    favorite: false
+    group: editor-themes
+    instructions: null
+    locked: false
+    name: Kaolin Bubblegum
+    priority: 1
+    template_type: theme
+    uid: kaolin-bubblegum
+  kaolin-dark:
+    appearance:
+      actor:
+        bold: false
+        italic: false
+      backdrop_panel_opacity: 0.8
+      backdrop_text_shadow: true
+      brackets:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      context_investigation:
+        bold: false
+        italic: false
+        show: true
+      director:
+        bold: false
+        italic: false
+        show: true
+      emphasis:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      entities:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      information:
+        bold: false
+        italic: false
+      narrator:
+        bold: false
+        italic: false
+      parentheses:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      quotes:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      reinforcement:
+        bold: false
+        italic: false
+        show: true
+      time:
+        bold: false
+        italic: false
+    code_editor: one-dark
+    colors:
+      app:
+        cancel: '#929296'
+        delete: '#CD5C60'
+        dirty: '#DBAC66'
+        error: '#CD5C60'
+        favorite: '#DBAC66'
+        highlight1: '#4D9391'
+        highlight2: '#9D81BA'
+        highlight3: '#6FB593'
+        highlight4: '#CD5C60'
+        highlight5: '#DBAC66'
+        highlight6: '#DBAC66'
+        highlight7: '#4D9391'
+        inactive: '#CD5C60'
+        info: '#4D9391'
+        module_locked_selected: '#545C5E'
+        module_selected: '#9D81BA'
+        muted: '#929296'
+        mutedbg: '#283130'
+        mutedheader: '#BBBBBF'
+        normal: '#C5C5C9'
+        persona: '#4D9391'
+        primary: '#4D9391'
+        secondary: '#80BCB6'
+        success: '#6FB593'
+        unsaved: '#DBAC66'
+        warning: '#DBAC66'
+      chats:
+        dchat_msg_action_result: '#E0C8A7'
+        dchat_msg_compaction: '#545C5E'
+        dchat_msg_director: '#DBAC66'
+        hchat_msg_doc_result: '#4D9391'
+        hchat_msg_help: '#929296'
+      messages:
+        actor: '#5F9E9C'
+        border: '#2E403B'
+        brackets: '#CD5C60'
+        context_investigation: '#DFC29A'
+        defaultBadge: '#DBAC66'
+        director: '#DBAC66'
+        emphasis: '#9D81BA'
+        entities: '#DBAC66'
+        information: '#988462'
+        narrator: '#BED0D2'
+        parentheses: '#4D9391'
+        play_audio: '#DBAC66'
+        quotes: '#6FB593'
+        reinforcement: '#4D9391'
+        time: '#DBAC66'
+      surfaces:
+        background: '#18181B'
+        on_surface_variant: '#18181B'
+        surface: '#222225'
+        surface_bright: '#C5C5C9'
+        surface_light: '#2E403B'
+        surface_variant: '#D0D0D3'
+    dark: true
+    favorite: false
+    group: editor-themes
+    instructions: null
+    locked: false
+    name: Kaolin Dark
+    priority: 1
+    template_type: theme
+    uid: kaolin-dark
+  kaolin-eclipse:
+    appearance:
+      actor:
+        bold: false
+        italic: false
+      backdrop_panel_opacity: 0.8
+      backdrop_text_shadow: true
+      brackets:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      context_investigation:
+        bold: false
+        italic: false
+        show: true
+      director:
+        bold: false
+        italic: false
+        show: true
+      emphasis:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      entities:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      information:
+        bold: false
+        italic: false
+      narrator:
+        bold: false
+        italic: false
+      parentheses:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      quotes:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      reinforcement:
+        bold: false
+        italic: false
+        show: true
+      time:
+        bold: false
+        italic: false
+    code_editor: one-dark
+    colors:
+      app:
+        cancel: '#A1999C'
+        delete: '#E84C58'
+        dirty: '#F3C91F'
+        error: '#E84C58'
+        favorite: '#F3C91F'
+        highlight1: '#738FD7'
+        highlight2: '#C68EDE'
+        highlight3: '#65E6A7'
+        highlight4: '#E84C58'
+        highlight5: '#F3C91F'
+        highlight6: '#F3C91F'
+        highlight7: '#6BD9DB'
+        inactive: '#E84C58'
+        info: '#738FD7'
+        module_locked_selected: '#7A6884'
+        module_selected: '#C68EDE'
+        muted: '#A1999C'
+        mutedbg: '#302F3A'
+        mutedheader: '#C9C2C1'
+        normal: '#D2CCCB'
+        persona: '#E361C3'
+        primary: '#C68EDE'
+        secondary: '#FBAED2'
+        success: '#65E6A7'
+        unsaved: '#F3C91F'
+        warning: '#F3C91F'
+      chats:
+        dchat_msg_action_result: '#F2DA83'
+        dchat_msg_compaction: '#7A6884'
+        dchat_msg_director: '#F3C91F'
+        hchat_msg_doc_result: '#738FD7'
+        hchat_msg_help: '#A1999C'
+      messages:
+        actor: '#738FD7'
+        border: '#2E3940'
+        brackets: '#E84C58'
+        context_investigation: '#F2D76F'
+        defaultBadge: '#F3C91F'
+        director: '#F3C91F'
+        emphasis: '#C68EDE'
+        entities: '#F3C91F'
+        information: '#B69852'
+        narrator: '#E6D4E5'
+        parentheses: '#E361C3'
+        play_audio: '#F3C91F'
+        quotes: '#E361C3'
+        reinforcement: '#6BD9DB'
+        time: '#F3C91F'
+      surfaces:
+        background: '#2B1D2B'
+        on_surface_variant: '#2B1D2B'
+        surface: '#332433'
+        surface_bright: '#D2CCCB'
+        surface_light: '#2E3940'
+        surface_variant: '#DCD6D4'
+    dark: true
+    favorite: false
+    group: editor-themes
+    instructions: null
+    locked: false
+    name: Kaolin Eclipse
+    priority: 1
+    template_type: theme
+    uid: kaolin-eclipse
+  kaolin-galaxy:
+    appearance:
+      actor:
+        bold: false
+        italic: false
+      backdrop_panel_opacity: 0.8
+      backdrop_text_shadow: true
+      brackets:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      context_investigation:
+        bold: false
+        italic: false
+        show: true
+      director:
+        bold: false
+        italic: false
+        show: true
+      emphasis:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      entities:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      information:
+        bold: false
+        italic: false
+      narrator:
+        bold: false
+        italic: false
+      parentheses:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      quotes:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      reinforcement:
+        bold: false
+        italic: false
+        show: true
+      time:
+        bold: false
+        italic: false
+    code_editor: one-dark
+    colors:
+      app:
+        cancel: '#97979A'
+        delete: '#DA385F'
+        dirty: '#F5C791'
+        error: '#DA385F'
+        favorite: '#F5C791'
+        highlight1: '#7F77F2'
+        highlight2: '#7F77F2'
+        highlight3: '#6DD797'
+        highlight4: '#DA385F'
+        highlight5: '#F5C791'
+        highlight6: '#F5C791'
+        highlight7: '#6BD9DB'
+        inactive: '#DA385F'
+        info: '#7F77F2'
+        module_locked_selected: '#615B75'
+        module_selected: '#7F77F2'
+        muted: '#97979A'
+        mutedbg: '#352C32'
+        mutedheader: '#BFBEC1'
+        normal: '#C8C8CB'
+        persona: '#CEA2CA'
+        primary: '#6BD9DB'
+        secondary: '#CEA2CA'
+        success: '#6DD797'
+        unsaved: '#F5C791'
+        warning: '#F5C791'
+      chats:
+        dchat_msg_action_result: '#EED6BC'
+        dchat_msg_compaction: '#615B75'
+        dchat_msg_director: '#F5C791'
+        hchat_msg_doc_result: '#7F77F2'
+        hchat_msg_help: '#97979A'
+      messages:
+        actor: '#8C85F3'
+        border: '#402E33'
+        brackets: '#DA385F'
+        context_investigation: '#EFD3B4'
+        defaultBadge: '#F5C791'
+        director: '#F5C791'
+        emphasis: '#8C85F3'
+        entities: '#F5C791'
+        information: '#AB9183'
+        narrator: '#C7E3E5'
+        parentheses: '#CEA2CA'
+        play_audio: '#F5C791'
+        quotes: '#65E6A7'
+        reinforcement: '#6BD9DB'
+        time: '#F5C791'
+      surfaces:
+        background: '#212026'
+        on_surface_variant: '#212026'
+        surface: '#2A2931'
+        surface_bright: '#C8C8CB'
+        surface_light: '#402E33'
+        surface_variant: '#D2D2D5'
+    dark: true
+    favorite: false
+    group: editor-themes
+    instructions: null
+    locked: false
+    name: Kaolin Galaxy
+    priority: 1
+    template_type: theme
+    uid: kaolin-galaxy
+  kaolin-light:
+    appearance:
+      actor:
+        bold: false
+        italic: false
+      backdrop_panel_opacity: 0.8
+      backdrop_text_shadow: false
+      brackets:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      context_investigation:
+        bold: false
+        italic: false
+        show: true
+      director:
+        bold: false
+        italic: false
+        show: true
+      emphasis:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      entities:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      information:
+        bold: false
+        italic: false
+      narrator:
+        bold: false
+        italic: false
+      parentheses:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      quotes:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      reinforcement:
+        bold: false
+        italic: false
+        show: true
+      time:
+        bold: false
+        italic: false
+    code_editor: github-light
+    colors:
+      app:
+        cancel: '#737777'
+        delete: '#BF526C'
+        dirty: '#9E6D23'
+        error: '#BF526C'
+        favorite: '#9E6D23'
+        highlight1: '#4C7A90'
+        highlight2: '#6D46E3'
+        highlight3: '#39854C'
+        highlight4: '#BF526C'
+        highlight5: '#9E6D23'
+        highlight6: '#9E6D23'
+        highlight7: '#13665F'
+        inactive: '#BF526C'
+        info: '#4C7A90'
+        module_locked_selected: '#7C878A'
+        module_selected: '#6D46E3'
+        muted: '#737777'
+        mutedbg: '#D9E2E6'
+        mutedheader: '#5C6161'
+        normal: '#535859'
+        persona: '#BF526C'
+        primary: '#13665F'
+        secondary: '#4C7A90'
+        success: '#39854C'
+        unsaved: '#9E6D23'
+        warning: '#9E6D23'
+      chats:
+        dchat_msg_action_result: '#7E6336'
+        dchat_msg_compaction: '#7C878A'
+        dchat_msg_director: '#9E6D23'
+        hchat_msg_doc_result: '#4C7A90'
+        hchat_msg_help: '#737777'
+      messages:
+        actor: '#3D6273'
+        border: '#BCCBD5'
+        brackets: '#BF526C'
+        context_investigation: '#8D6A34'
+        defaultBadge: '#9E6D23'
+        director: '#9E6D23'
+        emphasis: '#623FCC'
+        entities: '#9E6D23'
+        information: '#907A52'
+        narrator: '#2F4847'
+        parentheses: '#BF526C'
+        play_audio: '#9E6D23'
+        quotes: '#2E6A3D'
+        reinforcement: '#13665F'
+        time: '#9E6D23'
+      surfaces:
+        background: '#EDEEEB'
+        on_surface_variant: '#DFE1DC'
+        surface: '#DFE1DC'
+        surface_bright: '#EFF0EE'
+        surface_light: '#D3E4F0'
+        surface_variant: '#383E3F'
+    dark: false
+    favorite: false
+    group: editor-themes
+    instructions: null
+    locked: false
+    name: Kaolin Light
+    priority: 1
+    template_type: theme
+    uid: kaolin-light
+  kaolin-mono-dark:
+    appearance:
+      actor:
+        bold: false
+        italic: false
+      backdrop_panel_opacity: 0.8
+      backdrop_text_shadow: true
+      brackets:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      context_investigation:
+        bold: false
+        italic: false
+        show: true
+      director:
+        bold: false
+        italic: false
+        show: true
+      emphasis:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      entities:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      information:
+        bold: false
+        italic: false
+      narrator:
+        bold: false
+        italic: false
+      parentheses:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      quotes:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      reinforcement:
+        bold: false
+        italic: false
+        show: true
+      time:
+        bold: false
+        italic: false
+    code_editor: one-dark
+    colors:
+      app:
+        cancel: '#848A85'
+        delete: '#CD5C60'
+        dirty: '#DBAC66'
+        error: '#CD5C60'
+        favorite: '#DBAC66'
+        highlight1: '#40826D'
+        highlight2: '#40826D'
+        highlight3: '#35BF88'
+        highlight4: '#CD5C60'
+        highlight5: '#DBAC66'
+        highlight6: '#DBAC66'
+        highlight7: '#80BCB6'
+        inactive: '#CD5C60'
+        info: '#40826D'
+        module_locked_selected: '#41544B'
+        module_selected: '#40826D'
+        muted: '#848A85'
+        mutedbg: '#1E2B24'
+        mutedheader: '#AAAEA8'
+        normal: '#B3B7B1'
+        persona: '#40826D'
+        primary: '#40826D'
+        secondary: '#90AEA1'
+        success: '#35BF88'
+        unsaved: '#DBAC66'
+        warning: '#DBAC66'
+      chats:
+        dchat_msg_action_result: '#D5BF98'
+        dchat_msg_compaction: '#41544B'
+        dchat_msg_director: '#DBAC66'
+        hchat_msg_doc_result: '#40826D'
+        hchat_msg_help: '#848A85'
+      messages:
+        actor: '#80BCB6'
+        border: '#25352D'
+        brackets: '#CD5C60'
+        context_investigation: '#D6BB8E'
+        defaultBadge: '#DBAC66'
+        director: '#DBAC66'
+        emphasis: '#669B8A'
+        entities: '#DBAC66'
+        information: '#8E8058'
+        narrator: '#ABBEB3'
+        parentheses: '#40826D'
+        play_audio: '#DBAC66'
+        quotes: '#65E6A7'
+        reinforcement: '#80BCB6'
+        time: '#DBAC66'
+      surfaces:
+        background: '#141E1B'
+        on_surface_variant: '#141E1B'
+        surface: '#16211C'
+        surface_bright: '#B3B7B1'
+        surface_light: '#25352D'
+        surface_variant: '#BCC0B9'
+    dark: true
+    favorite: false
+    group: editor-themes
+    instructions: null
+    locked: false
+    name: Kaolin Mono Dark
+    priority: 1
+    template_type: theme
+    uid: kaolin-mono-dark
+  kaolin-mono-light:
+    appearance:
+      actor:
+        bold: false
+        italic: false
+      backdrop_panel_opacity: 0.8
+      backdrop_text_shadow: false
+      brackets:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      context_investigation:
+        bold: false
+        italic: false
+        show: true
+      director:
+        bold: false
+        italic: false
+        show: true
+      emphasis:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      entities:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      information:
+        bold: false
+        italic: false
+      narrator:
+        bold: false
+        italic: false
+      parentheses:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      quotes:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      reinforcement:
+        bold: false
+        italic: false
+        show: true
+      time:
+        bold: false
+        italic: false
+    code_editor: github-light
+    colors:
+      app:
+        cancel: '#817E82'
+        delete: '#BF526C'
+        dirty: '#9E6D23'
+        error: '#BF526C'
+        favorite: '#9E6D23'
+        highlight1: '#5E7801'
+        highlight2: '#5E7801'
+        highlight3: '#39854C'
+        highlight4: '#BF526C'
+        highlight5: '#9E6D23'
+        highlight6: '#9E6D23'
+        highlight7: '#1D6B64'
+        inactive: '#BF526C'
+        info: '#5E7801'
+        module_locked_selected: '#7D8468'
+        module_selected: '#5E7801'
+        muted: '#817E82'
+        mutedbg: '#DCEAE5'
+        mutedheader: '#645E68'
+        normal: '#66616D'
+        persona: '#BF526C'
+        primary: '#5E7801'
+        secondary: '#40826D'
+        success: '#39854C'
+        unsaved: '#9E6D23'
+        warning: '#9E6D23'
+      chats:
+        dchat_msg_action_result: '#8A6842'
+        dchat_msg_compaction: '#7D8468'
+        dchat_msg_director: '#9E6D23'
+        hchat_msg_doc_result: '#5E7801'
+        hchat_msg_help: '#817E82'
+      messages:
+        actor: '#1D6B64'
+        border: '#BFD5D6'
+        brackets: '#BF526C'
+        context_investigation: '#956E3D'
+        defaultBadge: '#9E6D23'
+        director: '#9E6D23'
+        emphasis: '#556C01'
+        entities: '#9E6D23'
+        information: '#917943'
+        narrator: '#525342'
+        parentheses: '#BF526C'
+        play_audio: '#9E6D23'
+        quotes: '#117211'
+        reinforcement: '#1D6B64'
+        time: '#9E6D23'
+      surfaces:
+        background: '#F1F3E9'
+        on_surface_variant: '#E5E6DE'
+        surface: '#E5E6DE'
+        surface_bright: '#F2F2EE'
+        surface_light: '#D3EEEC'
+        surface_variant: '#4E4757'
+    dark: false
+    favorite: false
+    group: editor-themes
+    instructions: null
+    locked: false
+    name: Kaolin Mono Light
+    priority: 1
+    template_type: theme
+    uid: kaolin-mono-light
+  kaolin-ocean:
+    appearance:
+      actor:
+        bold: false
+        italic: false
+      backdrop_panel_opacity: 0.8
+      backdrop_text_shadow: true
+      brackets:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      context_investigation:
+        bold: false
+        italic: false
+        show: true
+      director:
+        bold: false
+        italic: false
+        show: true
+      emphasis:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      entities:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      information:
+        bold: false
+        italic: false
+      narrator:
+        bold: false
+        italic: false
+      parentheses:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      quotes:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      reinforcement:
+        bold: false
+        italic: false
+        show: true
+      time:
+        bold: false
+        italic: false
+    code_editor: one-dark
+    colors:
+      app:
+        cancel: '#94949A'
+        delete: '#E84C58'
+        dirty: '#DBAC66'
+        error: '#E84C58'
+        favorite: '#DBAC66'
+        highlight1: '#738FD7'
+        highlight2: '#C79AF4'
+        highlight3: '#65E6A7'
+        highlight4: '#E84C58'
+        highlight5: '#DBAC66'
+        highlight6: '#DBAC66'
+        highlight7: '#6BD9DB'
+        inactive: '#E84C58'
+        info: '#738FD7'
+        module_locked_selected: '#545C5E'
+        module_selected: '#C79AF4'
+        muted: '#94949A'
+        mutedbg: '#2A3338'
+        mutedheader: '#BDBDC1'
+        normal: '#C7C7CB'
+        persona: '#CEA2CA'
+        primary: '#738FD7'
+        secondary: '#6BD9DB'
+        success: '#65E6A7'
+        unsaved: '#DBAC66'
+        warning: '#DBAC66'
+      chats:
+        dchat_msg_action_result: '#E0C9A7'
+        dchat_msg_compaction: '#545C5E'
+        dchat_msg_director: '#DBAC66'
+        hchat_msg_doc_result: '#738FD7'
+        hchat_msg_help: '#94949A'
+      messages:
+        actor: '#6BD9DB'
+        border: '#2E403B'
+        brackets: '#E84C58'
+        context_investigation: '#DFC39A'
+        defaultBadge: '#DBAC66'
+        director: '#DBAC66'
+        emphasis: '#C79AF4'
+        entities: '#DBAC66'
+        information: '#988462'
+        narrator: '#C9D0E4'
+        parentheses: '#CEA2CA'
+        play_audio: '#DBAC66'
+        quotes: '#7CF083'
+        reinforcement: '#6BD9DB'
+        time: '#DBAC66'
+      surfaces:
+        background: '#1A1A25'
+        on_surface_variant: '#1A1A25'
+        surface: '#252534'
+        surface_bright: '#C7C7CB'
+        surface_light: '#2E403B'
+        surface_variant: '#D2D2D4'
+    dark: true
+    favorite: false
+    group: editor-themes
+    instructions: null
+    locked: false
+    name: Kaolin Ocean
+    priority: 1
+    template_type: theme
+    uid: kaolin-ocean
+  kaolin-shiva:
+    appearance:
+      actor:
+        bold: false
+        italic: false
+      backdrop_panel_opacity: 0.8
+      backdrop_text_shadow: true
+      brackets:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      context_investigation:
+        bold: false
+        italic: false
+        show: true
+      director:
+        bold: false
+        italic: false
+        show: true
+      emphasis:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      entities:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      information:
+        bold: false
+        italic: false
+      narrator:
+        bold: false
+        italic: false
+      parentheses:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      quotes:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      reinforcement:
+        bold: false
+        italic: false
+        show: true
+      time:
+        bold: false
+        italic: false
+    code_editor: one-dark
+    colors:
+      app:
+        cancel: '#A89C9A'
+        delete: '#E84C58'
+        dirty: '#FEB193'
+        error: '#E84C58'
+        favorite: '#F3C91F'
+        highlight1: '#C86D6D'
+        highlight2: '#C86D6D'
+        highlight3: '#65E6A7'
+        highlight4: '#E84C58'
+        highlight5: '#F3C91F'
+        highlight6: '#FEB193'
+        highlight7: '#A1DDD7'
+        inactive: '#E84C58'
+        info: '#C86D6D'
+        module_locked_selected: '#84686E'
+        module_selected: '#C86D6D'
+        muted: '#A89C9A'
+        mutedbg: '#382C3B'
+        mutedheader: '#D2C6C0'
+        normal: '#DCD0CA'
+        persona: '#CEA2CA'
+        primary: '#C86D6D'
+        secondary: '#A1DDD7'
+        success: '#65E6A7'
+        unsaved: '#F3C91F'
+        warning: '#FEB193'
+      chats:
+        dchat_msg_action_result: '#FDD0BC'
+        dchat_msg_compaction: '#84686E'
+        dchat_msg_director: '#FEB193'
+        hchat_msg_doc_result: '#C86D6D'
+        hchat_msg_help: '#A89C9A'
+      messages:
+        actor: '#A1DDD7'
+        border: '#392E40'
+        brackets: '#E84C58'
+        context_investigation: '#F7D86F'
+        defaultBadge: '#FEB193'
+        director: '#FEB193'
+        emphasis: '#D38A8A'
+        entities: '#F3C91F'
+        information: '#C18C80'
+        narrator: '#EFCEC8'
+        parentheses: '#CEA2CA'
+        play_audio: '#F3C91F'
+        quotes: '#A1A0C5'
+        reinforcement: '#A1DDD7'
+        time: '#F3C91F'
+      surfaces:
+        background: '#2A2028'
+        on_surface_variant: '#2A2028'
+        surface: '#382B36'
+        surface_bright: '#DCD0CA'
+        surface_light: '#392E40'
+        surface_variant: '#E7DAD3'
+    dark: true
+    favorite: false
+    group: editor-themes
+    instructions: null
+    locked: false
+    name: Kaolin Shiva
+    priority: 1
+    template_type: theme
+    uid: kaolin-shiva
+  kaolin-temple:
+    appearance:
+      actor:
+        bold: false
+        italic: false
+      backdrop_panel_opacity: 0.8
+      backdrop_text_shadow: true
+      brackets:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      context_investigation:
+        bold: false
+        italic: false
+        show: true
+      director:
+        bold: false
+        italic: false
+        show: true
+      emphasis:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      entities:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      information:
+        bold: false
+        italic: false
+      narrator:
+        bold: false
+        italic: false
+      parentheses:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      quotes:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      reinforcement:
+        bold: false
+        italic: false
+        show: true
+      time:
+        bold: false
+        italic: false
+    code_editor: one-dark
+    colors:
+      app:
+        cancel: '#A09587'
+        delete: '#E84C58'
+        dirty: '#F3C91F'
+        error: '#E84C58'
+        favorite: '#F3C91F'
+        highlight1: '#91B9C7'
+        highlight2: '#4EB8CA'
+        highlight3: '#47BA99'
+        highlight4: '#E84C58'
+        highlight5: '#F3C91F'
+        highlight6: '#F3C91F'
+        highlight7: '#4FA8A3'
+        inactive: '#E84C58'
+        info: '#91B9C7'
+        module_locked_selected: '#697375'
+        module_selected: '#4EB8CA'
+        muted: '#A09587'
+        mutedbg: '#382F34'
+        mutedheader: '#C7B9A4'
+        normal: '#D1C1AB'
+        persona: '#FBAED2'
+        primary: '#4EB8CA'
+        secondary: '#91B9C7'
+        success: '#47BA99'
+        unsaved: '#F3C91F'
+        warning: '#F3C91F'
+      chats:
+        dchat_msg_action_result: '#F0D270'
+        dchat_msg_compaction: '#697375'
+        dchat_msg_director: '#F3C91F'
+        hchat_msg_doc_result: '#91B9C7'
+        hchat_msg_help: '#A09587'
+      messages:
+        actor: '#91B9C7'
+        border: '#402E33'
+        brackets: '#E84C58'
+        context_investigation: '#F1D160'
+        defaultBadge: '#F3C91F'
+        director: '#F3C91F'
+        emphasis: '#4EB8CA'
+        entities: '#F3C91F'
+        information: '#AE9E4A'
+        narrator: '#C6D3C3'
+        parentheses: '#FBAED2'
+        play_audio: '#F3C91F'
+        quotes: '#FBAED2'
+        reinforcement: '#4FA8A3'
+        time: '#F3C91F'
+      surfaces:
+        background: '#2B2B2F'
+        on_surface_variant: '#2B2B2F'
+        surface: '#303035'
+        surface_bright: '#D1C1AB'
+        surface_light: '#402E33'
+        surface_variant: '#DBCAB2'
+    dark: true
+    favorite: false
+    group: editor-themes
+    instructions: null
+    locked: false
+    name: Kaolin Temple
+    priority: 1
+    template_type: theme
+    uid: kaolin-temple
+  kaolin-valley-dark:
+    appearance:
+      actor:
+        bold: false
+        italic: false
+      backdrop_panel_opacity: 0.8
+      backdrop_text_shadow: true
+      brackets:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      context_investigation:
+        bold: false
+        italic: false
+        show: true
+      director:
+        bold: false
+        italic: false
+        show: true
+      emphasis:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      entities:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      information:
+        bold: false
+        italic: false
+      narrator:
+        bold: false
+        italic: false
+      parentheses:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      quotes:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      reinforcement:
+        bold: false
+        italic: false
+        show: true
+      time:
+        bold: false
+        italic: false
+    code_editor: one-dark
+    colors:
+      app:
+        cancel: '#9E988C'
+        delete: '#E84C58'
+        dirty: '#EED891'
+        error: '#E84C58'
+        favorite: '#F3C91F'
+        highlight1: '#7ED7E6'
+        highlight2: '#9587DD'
+        highlight3: '#65E6A7'
+        highlight4: '#E84C58'
+        highlight5: '#F3C91F'
+        highlight6: '#EED891'
+        highlight7: '#49BDB0'
+        inactive: '#E84C58'
+        info: '#7ED7E6'
+        module_locked_selected: '#635C4A'
+        module_selected: '#9587DD'
+        muted: '#9E988C'
+        mutedbg: '#372C2C'
+        mutedheader: '#C6BFAF'
+        normal: '#D0C9B8'
+        persona: '#CEA2CA'
+        primary: '#49BDB0'
+        secondary: '#7ED7E6'
+        success: '#65E6A7'
+        unsaved: '#F3C91F'
+        warning: '#EED891'
+      chats:
+        dchat_msg_action_result: '#EEDFB2'
+        dchat_msg_compaction: '#635C4A'
+        dchat_msg_director: '#EED891'
+        hchat_msg_doc_result: '#7ED7E6'
+        hchat_msg_help: '#9E988C'
+      messages:
+        actor: '#7ED7E6'
+        border: '#402E2E'
+        brackets: '#E84C58'
+        context_investigation: '#F1D567'
+        defaultBadge: '#EED891'
+        director: '#EED891'
+        emphasis: '#9587DD'
+        entities: '#F3C91F'
+        information: '#A89A6E'
+        narrator: '#C5DCCA'
+        parentheses: '#CEA2CA'
+        play_audio: '#F3C91F'
+        quotes: '#CEA2CA'
+        reinforcement: '#49BDB0'
+        time: '#F3C91F'
+      surfaces:
+        background: '#262221'
+        on_surface_variant: '#262221'
+        surface: '#2E2A29'
+        surface_bright: '#D0C9B8'
+        surface_light: '#402E2E'
+        surface_variant: '#DAD2C1'
+    dark: true
+    favorite: false
+    group: editor-themes
+    instructions: null
+    locked: false
+    name: Kaolin Valley Dark
+    priority: 1
+    template_type: theme
+    uid: kaolin-valley-dark
+  kaolin-valley-light:
+    appearance:
+      actor:
+        bold: false
+        italic: false
+      backdrop_panel_opacity: 0.8
+      backdrop_text_shadow: false
+      brackets:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      context_investigation:
+        bold: false
+        italic: false
+        show: true
+      director:
+        bold: false
+        italic: false
+        show: true
+      emphasis:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      entities:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      information:
+        bold: false
+        italic: false
+      narrator:
+        bold: false
+        italic: false
+      parentheses:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      quotes:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      reinforcement:
+        bold: false
+        italic: false
+        show: true
+      time:
+        bold: false
+        italic: false
+    code_editor: github-light
+    colors:
+      app:
+        cancel: '#7D7873'
+        delete: '#E84C58'
+        dirty: '#A76925'
+        error: '#E84C58'
+        favorite: '#A76925'
+        highlight1: '#0F79BF'
+        highlight2: '#744DF7'
+        highlight3: '#18803A'
+        highlight4: '#E84C58'
+        highlight5: '#A76925'
+        highlight6: '#A76925'
+        highlight7: '#0D7A75'
+        inactive: '#E84C58'
+        info: '#0F79BF'
+        module_locked_selected: '#AEA19E'
+        module_selected: '#744DF7'
+        muted: '#7D7873'
+        mutedbg: '#E3EBD3'
+        mutedheader: '#645F5B'
+        normal: '#69645F'
+        persona: '#D6224D'
+        primary: '#0D7A75'
+        secondary: '#0F79BF'
+        success: '#18803A'
+        unsaved: '#A76925'
+        warning: '#A76925'
+      chats:
+        dchat_msg_action_result: '#986E41'
+        dchat_msg_compaction: '#AEA19E'
+        dchat_msg_director: '#A76925'
+        hchat_msg_doc_result: '#0F79BF'
+        hchat_msg_help: '#7D7873'
+      messages:
+        actor: '#0E6DAC'
+        border: '#C1D8C0'
+        brackets: '#E84C58'
+        context_investigation: '#A3723D'
+        defaultBadge: '#A76925'
+        director: '#A76925'
+        emphasis: '#6845DE'
+        entities: '#A76925'
+        information: '#9A7552'
+        narrator: '#4A605C'
+        parentheses: '#D6224D'
+        play_audio: '#A76925'
+        quotes: '#6845DE'
+        reinforcement: '#0D7A75'
+        time: '#A76925'
+      surfaces:
+        background: '#FAF2E9'
+        on_surface_variant: '#F3E7D3'
+        surface: '#F3E7D3'
+        surface_bright: '#F9F3E9'
+        surface_light: '#D3EED3'
+        surface_variant: '#5E5854'
+    dark: false
+    favorite: false
+    group: editor-themes
+    instructions: null
+    locked: false
+    name: Kaolin Valley Light
+    priority: 1
+    template_type: theme
+    uid: kaolin-valley-light
+  nord:
+    appearance:
+      actor:
+        bold: false
+        italic: false
+      backdrop_panel_opacity: 0.8
+      backdrop_text_shadow: true
+      brackets:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      context_investigation:
+        bold: false
+        italic: false
+        show: true
+      director:
+        bold: false
+        italic: false
+        show: true
+      emphasis:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      entities:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      information:
+        bold: false
+        italic: false
+      narrator:
+        bold: false
+        italic: false
+      parentheses:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      quotes:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      reinforcement:
+        bold: false
+        italic: false
+        show: true
+      time:
+        bold: false
+        italic: false
+    code_editor: nord
+    colors:
+      app:
+        cancel: '#A0A4AC'
+        delete: '#CC8188'
+        dirty: '#D08770'
+        error: '#CC8188'
+        favorite: '#EBCB8B'
+        highlight1: '#81A1C1'
+        highlight2: '#B48EAD'
+        highlight3: '#A3BE8C'
+        highlight4: '#CC8188'
+        highlight5: '#EBCB8B'
+        highlight6: '#D08770'
+        highlight7: '#8FBCBB'
+        inactive: '#CC8188'
+        info: '#81A1C1'
+        module_locked_selected: '#717D94'
+        module_selected: '#B48EAD'
+        muted: '#A0A4AC'
+        mutedbg: '#3F4758'
+        mutedheader: '#C6CAD0'
+        normal: '#D0D3D9'
+        persona: '#B48EAD'
+        primary: '#88C0D0'
+        secondary: '#D08770'
+        success: '#A3BE8C'
+        unsaved: '#EBCB8B'
+        warning: '#D08770'
+      chats:
+        dchat_msg_action_result: '#DEBBB2'
+        dchat_msg_compaction: '#717D94'
+        dchat_msg_director: '#D08770'
+        hchat_msg_doc_result: '#81A1C1'
+        hchat_msg_help: '#A0A4AC'
+      messages:
+        actor: '#9AB4CD'
+        border: '#434C5E'
+        brackets: '#CC8188'
+        context_investigation: '#EBD9B5'
+        defaultBadge: '#D08770'
+        director: '#D08770'
+        emphasis: '#C3A5BD'
+        entities: '#EBCB8B'
+        information: '#A28789'
+        narrator: '#D3E3EB'
+        parentheses: '#B48EAD'
+        play_audio: '#EBCB8B'
+        quotes: '#A3BE8C'
+        reinforcement: '#8FBCBB'
+        time: '#EBCB8B'
+      surfaces:
+        background: '#2E3440'
+        on_surface_variant: '#2E3440'
+        surface: '#3B4252'
+        surface_bright: '#D0D3D9'
+        surface_light: '#434C5E'
+        surface_variant: '#D9DCE2'
+    dark: true
+    favorite: false
+    group: editor-themes
+    instructions: null
+    locked: false
+    name: Nord
+    priority: 1
+    template_type: theme
+    uid: nord
+  oceanic-next:
+    appearance:
+      actor:
+        bold: false
+        italic: false
+      backdrop_panel_opacity: 0.8
+      backdrop_text_shadow: true
+      brackets:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      context_investigation:
+        bold: false
+        italic: false
+        show: true
+      director:
+        bold: false
+        italic: false
+        show: true
+      emphasis:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      entities:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      information:
+        bold: false
+        italic: false
+      narrator:
+        bold: false
+        italic: false
+      parentheses:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      quotes:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      reinforcement:
+        bold: false
+        italic: false
+        show: true
+      time:
+        bold: false
+        italic: false
+    code_editor: one-dark
+    colors:
+      app:
+        cancel: '#8C96A1'
+        delete: '#EC5F67'
+        dirty: '#F99157'
+        error: '#EC5F67'
+        favorite: '#FAC863'
+        highlight1: '#6699CC'
+        highlight2: '#C594C5'
+        highlight3: '#99C794'
+        highlight4: '#EC5F67'
+        highlight5: '#FAC863'
+        highlight6: '#F99157'
+        highlight7: '#5FB3B3'
+        inactive: '#EC5F67'
+        info: '#6699CC'
+        module_locked_selected: '#65737E'
+        module_selected: '#C594C5'
+        muted: '#8C96A1'
+        mutedbg: '#424C56'
+        mutedheader: '#B2BAC5'
+        normal: '#BCC3CE'
+        persona: '#C594C5'
+        primary: '#6699CC'
+        secondary: '#F99157'
+        success: '#99C794'
+        unsaved: '#FAC863'
+        warning: '#F99157'
+      chats:
+        dchat_msg_action_result: '#E8B8A0'
+        dchat_msg_compaction: '#65737E'
+        dchat_msg_director: '#F99157'
+        hchat_msg_doc_result: '#6699CC'
+        hchat_msg_help: '#8C96A1'
+      messages:
+        actor: '#5FB3B3'
+        border: '#4F5B66'
+        brackets: '#EC5F67'
+        context_investigation: '#ECD199'
+        defaultBadge: '#F99157'
+        director: '#F99157'
+        emphasis: '#CB9FCB'
+        entities: '#FAC863'
+        information: '#AF826A'
+        narrator: '#BCCDE2'
+        parentheses: '#C594C5'
+        play_audio: '#FAC863'
+        quotes: '#99C794'
+        reinforcement: '#5FB3B3'
+        time: '#FAC863'
+      surfaces:
+        background: '#1B2B34'
+        on_surface_variant: '#1B2B34'
+        surface: '#343D46'
+        surface_bright: '#BCC3CE'
+        surface_light: '#4F5B66'
+        surface_variant: '#C5CCD7'
+    dark: true
+    favorite: false
+    group: editor-themes
+    instructions: null
+    locked: false
+    name: Oceanic Next
+    priority: 1
+    template_type: theme
+    uid: oceanic-next
+  solarized-dark:
+    appearance:
+      actor:
+        bold: false
+        italic: false
+      backdrop_panel_opacity: 0.8
+      backdrop_text_shadow: true
+      brackets:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      context_investigation:
+        bold: false
+        italic: false
+        show: true
+      director:
+        bold: false
+        italic: false
+        show: true
+      emphasis:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      entities:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      information:
+        bold: false
+        italic: false
+      narrator:
+        bold: false
+        italic: false
+      parentheses:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      quotes:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      reinforcement:
+        bold: false
+        italic: false
+        show: true
+      time:
+        bold: false
+        italic: false
+    code_editor: one-dark
+    colors:
+      app:
+        cancel: '#698084'
+        delete: '#E04644'
+        dirty: '#D05D2D'
+        error: '#E04644'
+        favorite: '#B58900'
+        highlight1: '#268BD2'
+        highlight2: '#7B7FCA'
+        highlight3: '#859900'
+        highlight4: '#E04644'
+        highlight5: '#B58900'
+        highlight6: '#D05D2D'
+        highlight7: '#2AA198'
+        inactive: '#E04644'
+        info: '#268BD2'
+        module_locked_selected: '#586E75'
+        module_selected: '#7B7FCA'
+        muted: '#698084'
+        mutedbg: '#0A3D4A'
+        mutedheader: '#91A1A3'
+        normal: '#97A5A7'
+        persona: '#D74A8E'
+        primary: '#268BD2'
+        secondary: '#D05D2D'
+        success: '#859900'
+        unsaved: '#B58900'
+        warning: '#D05D2D'
+      chats:
+        dchat_msg_action_result: '#AF765B'
+        dchat_msg_compaction: '#586E75'
+        dchat_msg_director: '#D05D2D'
+        hchat_msg_doc_result: '#268BD2'
+        hchat_msg_help: '#698084'
+      messages:
+        actor: '#3FAAA2'
+        border: '#0E4552'
+        brackets: '#E04644'
+        context_investigation: '#A79340'
+        defaultBadge: '#D05D2D'
+        director: '#D05D2D'
+        emphasis: '#989CD6'
+        entities: '#B58900'
+        information: '#A87D6B'
+        narrator: '#86A5B5'
+        parentheses: '#D74A8E'
+        play_audio: '#B58900'
+        quotes: '#3FAAA2'
+        reinforcement: '#2AA198'
+        time: '#B58900'
+      surfaces:
+        background: '#002B36'
+        on_surface_variant: '#002B36'
+        surface: '#073642'
+        surface_bright: '#7D8F91'
+        surface_light: '#0E4552'
+        surface_variant: '#849596'
+    dark: true
+    favorite: false
+    group: editor-themes
+    instructions: null
+    locked: false
+    name: Solarized Dark
+    priority: 1
+    template_type: theme
+    uid: solarized-dark
+  solarized-light:
+    appearance:
+      actor:
+        bold: false
+        italic: false
+      backdrop_panel_opacity: 0.8
+      backdrop_text_shadow: false
+      brackets:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      context_investigation:
+        bold: false
+        italic: false
+        show: true
+      director:
+        bold: false
+        italic: false
+        show: true
+      emphasis:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      entities:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      information:
+        bold: false
+        italic: false
+      narrator:
+        bold: false
+        italic: false
+      parentheses:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      quotes:
+        bold: false
+        italic: false
+        override_color: true
+        show: true
+      reinforcement:
+        bold: false
+        italic: false
+        show: true
+      time:
+        bold: false
+        italic: false
+    code_editor: solarized-light
+    colors:
+      app:
+        cancel: '#858F8B'
+        delete: '#DC322F'
+        dirty: '#CB4B16'
+        error: '#DC322F'
+        favorite: '#A37B00'
+        highlight1: '#268BD2'
+        highlight2: '#6C71C4'
+        highlight3: '#788A00'
+        highlight4: '#DC322F'
+        highlight5: '#A37B00'
+        highlight6: '#CB4B16'
+        highlight7: '#269189'
+        inactive: '#DC322F'
+        info: '#268BD2'
+        module_locked_selected: '#93A1A1'
+        module_selected: '#6C71C4'
+        muted: '#858F8B'
+        mutedbg: '#F0E9D4'
+        mutedheader: '#5E6B6D'
+        normal: '#637376'
+        persona: '#D33682'
+        primary: '#268BD2'
+        secondary: '#CB4B16'
+        success: '#788A00'
+        unsaved: '#A37B00'
+        warning: '#CB4B16'
+      chats:
+        dchat_msg_action_result: '#925D46'
+        dchat_msg_compaction: '#93A1A1'
+        dchat_msg_director: '#CB4B16'
+        hchat_msg_doc_result: '#268BD2'
+        hchat_msg_help: '#858F8B'
+      messages:
+        actor: '#1D716A'
+        border: '#CFCCBA'
+        brackets: '#DC322F'
+        context_investigation: '#907E2F'
+        defaultBadge: '#CB4B16'
+        director: '#CB4B16'
+        emphasis: '#6166B0'
+        entities: '#A37B00'
+        information: '#AF765B'
+        narrator: '#4C758C'
+        parentheses: '#D33682'
+        play_audio: '#A37B00'
+        quotes: '#1D716A'
+        reinforcement: '#269189'
+        time: '#A37B00'
+      surfaces:
+        background: '#EEE8D5'
+        on_surface_variant: '#FDF6E3'
+        surface: '#FDF6E3'
+        surface_bright: '#FEFBF1'
+        surface_light: '#E4DCC6'
+        surface_variant: '#586E75'
+    dark: false
+    favorite: false
+    group: editor-themes
+    instructions: null
+    locked: false
+    name: Solarized Light
+    priority: 1
+    template_type: theme
+    uid: solarized-light
+uid: editor-themes
