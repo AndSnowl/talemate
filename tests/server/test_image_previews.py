@@ -240,3 +240,27 @@ def test_preview_keeps_transparency(tmp_path, mode):
         assert out.mode == "RGBA"
         assert out.getpixel((10, 64))[3] == 0
         assert out.getpixel((250, 64))[3] == 255
+
+
+def _truncate(path):
+    # the header still reads (so ?w is honoured) but decoding fails
+    data = path.read_bytes()
+    path.write_bytes(data[: len(data) // 3])
+
+
+def test_unreadable_asset_serves_the_original(scenes):
+    src = scenes / "demo" / "assets" / f"{ASSET_ID}.png"
+    _truncate(src)
+    result = resolve_request(asset_url("demo", ASSET_ID) + "?w=256", {})
+    assert result.status == 200
+    assert result.headers["Content-Type"] == "image/png"
+    assert result.body_path == str(src)
+
+
+def test_unreadable_file_serves_the_original(scenes):
+    src = scenes / "demo" / "cover.png"
+    _truncate(src)
+    result = resolve_request(file_url("demo/cover.png") + "&w=256", {})
+    assert result.status == 200
+    assert result.headers["Content-Type"] == "image/png"
+    assert result.body_path == str(src)

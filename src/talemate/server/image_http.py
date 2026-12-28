@@ -153,6 +153,19 @@ def _preview_width(query: dict[str, list[str]], real: str) -> int | None:
         return None
 
 
+def _try_preview(real: str, dest: str, width: int) -> str | None:
+    """
+    The preview of `real` at `dest`, None when it cannot be made (a corrupt
+    or unreadable source): the original is served instead, so the page does
+    not take an image that exists for gone.
+    """
+    try:
+        return ensure_preview(real, dest, width)
+    except Exception as exc:
+        log.warning("image preview failed", path=real, width=width, error=str(exc))
+        return None
+
+
 def _ok(
     real: str,
     cache: str,
@@ -207,11 +220,12 @@ def _serve_by_id(
 ) -> ImageResult:
     """An asset or unsaved image: immutable, previews keyed by its id."""
     width = _preview_width(query, real)
-    if width is None:
+    preview = None
+    if width is not None:
+        dest = preview_path_for_asset(project_dir(project), image_id, width)
+        preview = _try_preview(real, dest, width)
+    if preview is None:
         return _ok(real, IMMUTABLE, None, headers)
-    preview = ensure_preview(
-        real, preview_path_for_asset(project_dir(project), image_id, width), width
-    )
     return _ok(preview, IMMUTABLE, None, headers, "image/webp")
 
 
@@ -251,16 +265,18 @@ def _resolve_file(query: dict[str, list[str]], headers) -> ImageResult | None:
         return None
     cache = IMMUTABLE if query.get("v") else NO_CACHE
     width = _preview_width(query, real)
-    if width is None:
+    preview = None
+    if width is not None:
+        root = os.path.realpath(Scene.scenes_dir())
+        preview = _try_preview(
+            real,
+            preview_path_for_file(
+                os.path.relpath(real, root), os.stat(real).st_mtime_ns, width
+            ),
+            width,
+        )
+    if preview is None:
         return _ok(real, cache, etag, headers)
-    root = os.path.realpath(Scene.scenes_dir())
-    preview = ensure_preview(
-        real,
-        preview_path_for_file(
-            os.path.relpath(real, root), os.stat(real).st_mtime_ns, width
-        ),
-        width,
-    )
     # the ETag is the source file's, so a changed source busts the cache
     return _ok(preview, cache, etag, headers, "image/webp")
 
