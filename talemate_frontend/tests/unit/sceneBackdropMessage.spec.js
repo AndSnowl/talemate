@@ -108,7 +108,7 @@ describe('scene backdrop message', () => {
         const cached = mount({}, { cached: { url: '/img/asset/p/night', mediaType: 'image/png' } });
         cached.host.querySelector('.v-chip').click();
         await nextTick();
-        expect(cached.host.querySelector('img').getAttribute('src')).toBe('/img/asset/p/night');
+        expect(cached.host.querySelector('img').getAttribute('src')).toBe('/img/asset/p/night?w=1024');
     });
 
     it('removes the change through the delete confirmation', () => {
@@ -128,7 +128,7 @@ describe('scene backdrop message', () => {
         const { host, requested } = mount({}, { immersive: false, cached: { url: '/img/asset/p/night', mediaType: 'image/png' } });
         const inline = host.querySelector('.backdrop-inline .scene-illustration-big');
         expect(inline).not.toBeNull();
-        expect(inline.querySelector('img').getAttribute('src')).toBe('/img/asset/p/night');
+        expect(inline.querySelector('img').getAttribute('src')).toBe('/img/asset/p/night?w=1024');
         expect(host.querySelector('.v-chip').classList.contains('clickable')).toBe(false);
         expect(requested).toEqual([]);
     });

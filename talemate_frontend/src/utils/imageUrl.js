@@ -35,6 +35,10 @@ export function resolveImageUrl(path, { w } = {}) {
 // Width of the previews grids, thumbnails and pickers show.
 export const PREVIEW_WIDTH = 512;
 
+// Width of the preview an image shown inline at up to full column width (the
+// scene feed) loads; only an image opened large loads the original.
+export const INLINE_PREVIEW_WIDTH = 1024;
+
 // A CSS url() of `url`, quoted so any character in it is safe.
 export function cssUrl(url) {
     return `url("${String(url).replace(/["\\\n]/g, (c) => (c === '\n' ? '\\a ' : `\\${c}`))}")`;

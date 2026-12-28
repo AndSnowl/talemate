@@ -2,7 +2,7 @@
   <div v-if="assetId" :class="assetContainerClass" :style="assetContainerStyle">
     <v-img 
       v-if="imageSrc"
-      :src="imageSrc" 
+      :src="inlineSrc" 
       cover 
       :class="assetImageClass"
       @click="handleClick"
@@ -43,7 +43,7 @@
 
 <script>
 import AssetView from './AssetView.vue';
-import { resolveImageUrl } from '@/utils/imageUrl.js';
+import { INLINE_PREVIEW_WIDTH, resolveImageUrl } from '@/utils/imageUrl.js';
 import ReferenceCandidateControl from './ReferenceCandidateControl.vue';
 import { referenceState, referenceStatusVisible } from '@/utils/referenceCandidate';
 import { isPrimaryModifier } from '@/utils/keyboardModifiers';
@@ -123,8 +123,13 @@ export default {
       }
       return this.getAssetFromCache(this.assetId);
     },
+    // the original, for the large view (AssetView)
     imageSrc() {
       return resolveImageUrl(this.cachedAsset?.url ?? null);
+    },
+    // the feed shows a preview
+    inlineSrc() {
+      return resolveImageUrl(this.cachedAsset?.url ?? null, { w: INLINE_PREVIEW_WIDTH });
     },
     // Mark as reference started from this image's menu; a backdrop entry
     // shows it on its row instead
