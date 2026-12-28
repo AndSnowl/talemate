@@ -102,7 +102,13 @@ class VisualWebsocketHandler(Plugin):
         payload = SetCoverImagePayload(**data)
         scene = self.scene
         # Legacy endpoint kept for backward compatibility (not used by new UI)
-        asset = await self._add_image(payload)
+        try:
+            asset = await self._add_image(payload)
+        except FileNotFoundError:
+            await self.signal_operation_failed(
+                "The image is no longer available", failed_action="cover_image"
+            )
+            return
         scene.assets.cover_image = asset.id
         scene.emit_status()
         self.websocket_handler.request_scene_assets([asset.id])

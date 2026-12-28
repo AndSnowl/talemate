@@ -953,7 +953,15 @@ class WebsocketHandler(SceneAssetsBatchingMixin, Receiver):
             )
 
         try:
-            if not os.path.exists(file_path):
+            # containment first: a path outside gets the same answer whether
+            # or not it exists
+            real_path = os.path.realpath(file_path)
+            scenes_root = os.path.realpath(Scene.scenes_dir())
+            if os.path.commonpath([scenes_root, real_path]) != scenes_root:
+                reply(error=f"Path is outside the scenes directory: {file_path}")
+                return
+
+            if not os.path.exists(real_path):
                 reply(error=f"File not found: {file_path}")
                 return
 
@@ -961,12 +969,6 @@ class WebsocketHandler(SceneAssetsBatchingMixin, Receiver):
                 media_type = get_media_type_from_file_path(file_path)
             except ValueError as e:
                 reply(error=str(e))
-                return
-
-            real_path = os.path.realpath(file_path)
-            scenes_root = os.path.realpath(Scene.scenes_dir())
-            if os.path.commonpath([scenes_root, real_path]) != scenes_root:
-                reply(error=f"Path is outside the scenes directory: {file_path}")
                 return
 
             if media_type.startswith("image/"):

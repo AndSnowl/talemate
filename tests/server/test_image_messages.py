@@ -600,3 +600,40 @@ async def test_iterate_on_an_image_saved_since_stays_an_image_edit(
     assert sent.gen_type == GEN_TYPE.IMAGE_EDIT
     assert sent.inline_reference_unsaved_id == data["unsaved_id"]
     assert visual.backend.reference_bytes[-1] == [first]
+
+
+def test_file_image_data_outside_scenes_hides_whether_it_exists(
+    handler, tmp_path, monkeypatch
+):
+    scenes = tmp_path / "scenes"
+    scenes.mkdir()
+    there = tmp_path / "there.png"
+    there.write_bytes(b"png")
+    monkeypatch.setattr(Scene, "scenes_dir", classmethod(lambda cls: str(scenes)))
+
+    errors = []
+    for path in (there, tmp_path / "not-there.png", tmp_path / "not-there"):
+        handler.queued.clear()
+        handler.request_file_image_data(str(path), "req-4")
+        [message] = handler.queued
+        errors.append(message["error"].replace(str(path), "<path>"))
+    assert errors == ["Path is outside the scenes directory: <path>"] * 3
+
+
+def test_file_image_data_missing_inside_scenes_is_not_found(handler, tmp_path):
+    handler.request_file_image_data(str(tmp_path / "gone.png"), "req-5")
+    [message] = handler.queued
+    assert message["error"].startswith("File not found")
+
+
+async def test_cover_image_of_a_gone_image_fails_without_an_asset(
+    visual_handler, named
+):
+    named.assets.cover_image = None
+    await visual_handler.handle_cover_image({"unsaved_id": "e" * 64})
+
+    [reply] = visual_handler.websocket_handler.queued
+    assert reply["action"] == "operation_done"
+    assert "no longer available" in reply["error"]["message"]
+    assert named.assets.cover_image is None
+    assert "e" * 64 not in named.assets.assets
