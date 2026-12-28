@@ -16,6 +16,25 @@ describe("imageBaseUrl", () => {
         expect(imageBaseUrl()).toBe("https://h");
     });
 
+    it("keeps a path prefix in front of /ws", () => {
+        setBackendWebsocketUrl("wss://proxy.example/talemate/ws");
+        expect(imageBaseUrl()).toBe("https://proxy.example/talemate");
+        expect(resolveImageUrl("/img/asset/_/x")).toBe(
+            "https://proxy.example/talemate/img/asset/_/x",
+        );
+    });
+
+    it("drops only a trailing /ws", () => {
+        setBackendWebsocketUrl("ws://host:5050/ws/");
+        expect(imageBaseUrl()).toBe("http://host:5050");
+        setBackendWebsocketUrl("ws://host:5050/socket");
+        expect(imageBaseUrl()).toBe("http://host:5050/socket");
+        setBackendWebsocketUrl("ws://host:5050/");
+        expect(imageBaseUrl()).toBe("http://host:5050");
+        setBackendWebsocketUrl("ws://host:5050/wsx");
+        expect(imageBaseUrl()).toBe("http://host:5050/wsx");
+    });
+
     it("resolves 0.0.0.0 to the page host", () => {
         setBackendWebsocketUrl("ws://0.0.0.0:5050/ws", "phone.tail");
         expect(imageBaseUrl()).toBe("http://phone.tail:5050");

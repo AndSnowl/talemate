@@ -1,5 +1,7 @@
 // URLs for images served over HTTP by the backend (same host and port as the
-// websocket). The base is derived from the resolved websocket URL.
+// websocket). The base is derived from the resolved websocket URL: ws→http,
+// wss→https, a trailing `/ws` dropped and any other path prefix (a reverse
+// proxy's) kept.
 
 let base = "";
 
@@ -9,7 +11,8 @@ export function setBackendWebsocketUrl(wsUrl, pageHost) {
         url.hostname = pageHost || window.location.hostname;
     }
     const protocol = url.protocol === "wss:" ? "https:" : "http:";
-    base = `${protocol}//${url.host}`;
+    const prefix = url.pathname.replace(/\/+$/, "").replace(/\/ws$/, "");
+    base = `${protocol}//${url.host}${prefix}`;
 }
 
 export function imageBaseUrl() {
