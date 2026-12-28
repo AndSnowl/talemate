@@ -51,7 +51,7 @@
                     <v-icon v-else-if="item.type === 'save'" size="small" color="highlight7">mdi-script-text-outline</v-icon>
                     <v-icon v-else-if="item.type === 'characters'" size="small" color="persona">mdi-account-box-multiple-outline</v-icon>
                     <v-avatar v-else-if="item.type === 'card' && fileImages[item.path]" size="28" rounded="sm">
-                        <v-img :src="fileImages[item.path]" cover position="top"></v-img>
+                        <v-img :src="imageSrc(fileImages[item.path])" cover position="top"></v-img>
                     </v-avatar>
                     <v-icon v-else-if="item.type === 'card'" size="small" color="persona">{{ item.mediaType === 'application/json' ? 'mdi-code-json' : 'mdi-card-account-details-outline' }}</v-icon>
                     <v-icon v-else-if="item.type === 'more'" size="small" color="muted">mdi-dots-horizontal</v-icon>
@@ -153,6 +153,7 @@
 import ConfirmActionPrompt from './ConfirmActionPrompt.vue';
 import SceneSaveContextMenu from './SceneSaveContextMenu.vue';
 import { isTouch } from '@/mobile.js';
+import { resolveImageUrl, PREVIEW_WIDTH } from '@/utils/imageUrl';
 
 const SAVE_DISPLAY_LIMIT = 10;
 const CHARACTER_CARDS_ID = '$CHARACTER_CARDS$';
@@ -433,8 +434,13 @@ export default {
             }
         },
 
+        imageSrc(url) {
+            return resolveImageUrl(url, { w: PREVIEW_WIDTH });
+        },
+
         coverImageSrc(coverImage) {
-            return (coverImage && this.fileImages[coverImage.path]) || null;
+            const url = coverImage && this.fileImages[coverImage.path];
+            return url ? this.imageSrc(url) : null;
         },
 
         prettyDate(date) {
@@ -463,8 +469,8 @@ export default {
             }
 
             if (data.type === 'file_image_data') {
-                if (data.image_data && this.requestedFileImages.includes(data.file_path)) {
-                    this.fileImages[data.file_path] = data.image_data;
+                if (data.url && this.requestedFileImages.includes(data.file_path)) {
+                    this.fileImages[data.file_path] = data.url;
                 }
                 return;
             }

@@ -58,6 +58,7 @@
 
 import ConfirmActionPrompt from './ConfirmActionPrompt.vue';
 import SceneSaveContextMenu from './SceneSaveContextMenu.vue';
+import { resolveImageUrl, PREVIEW_WIDTH } from '@/utils/imageUrl';
 
 export default {
     name: 'IntroRecentScenes',
@@ -147,7 +148,7 @@ export default {
 
         getCoverImageSrc(assetId) {
             if(this.coverImages[assetId]) {
-                return 'data:'+this.coverImages[assetId].mediaType+';base64,'+this.coverImages[assetId].base64;
+                return resolveImageUrl(this.coverImages[assetId].url, { w: PREVIEW_WIDTH });
             } else {
                 return null;
             }
@@ -170,7 +171,7 @@ export default {
                 for(let id in data.assets) {
                     let asset = data.assets[id];
                     this.coverImages[id] = {
-                        base64: asset.base64,
+                        url: asset.url,
                         mediaType: asset.media_type,
                     };
                 }

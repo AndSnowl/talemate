@@ -53,8 +53,8 @@
           <v-card elevation="0">
             <v-card-text style="padding-top: 0;">
               <img
-                v-if="fileData && isImageFile"
-                :src="fileData"
+                v-if="previewSrc && isImageFile"
+                :src="previewSrc"
                 alt="Character Card"
                 style="width: 100%; max-width: 100%; max-height: 500px; height: auto; object-fit: contain; border-radius: 4px;"
               />
@@ -104,8 +104,8 @@
                 </v-card-title>
                 <v-card-text class="text-center" style="padding-top: 0;">
                   <img
-                    v-if="fileData && isImageFile"
-                    :src="fileData"
+                    v-if="previewSrc && isImageFile"
+                    :src="previewSrc"
                     alt="Character Card"
                     style="width: 100%; max-width: 100%; max-height: 800px; height: auto; object-fit: contain; border-radius: 4px;"
                   />
@@ -529,6 +529,7 @@
 
 <script>
 import { v4 as uuidv4 } from 'uuid';
+import { resolveImageUrl } from '@/utils/imageUrl';
 import KnowledgeEffortSlider from './KnowledgeEffortSlider.vue';
 import { effortMode, globalEffortAgents, stopForMode } from '@/utils/knowledgeEffort';
 import CharacterKnowledgeModeComparison from './CharacterKnowledgeModeComparison.vue';
@@ -587,6 +588,7 @@ export default {
       showGenerationOptions: false,
       resolveCallback: null,
       fileData: null,
+      fileUrl: null,
       filePath: null,
       filename: null,
       fileMediaType: null,
@@ -645,6 +647,7 @@ export default {
       this.selectedCharacterNames = [];
       this.newCharacterName = '';
       this.fileData = fileData;
+      this.fileUrl = null;
       this.filePath = filePath;
       this.filename = filename;
       // Reset media type - will be set from file_image_data response if needed
@@ -731,9 +734,13 @@ export default {
       } else if (data.type === 'file_image_data') {
         if (data.error) {
           console.error('Error loading image data:', data.error);
-        } else if (data.image_data && data.file_path === this.filePath) {
+        } else if (data.file_path === this.filePath && (data.url || data.image_data)) {
           // Only update if this is the current file path
-          this.fileData = data.image_data;
+          if (data.url) {
+            this.fileUrl = data.url;
+          } else {
+            this.fileData = data.image_data;
+          }
           this.fileMediaType = data.media_type || null;
         }
       } else if (data.type === 'scenes_list') {
@@ -848,6 +855,13 @@ export default {
     },
   },
   computed: {
+    previewSrc() {
+      // image files by path arrive as a URL; uploads are data URLs
+      if (this.fileUrl) {
+        return resolveImageUrl(this.fileUrl, { w: 1024 });
+      }
+      return this.fileData;
+    },
     effortAgents() { return globalEffortAgents(this.appConfig()); },
     effortMode() { return effortMode(this.characterKnowledge); },
     effortForMode() { return stopForMode(this.effort, this.effortMode); },

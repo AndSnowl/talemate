@@ -25,6 +25,7 @@ from talemate.exceptions import ControlFlowException
 from talemate.files import list_scenes_directory, list_scenes_tree
 from talemate.game.engine.nodes.run import stop_test_module
 from talemate.load import load_scene, SceneInitialization
+from talemate.server.image_http import asset_url, file_url
 from talemate.scene_assets import (
     Asset,
     CharacterCoverTarget,
@@ -936,75 +937,74 @@ class WebsocketHandler(SceneAssetsBatchingMixin, Receiver):
 
     def request_file_image_data(self, file_path: str, request_id: str | None = None):
         """
-        Read an image file from the given path and return it as a base64 data URL.
-        Used for displaying image previews when loading character cards from file paths.
+        Answer for a file under the scenes directory. Images are returned as a
+        URL to the image endpoint; JSON files (character cards, scenes) are
+        returned inline as a base64 data URL.
         """
+
+        def reply(**extra):
+            self.queue_put(
+                {
+                    "type": "file_image_data",
+                    "request_id": request_id,
+                    "file_path": file_path,
+                    **extra,
+                }
+            )
+
         try:
             if not os.path.exists(file_path):
-                self.queue_put(
-                    {
-                        "type": "file_image_data",
-                        "request_id": request_id,
-                        "file_path": file_path,
-                        "error": f"File not found: {file_path}",
-                    }
-                )
+                reply(error=f"File not found: {file_path}")
                 return
 
             try:
                 media_type = get_media_type_from_file_path(file_path)
             except ValueError as e:
-                self.queue_put(
-                    {
-                        "type": "file_image_data",
-                        "request_id": request_id,
-                        "file_path": file_path,
-                        "error": str(e),
-                    }
-                )
+                reply(error=str(e))
                 return
 
-            # Read file and encode as base64
-            with open(file_path, "rb") as f:
-                file_bytes = f.read()
-                base64_data = base64.b64encode(file_bytes).decode("utf-8")
-                data_url = f"data:{media_type};base64,{base64_data}"
+            real_path = os.path.realpath(file_path)
+            scenes_root = os.path.realpath(Scene.scenes_dir())
+            if os.path.commonpath([scenes_root, real_path]) != scenes_root:
+                reply(error=f"Path is outside the scenes directory: {file_path}")
+                return
 
-            self.queue_put(
-                {
-                    "type": "file_image_data",
-                    "request_id": request_id,
-                    "file_path": file_path,
-                    "image_data": data_url,
-                    "media_type": media_type,
-                }
+            if media_type.startswith("image/"):
+                url = file_url(real_path)
+                if url is None:
+                    reply(error=f"Not an available image: {file_path}")
+                    return
+                reply(url=url, media_type=media_type)
+                return
+
+            with open(real_path, "rb") as f:
+                base64_data = base64.b64encode(f.read()).decode("utf-8")
+            reply(
+                image_data=f"data:{media_type};base64,{base64_data}",
+                media_type=media_type,
             )
         except Exception:
             log.error("request_file_image_data", error=traceback.format_exc())
-            self.queue_put(
-                {
-                    "type": "file_image_data",
-                    "request_id": request_id,
-                    "file_path": file_path,
-                    "error": traceback.format_exc(),
-                }
-            )
+            reply(error=traceback.format_exc())
 
     def request_assets(self, assets: list[dict]):
         # way to request scene assets without loading the scene
         #
         # assets is a list of dicts with keys:
         # path must be turned into absolute path
-        # path must begin with Scene.scenes_dir()
+        # path must be inside Scene.scenes_dir()
 
         _assets = {}
 
         for asset_dict in assets:
             try:
-                asset_id, asset = self._asset(**asset_dict)
+                result = self._asset(**asset_dict)
             except Exception:
                 log.error("request_assets", error=traceback.format_exc(), **asset_dict)
                 continue
+            if result is None:
+                continue
+            asset_id, asset = result
             _assets[asset_id] = asset
 
         self.queue_put(
@@ -1015,21 +1015,32 @@ class WebsocketHandler(SceneAssetsBatchingMixin, Receiver):
         )
 
     def _asset(self, path: str, **asset):
-        absolute_path = os.path.abspath(path)
+        real_path = os.path.realpath(path)
+        scenes_root = os.path.realpath(Scene.scenes_dir())
 
-        if not absolute_path.startswith(Scene.scenes_dir()):
+        if os.path.commonpath([scenes_root, real_path]) != scenes_root:
             log.error(
                 "_asset",
                 error="Invalid path",
-                path=absolute_path,
-                scenes_dir=Scene.scenes_dir(),
+                path=real_path,
+                scenes_dir=scenes_root,
             )
-            return
+            return None
 
-        asset_path = os.path.join(os.path.dirname(absolute_path), "assets")
+        asset_dir = os.path.dirname(real_path)
+        project = os.path.relpath(asset_dir, scenes_root).split(os.sep)[0]
+        if project == os.curdir:
+            project = ""
+
         asset = Asset(**asset)
+        if not os.path.isfile(
+            os.path.join(asset_dir, "assets", f"{asset.id}.{asset.file_type}")
+        ):
+            log.warning("_asset", error="Asset file not found", asset_id=asset.id)
+            return None
+
         return asset.id, {
-            "base64": asset.to_base64(asset_path),
+            "url": asset_url(project, asset.id),
             "media_type": asset.media_type,
         }
 
