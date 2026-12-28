@@ -167,7 +167,7 @@ def run_server(args):
     import talemate.config
     import talemate.instance
     from talemate.server.api import websocket_endpoint
-    from talemate.server.image_http import process_request
+    from talemate.server.image_http import IMAGE_SEND_TIMEOUT, process_request
     from talemate.server.punkt import ensure_punkt
 
     log.info("talemate root", path=str(TALEMATE_ROOT))
@@ -203,6 +203,9 @@ def run_server(args):
             args.host,
             args.port,
             process_request=process_request,
+            # an image reply is sent within the opening handshake, so this
+            # bounds how long a slow client may take to download it
+            open_timeout=IMAGE_SEND_TIMEOUT,
             max_size=50
             * 1024
             * 1024,  # 50MB limit to support import of scenes or cards with assets

@@ -282,3 +282,36 @@ def test_unsaved_symlink_escape_is_404(scenes, tmp_path):
     unsaved_dir.mkdir(parents=True)
     (unsaved_dir / f"{'d' * 64}.png").symlink_to(outside)
     assert get(f"/img/unsaved/demo/{'d' * 64}").status == 404
+
+
+def test_run_server_gives_slow_downloads_time():
+    import talemate.server.run as run
+
+    tree = ast.parse(pathlib.Path(run.__file__).read_text())
+    [serve] = [
+        n
+        for n in ast.walk(tree)
+        if isinstance(n, ast.Call)
+        and isinstance(n.func, ast.Attribute)
+        and n.func.attr == "serve"
+    ]
+    [open_timeout] = [k for k in serve.keywords if k.arg == "open_timeout"]
+    assert ast.unparse(open_timeout.value) == "IMAGE_SEND_TIMEOUT"
+    # 10 MB at 100 KB/s
+    assert image_http.IMAGE_SEND_TIMEOUT >= 100
+
+
+class _Connection:
+    close_timeout = 10
+
+
+async def test_image_reply_raises_close_timeout_and_closes(scenes):
+    conn = _Connection()
+    ok = await process_request(conn, _Request(asset_url("demo", ASSET_ID)))
+    assert ok.headers["Connection"] == "close"
+    assert conn.close_timeout == image_http.IMAGE_SEND_TIMEOUT
+
+    conn = _Connection()
+    missing = await process_request(conn, _Request("/img/nope"))
+    assert missing.headers["Connection"] == "close"
+    assert conn.close_timeout == 10

@@ -53,6 +53,13 @@ NO_PROJECT = "_"
 IMMUTABLE = "public, max-age=31536000, immutable"
 NO_CACHE = "no-cache"
 
+# Seconds a reply may take to reach the client. websockets sends a
+# process_request reply inside the opening handshake: it is cut off when the
+# server's `open_timeout` (run.py passes this) or the connection's
+# `close_timeout` (set below for an image) runs out, 10 s each by default.
+# 180 s lets a 10 MB original through at ~60 KB/s (a slow phone link).
+IMAGE_SEND_TIMEOUT = 180
+
 
 @dataclasses.dataclass
 class ImageResult:
@@ -304,6 +311,10 @@ async def process_request(connection, request):
 
     headers = Headers(result.headers)
     headers["Content-Length"] = str(len(body))
+    # websockets closes the connection after any process_request reply
+    headers["Connection"] = "close"
+    if body and connection is not None:
+        connection.close_timeout = IMAGE_SEND_TIMEOUT
     status = HTTPStatus(result.status)
     return Response(status.value, status.phrase, headers, body)
 
