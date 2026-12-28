@@ -64,6 +64,7 @@ from talemate.scene_agent_settings import AGENT_SETTINGS_DIRNAME, resolve_link_o
 from talemate.load.character_card import CharacterCardImportOptions
 from talemate.load.creation_agent_settings import CreationAgentSettings
 from talemate.scene_assets import (
+    ASSET_COPY_IGNORE,
     AssetTransfer,
     CharacterAvatarTarget,
     CharacterCoverTarget,
@@ -700,7 +701,7 @@ async def load_scene_from_zip(scene, zip_path, reset: bool = False):
         assets_source = temp_path / "assets"
         if assets_source.exists():
             assets_dest = Path(scene.save_dir) / "assets"
-            shutil.copytree(assets_source, assets_dest)
+            shutil.copytree(assets_source, assets_dest, ignore=ASSET_COPY_IGNORE)
             log.debug("Loaded assets directory", source=assets_source, dest=assets_dest)
 
         # Restore nodes if they exist in ZIP

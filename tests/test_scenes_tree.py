@@ -438,3 +438,9 @@ def test_sidecar_json_is_not_listed_as_a_save(scenes_root):
     assert [entry["filename"] for entry in tree["projects"][0]["files"]] == [
         "save.json"
     ]
+
+
+def test_dot_directories_are_not_projects(scenes_root):
+    # the shared image preview cache lives at scenes/.previews
+    _make_project(scenes_root, ".previews", {"x.json": (100, {"name": "X"})})
+    assert list_scenes_tree()["projects"] == []

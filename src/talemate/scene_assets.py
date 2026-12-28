@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import os
+import shutil
 import enum
 import io
 import json
@@ -75,6 +76,9 @@ __all__ = [
 ]
 
 log = structlog.get_logger("talemate.scene_assets")
+
+# subdirectories of assets/ that are caches and are never exported or copied
+ASSET_COPY_IGNORE = shutil.ignore_patterns(".previews", ".unsaved")
 
 VIS_TYPE_TO_ASSET_TYPE = {
     VIS_TYPE.CHARACTER_PORTRAIT: "avatar",
@@ -1431,6 +1435,10 @@ class SceneAssets:
             # If the file is already missing on disk, we still consider the
             # in-memory removal successful.
             pass
+
+        from talemate.server.image_previews import delete_asset_previews
+
+        delete_asset_previews(asset_path, asset_id)
 
         # Clean up cover images, character avatars, and message avatars that may reference the removed asset
         self.cleanup_cover_images()

@@ -1,11 +1,12 @@
 """
 Serve scene images over plain HTTP on the websocket port.
 
-`process_request` is the `websockets.serve` hook: `/ws` continues with the
-WebSocket handshake, `/img/...` is answered directly, anything else is 404.
-`resolve_request` holds all the routing and path-safety logic and is pure
-(no I/O beyond reading `library.json` and stat'ing files) so it can be tested
-without a server.
+`process_request` is the `websockets.serve` hook: `/img/...` is answered
+directly (unknown `/img/...` paths are 404), every other path returns None so
+the WebSocket handshake continues as before. `resolve_request` holds all the
+routing and path-safety logic. It is sync and may be slow (it reads
+`library.json` and makes WebP previews when `w` is given), so the hook runs it
+in a thread.
 """
 
 import asyncio
@@ -21,7 +22,15 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 from websockets.datastructures import Headers
 from websockets.http11 import Response
 
+from PIL import Image
+
 from talemate.scene_assets import get_media_type_from_file_path
+from talemate.server.image_previews import (
+    ensure_preview,
+    preview_path_for_asset,
+    preview_path_for_file,
+    snap_width,
+)
 from talemate.tale_mate import Scene
 
 log = structlog.get_logger("talemate.server.image_http")
@@ -120,9 +129,30 @@ def _not_found() -> ImageResult:
     return ImageResult(404, {"Access-Control-Allow-Origin": "*"}, None)
 
 
-def _ok(real: str, cache: str, etag: str | None, headers: Mapping[str, str]):
+def _preview_width(query: dict[str, list[str]], real: str) -> int | None:
+    """Snapped preview width for `?w=`, None when the original is served."""
+    try:
+        w = int((query.get("w") or [""])[0])
+    except ValueError:
+        return None
+    if w <= 0:
+        return None
+    try:
+        with Image.open(real) as im:
+            return snap_width(w, im.width)
+    except (OSError, ValueError):
+        return None
+
+
+def _ok(
+    real: str,
+    cache: str,
+    etag: str | None,
+    headers: Mapping[str, str],
+    media_type: str | None = None,
+):
     out = {
-        "Content-Type": get_media_type_from_file_path(real),
+        "Content-Type": media_type or get_media_type_from_file_path(real),
         "Cache-Control": cache,
         "Access-Control-Allow-Origin": "*",
     }
@@ -141,7 +171,9 @@ def _valid_project(project: str) -> bool:
     )
 
 
-def _resolve_asset(project: str, asset_id: str, headers) -> ImageResult | None:
+def _resolve_asset(
+    project: str, asset_id: str, query: dict[str, list[str]], headers
+) -> ImageResult | None:
     if not _valid_project(project) or not ASSET_ID_RE.match(asset_id):
         return None
     assets_dir = os.path.join(project_dir(project), "assets")
@@ -158,7 +190,13 @@ def _resolve_asset(project: str, asset_id: str, headers) -> ImageResult | None:
         return None
     if real is None:
         return None
-    return _ok(real, IMMUTABLE, None, headers)
+    width = _preview_width(query, real)
+    if width is None:
+        return _ok(real, IMMUTABLE, None, headers)
+    preview = ensure_preview(
+        real, preview_path_for_asset(project_dir(project), asset_id, width), width
+    )
+    return _ok(preview, IMMUTABLE, None, headers, "image/webp")
 
 
 def _resolve_file(query: dict[str, list[str]], headers) -> ImageResult | None:
@@ -179,7 +217,19 @@ def _resolve_file(query: dict[str, list[str]], headers) -> ImageResult | None:
     except OSError:
         return None
     cache = IMMUTABLE if query.get("v") else NO_CACHE
-    return _ok(real, cache, etag, headers)
+    width = _preview_width(query, real)
+    if width is None:
+        return _ok(real, cache, etag, headers)
+    root = os.path.realpath(Scene.scenes_dir())
+    preview = ensure_preview(
+        real,
+        preview_path_for_file(
+            os.path.relpath(real, root), os.stat(real).st_mtime_ns, width
+        ),
+        width,
+    )
+    # the ETag is the source file's, so a changed source busts the cache
+    return _ok(preview, cache, etag, headers, "image/webp")
 
 
 def resolve_request(
@@ -199,10 +249,11 @@ def resolve_request(
     result = None
     kind = segments[2]
     if kind == "asset" and len(segments) == 5:
-        result = _resolve_asset(unquote(segments[3]), unquote(segments[4]), headers)
+        result = _resolve_asset(
+            unquote(segments[3]), unquote(segments[4]), query, headers
+        )
     elif kind == "file" and len(segments) == 3:
         result = _resolve_file(query, headers)
-    # `w` (preview width) is accepted but previews are not made yet
     return result or _not_found()
 
 
@@ -216,10 +267,7 @@ async def process_request(connection, request):
         return None
 
     try:
-        result = resolve_request(request.path, request.headers) or _not_found()
-        body = b""
-        if result.body_path:
-            body = await asyncio.to_thread(_read, result.body_path)
+        result, body = await asyncio.to_thread(_answer, request.path, request.headers)
     except Exception:
         log.exception("image request failed", path=request.path)
         result = _not_found()
@@ -229,6 +277,12 @@ async def process_request(connection, request):
     headers["Content-Length"] = str(len(body))
     status = HTTPStatus(result.status)
     return Response(status.value, status.phrase, headers, body)
+
+
+def _answer(path: str, headers) -> tuple[ImageResult, bytes]:
+    result = resolve_request(path, headers) or _not_found()
+    body = _read(result.body_path) if result.body_path else b""
+    return result, body
 
 
 def _read(path: str) -> bytes:

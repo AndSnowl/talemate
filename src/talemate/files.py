@@ -126,7 +126,7 @@ def list_scenes_tree() -> dict:
         if entry == "characters":
             characters = _list_character_cards(full_path)
             continue
-        if entry in RESERVED_SCENES_DIRS:
+        if entry in RESERVED_SCENES_DIRS or entry.startswith("."):
             continue
         project = _scene_project_entry(full_path)
         if not project["files"]:

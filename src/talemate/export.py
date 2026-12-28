@@ -17,6 +17,7 @@ import structlog
 import talemate.save as save
 from talemate.changelog import export_scene_revisions
 from talemate.scene_agent_settings import AGENT_SETTINGS_DIRNAME
+from talemate.scene_assets import ASSET_COPY_IGNORE
 from talemate.tale_mate import Scene
 
 log = structlog.get_logger("talemate.export")
@@ -143,7 +144,9 @@ async def export_talemate_complete(scene: Scene, options: ExportOptions) -> byte
                 assets_source = Path(scene.assets.asset_directory)
                 if assets_source.exists():
                     assets_dest = temp_path / "assets"
-                    shutil.copytree(assets_source, assets_dest)
+                    shutil.copytree(
+                        assets_source, assets_dest, ignore=ASSET_COPY_IGNORE
+                    )
                     log.debug(
                         "Copied assets directory",
                         source=assets_source,
