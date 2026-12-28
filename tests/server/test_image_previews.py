@@ -6,7 +6,6 @@ import threading
 import pytest
 from PIL import Image
 
-from talemate.server import image_http
 from talemate.server.image_http import asset_url, file_url, resolve_request
 from talemate.server.image_previews import (
     delete_asset_previews,
