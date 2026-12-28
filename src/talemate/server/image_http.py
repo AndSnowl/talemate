@@ -13,6 +13,7 @@ import dataclasses
 import json
 import os
 import re
+import structlog
 from collections.abc import Mapping
 from http import HTTPStatus
 from urllib.parse import parse_qs, quote, unquote, urlsplit
@@ -22,6 +23,8 @@ from websockets.http11 import Response
 
 from talemate.scene_assets import get_media_type_from_file_path
 from talemate.tale_mate import Scene
+
+log = structlog.get_logger("talemate.server.image_http")
 
 __all__ = [
     "ImageResult",
@@ -93,7 +96,7 @@ def _safe_real_path(path: str) -> str | None:
 
 def _etag(real_path: str) -> str:
     st = os.stat(real_path)
-    return f'"{st.st_size:x}-{st.st_mtime_ns:x}"'
+    return f'"{st.st_size}-{st.st_mtime_ns}"'
 
 
 def file_url(path: str) -> str | None:
@@ -204,23 +207,25 @@ def resolve_request(
 
 
 async def process_request(connection, request):
-    """`websockets.serve` hook: answer image requests, let `/ws` upgrade."""
+    """
+    `websockets.serve` hook: answer `/img/...` requests, let everything else
+    continue with the WebSocket handshake as before.
+    """
     path = urlsplit(request.path).path
-    if path == "/ws":
+    if path.split("/")[1:2] != ["img"]:
         return None
 
-    result = resolve_request(request.path, request.headers)
-    if result is None:
+    try:
+        result = resolve_request(request.path, request.headers) or _not_found()
+        body = b""
+        if result.body_path:
+            body = await asyncio.to_thread(_read, result.body_path)
+    except Exception:
+        log.exception("image request failed", path=request.path)
         result = _not_found()
+        body = b""
 
     headers = Headers(result.headers)
-    body = b""
-    if result.body_path:
-        try:
-            body = await asyncio.to_thread(_read, result.body_path)
-        except OSError:
-            result = _not_found()
-            headers = Headers(result.headers)
     headers["Content-Length"] = str(len(body))
     status = HTTPStatus(result.status)
     return Response(status.value, status.phrase, headers, body)

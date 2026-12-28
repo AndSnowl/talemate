@@ -96,6 +96,8 @@ def test_file_route_etag_and_304(scenes):
     assert first.status == 200
     assert first.headers["Cache-Control"] == "no-cache"
     etag = first.headers["ETag"]
+    st = os.stat(scenes / "demo" / "cover.png")
+    assert etag == f'"{st.st_size}-{st.st_mtime_ns}"'
     second = get("/img/file?path=demo/cover.png", {"If-None-Match": etag})
     assert second.status == 304
     assert second.body_path is None
@@ -150,8 +152,27 @@ async def test_process_request_responses(scenes):
     assert ok.status_code == 200
     assert ok.body == PNG
     assert ok.headers["Content-Length"] == str(len(PNG))
-    missing = await process_request(None, _Request("/nope"))
+    missing = await process_request(None, _Request("/img/nope"))
     assert missing.status_code == 404
+    assert missing.body == b""
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("path", ["/", "/some/other", "/ws"])
+async def test_non_image_paths_continue_handshake(scenes, path):
+    assert await process_request(None, _Request(path)) is None
+
+
+@pytest.mark.asyncio
+async def test_unexpected_error_is_empty_404(scenes, monkeypatch):
+    def boom(*a, **k):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(image_http, "resolve_request", boom)
+    response = await process_request(None, _Request("/img/file?path=x.png"))
+    assert response.status_code == 404
+    assert response.body == b""
+    assert response.headers["Access-Control-Allow-Origin"] == "*"
 
 
 def test_run_server_passes_process_request():
