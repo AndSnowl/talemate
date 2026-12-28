@@ -2,6 +2,7 @@
 
 import re
 
+import pytest
 from playwright.sync_api import expect
 
 from e2e.seed import (
@@ -375,9 +376,26 @@ CHARACTER_CARD_JS = """
 """
 
 
-def test_character_subpages_fit_desktop(app, browser):
+# a visual agent with image create and edit backends up, so the Visuals pages
+# render their Generate cards
+VISUAL_AGENT_READY = {
+    "type": "agent_status",
+    "name": "visual",
+    "status": "idle",
+    "message": "",
+    "client": None,
+    "meta": {
+        "image_create": {"status": "BackendStatusType.OK"},
+        "image_edit": {"status": "BackendStatusType.OK"},
+    },
+    "data": {"actions": {}, "scene_overrides": {}},
+}
+
+
+@pytest.mark.parametrize("width", [1400, 1675, 1920])
+def test_character_subpages_fit_desktop(app, browser, width):
     """Desktop: no character subpage (Visuals, Actor, ...) runs off the card."""
-    context = browser.new_context(viewport={"width": 1400, "height": 1000})
+    context = browser.new_context(viewport={"width": width, "height": 1000})
     context.add_init_script(SOCKET_HOOK_JS)
     page = context.new_page()
     try:
@@ -392,6 +410,7 @@ def test_character_subpages_fit_desktop(app, browser):
             "visible=true"
         ).first.click()
         expect(main.locator(".cover-image[aria-label]")).to_be_visible(timeout=TIMEOUT_MS)
+        inject_frontend_message(page, VISUAL_AGENT_READY)
         failures = []
         for name in ("Description", "Attributes", "Details", "States", "Actor", "Visuals", "Knowledge"):
             tab = main.locator(".character-main-col").get_by_role("tab", name=name, exact=True)
