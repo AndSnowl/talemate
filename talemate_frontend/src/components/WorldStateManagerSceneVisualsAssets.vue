@@ -465,9 +465,10 @@ export default {
             // finishing.
             if (data.type === 'image_generated' && !data.resync) {
                 const request = data.data?.request;
-                const base64 = data.data?.base64;
+                // the image arrived (by URL; the backend saved it)
+                const url = data.data?.url;
 
-                if (!base64) return;
+                if (!url) return;
 
                 const matchesVisType = !request?.vis_type || request.vis_type === this.visType;
 

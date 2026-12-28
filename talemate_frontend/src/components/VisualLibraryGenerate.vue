@@ -71,13 +71,13 @@
               variant="tonal"
               class="mb-2 mt-2"
             >
-              Iterating on an unsaved image. An inline reference is pre-applied and cannot be removed.
+              Iterating on an image. It is pre-applied as an inline reference and cannot be removed.
             </v-alert>
             <VisualReferenceImages
               class="mt-2"
               title="Reference Images"
               :reference-assets="referenceAssets"
-              :inline-reference="inlineReference"
+              :inline-reference="inlineReference ? inlineReference.src : null"
               :editable="editAvailable"
               :max-references="maxReferences"
               :available-asset-ids="availableAssetIds"
@@ -184,8 +184,9 @@ export default {
       type: Boolean,
       default: false,
     },
+    // the image being iterated on, by id: { unsaved_id | asset_id, src }
     inlineReference: {
-      type: String,
+      type: Object,
       default: null,
     },
     generating: {
@@ -357,7 +358,8 @@ export default {
             format: this.format,
             character_name: this.isCharacterVisType ? (this.characterName || null) : null,
             reference_assets: this.referenceAssets || [],
-            inline_reference: this.inlineReference || null,
+            inline_reference_unsaved_id: this.inlineReference?.unsaved_id || null,
+            inline_reference_asset_id: this.inlineReference?.asset_id || null,
           },
         };
         this.getWebsocket().send(JSON.stringify(payload));

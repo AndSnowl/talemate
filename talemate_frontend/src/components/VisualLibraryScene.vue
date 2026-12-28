@@ -180,7 +180,7 @@ import { debounce } from 'lodash';
 import TouchVariantButton from './TouchVariantButton.vue';
 import { isPrimaryModifier, primaryModifierLabel, PRIMARY_MODIFIER_EVENT } from '@/utils/keyboardModifiers';
 import { VIS_TYPE, FORMAT_TYPE } from '@/constants/visual';
-import { fetchImageDataUrl, resolveImageUrl } from '@/utils/imageUrl.js';
+import { PREVIEW_WIDTH, resolveImageUrl } from '@/utils/imageUrl.js';
 import { createAssetRetry, without } from '@/utils/assetRetry.js';
 
 export default {
@@ -257,6 +257,9 @@ export default {
     },
     selectedSrc() {
       return resolveImageUrl(this.urlById[this.selectedId] ?? null);
+    },
+    selectedPreviewSrc() {
+      return resolveImageUrl(this.urlById[this.selectedId] ?? null, { w: PREVIEW_WIDTH });
     },
     
     foldersToOpen() {
@@ -351,16 +354,10 @@ export default {
         this.urlById = without(this.urlById, assetId);
       }
     },
-    async onOpenIterate() {
-      if (!this.selectedId || !this.selectedSrc) return;
-      // Iterate hands the image's bytes to the generator
-      let image;
-      try {
-        image = await fetchImageDataUrl(this.selectedSrc);
-      } catch (error) {
-        console.error('Iterate: could not load the image', error);
-        return;
-      }
+    onOpenIterate() {
+      if (!this.selectedId) return;
+      // the generator names the asset by id; the server reads its bytes
+      const reference = { asset_id: this.selectedId, src: this.selectedPreviewSrc };
       const meta = this.selectedMeta || {};
       const initialRequest = {
         prompt: '',
@@ -370,7 +367,7 @@ export default {
         character_name: meta.character_name || '',
         reference_assets: [],
       };
-      this.$emit('open-iterate', { base64: image, initialRequest });
+      this.$emit('open-iterate', { reference, initialRequest });
     },
     onDeleteConfirmed(params) {
       const id = params && params.id ? params.id : this.selectedId;

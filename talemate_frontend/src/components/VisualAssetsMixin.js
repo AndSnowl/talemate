@@ -31,7 +31,8 @@
  * - hasTags(asset): method to check if an asset has tags
  * - getCharacterAssets(characterName, visType): method to get assets filtered by character name and optionally vis_type
  * - loadAssetsForComponent(visType): method to load assets for the component (requires assets computed property)
- * - saveGeneratedImage(base64, request, namePrefix): method to save generated image as scene asset
+ * - saveGeneratedImage(image, request, namePrefix): method to save generated image as scene asset
+ *   (`image`: the image_generated data, saved by its unsaved_id, or base64 to upload)
  * - watchGenerationAcrossResync(data, clear): after a reconnect, calls clear() once the visual agent is idle
  */
 
@@ -317,20 +318,28 @@ export default {
             }
         },
 
-        saveGeneratedImage(base64, request, namePrefix = 'asset', reference = null, nameContext = null) {
+        saveGeneratedImage(image, request, namePrefix = 'asset', reference = null, nameContext = null) {
             // Save the generated image as a scene asset
+            // image: the image_generated data ({ unsaved_id, url, ... }): the
+            //   server moves the unsaved image into the library; or a base64
+            //   string (with or without the data: prefix) to upload
             // namePrefix: prefix for the asset name (e.g., 'avatar', 'cover')
             // reference: optional list of VIS_TYPE values to set in asset meta.reference (e.g., ['CHARACTER_PORTRAIT', 'CHARACTER_CARD'])
             // nameContext: middle segment of the asset name; defaults to the character name (e.g., 'scene' for scene-level assets)
-            const dataUrl = `data:image/png;base64,${base64}`;
             const context = nameContext || request?.character_name || this.character?.name || 'unknown';
             const payload = {
                 type: 'visual',
                 action: 'save_image',
-                base64: dataUrl,
                 generation_request: request,
                 name: `${namePrefix}_${context}_${Date.now().toString().slice(-6)}`,
             };
+            if (image && typeof image === 'object' && image.unsaved_id) {
+                payload.unsaved_id = image.unsaved_id;
+            } else if (typeof image === 'string' && image) {
+                payload.base64 = image.startsWith('data:') ? image : `data:image/png;base64,${image}`;
+            } else {
+                return;
+            }
             
             // Add reference field if provided
             if (reference && Array.isArray(reference) && reference.length > 0) {

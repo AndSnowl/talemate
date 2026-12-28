@@ -437,9 +437,10 @@ export default {
             // news, not this component's generation finishing.
             if (data.type === 'image_generated' && !data.resync) {
                 const request = data.data?.request;
-                const base64 = data.data?.base64;
+                // the image arrived (by URL; the backend saved it)
+                const url = data.data?.url;
 
-                if (!base64) return;
+                if (!url) return;
 
                 // Check if this is from Generate New (visualize action)
                 if (this.isGeneratingNew && this.pendingGenerateNewRequest) {
@@ -459,7 +460,7 @@ export default {
                 }
 
                 // Check if this is from Generate Variation (IMAGE_EDIT)
-                if (request && base64 &&
+                if (request && url &&
                     request.character_name === this.character?.name &&
                     request.vis_type === VIS_TYPE.CHARACTER_CARD &&
                     this.isGenerating && this.pendingGenerationRequest) {

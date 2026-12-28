@@ -243,8 +243,7 @@ export default {
   name: 'VisualImageView',
   components: { VisualReferenceImages, CoverBBoxEditor },
   props: {
-    base64: { type: String, required: false, default: '' },
-    // the image's URL (a scene asset); shown in place of base64
+    // the image's URL (a scene asset or an unsaved generated image)
     src: { type: String, required: false, default: '' },
     meta: { type: Object, required: false, default: null },
     requestId: { type: String, required: false, default: null },
@@ -310,9 +309,7 @@ export default {
       return Array.from(tagsSet).sort();
     },
     shownSrc() {
-      if (this.src) return this.src;
-      if (!this.base64) return '';
-      return `data:${this.mediaType};base64,${this.base64}`;
+      return this.src || '';
     },
     canSave() {
       if (!this.editable) return false;

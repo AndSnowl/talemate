@@ -2,6 +2,7 @@ import asyncio
 import pydantic
 import structlog
 
+from talemate import unsaved_images
 from talemate.instance import get_agent
 from talemate.server.websocket_plugin import Plugin
 from talemate.scene_assets import AssetMeta
@@ -17,8 +18,21 @@ __all__ = [
 log = structlog.get_logger("talemate.server.visual")
 
 
-class SetCoverImagePayload(pydantic.BaseModel):
-    base64: str
+class ImageSource(pydantic.BaseModel):
+    """An image the page names: uploaded as base64, or an unsaved generation."""
+
+    base64: str | None = None
+    unsaved_id: str | None = None
+
+    @pydantic.model_validator(mode="after")
+    def exactly_one_source(self):
+        if (self.base64 is None) == (self.unsaved_id is None):
+            raise ValueError("give exactly one of base64 or unsaved_id")
+        return self
+
+
+class SetCoverImagePayload(ImageSource):
+    pass
 
 
 class GeneratePayload(pydantic.BaseModel):
@@ -36,11 +50,14 @@ class RegeneratePayload(GeneratePayload):
     pass
 
 
-class SaveImagePayload(pydantic.BaseModel):
-    base64: str
+class SaveImagePayload(ImageSource):
     generation_request: GenerationRequest
     name: str | None = None
     reference: list[VIS_TYPE] | None = None
+
+
+class DiscardUnsavedPayload(pydantic.BaseModel):
+    unsaved_id: str
 
 
 class AnalyzeAssetPayload(pydantic.BaseModel):
@@ -85,20 +102,35 @@ class VisualWebsocketHandler(Plugin):
         payload = SetCoverImagePayload(**data)
         scene = self.scene
         # Legacy endpoint kept for backward compatibility (not used by new UI)
-        asset = await scene.assets.add_asset_from_image_data(payload.base64)
+        asset = await self._add_image(payload)
         scene.assets.cover_image = asset.id
         scene.emit_status()
         self.websocket_handler.request_scene_assets([asset.id])
         return
 
+    async def _add_image(self, source: ImageSource):
+        if source.unsaved_id is not None:
+            return await unsaved_images.promote(
+                self.scene, source.unsaved_id, AssetMeta()
+            )
+        return await self.scene.assets.add_asset_from_image_data(source.base64)
+
     async def handle_save_image(self, data: dict):
         """
-        Saves the provided base64 image as a scene asset and assigns AssetMeta from the GenerationRequest.
+        Saves an image as a scene asset and assigns AssetMeta from the
+        GenerationRequest: an unsaved generation by id (moved into the
+        library), or an image the page uploads as base64.
         """
         payload = SaveImagePayload(**data)
         scene = self.scene
 
-        asset = await scene.assets.add_asset_from_image_data(payload.base64)
+        try:
+            asset = await self._add_image(payload)
+        except FileNotFoundError:
+            await self.signal_operation_failed(
+                "The image is no longer available", failed_action="save_image"
+            )
+            return
 
         # Populate AssetMeta from GenerationRequest
         meta = AssetMeta(
@@ -125,6 +157,13 @@ class VisualWebsocketHandler(Plugin):
         scene.emit_status()
         self.websocket_handler.request_scene_assets([asset.id])
         await self.signal_operation_done(signal_only=True)
+
+    async def handle_discard_unsaved(self, data: dict):
+        """
+        Deletes an unsaved generated image the page discarded from its queue.
+        """
+        payload = DiscardUnsavedPayload(**data)
+        unsaved_images.discard_for_scene(self.scene, payload.unsaved_id)
 
     async def handle_analyze_asset(self, data: dict):
         """

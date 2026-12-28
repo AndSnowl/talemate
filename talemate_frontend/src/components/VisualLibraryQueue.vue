@@ -40,14 +40,14 @@
           Regenerate (Instruct)</v-btn>
         <v-btn
           color="primary"
-          :disabled="generating || !editAvailable || !regenerateAvailable"
+          :disabled="generating || !editAvailable || !regenerateAvailable || !iterateAvailable"
           rounded="sm"
           @click.exact.stop.prevent="onOpenGenerateIterate"
           prepend-icon="mdi-repeat"
         >
         <v-tooltip activator="parent" location="top">Iterate the selected image. This will use the current image as a reference for the new generation.</v-tooltip>
         Iterate</v-btn>
-        <v-btn rounded="sm" color="success" @click="saveSelected" :disabled="!selectedItem || !!selectedItem.saved" prepend-icon="mdi-content-save">
+        <v-btn rounded="sm" color="success" @click="saveSelected" :disabled="!saveAvailable" prepend-icon="mdi-content-save">
           <v-tooltip activator="parent" location="top">Save the selected image to the scene asset library.</v-tooltip>
           Save</v-btn>
         <v-btn rounded="sm" color="delete" @click="requestDiscardSelected" prepend-icon="mdi-close-box-outline">
@@ -64,23 +64,30 @@
               <v-slide-group v-model="internalSelectedIndex" show-arrows="desktop">
               <v-slide-group-item v-for="(it, idx) in items" :key="it.request?.id || idx" :value="idx">
                 <v-card :class="['ma-2', 'thumb-card', (idx === internalSelectedIndex ? 'v-slide-group-item--active' : '')]" width="140" elevation="2" @click="onSelect(idx)">
-                  <v-img :src="imageSrc(it.base64)" class="img-thumb" height="100" cover></v-img>
+                  <div v-if="it.missing" class="img-thumb img-missing d-flex align-center justify-center">
+                    <v-icon color="muted">mdi-image-off-outline</v-icon>
+                  </div>
+                  <v-img v-else :src="previewSrc(it)" class="img-thumb" height="100" cover @error="onImageError(idx)"></v-img>
                   <v-icon v-if="it.saved" class="saved-check" size="18" color="success">mdi-check-circle</v-icon>
                 </v-card>
               </v-slide-group-item>
             </v-slide-group>
           </div>
           <div class="mt-4">
+            <v-alert v-if="selectedItem && selectedItem.missing" color="muted" variant="outlined" icon="mdi-image-off-outline" class="mb-2">
+              This image is no longer available: it was discarded or cleaned up on the server.
+            </v-alert>
             <VisualImageView
-              v-if="selectedItem"
-              :base64="selectedItem.base64"
+              v-if="selectedItem && !selectedItem.missing"
+              :src="fullSrc(selectedItem)"
+              @image-error="onImageError(internalSelectedIndex)"
               :meta="selectedMeta"
               :backend-name="selectedItem.backend_name"
               :request-id="selectedItem.request?.id"
               :busy="appBusy"
             />
             <v-alert v-else-if="!items || items.length === 0" color="muted" variant="outlined">No images in the queue</v-alert>
-            <v-alert v-else color="muted" variant="outlined">No image selected</v-alert>
+            <v-alert v-else-if="!selectedItem" color="muted" variant="outlined">No image selected</v-alert>
           </div>
         </v-col>
       </v-row>
@@ -123,6 +130,7 @@ import ConfirmActionPrompt from './ConfirmActionPrompt.vue';
 import VisualImageView from './VisualImageView.vue';
 import RequestInput from './RequestInput.vue';
 import { VIS_TYPE, FORMAT_TYPE, GEN_TYPE } from '@/constants/visual';
+import { PREVIEW_WIDTH, resolveImageUrl } from '@/utils/imageUrl.js';
 
 
 export default {
@@ -186,7 +194,7 @@ export default {
       default: () => ({}),
     },
   },
-  emits: ['discard', 'discard-all', 'update:selected-index', 'saved'],
+  emits: ['discard', 'discard-all', 'update:selected-index', 'saved', 'missing'],
   data() {
     return {
       internalSelectedIndex: this.selectedIndex,
@@ -216,6 +224,15 @@ export default {
         reference_assets: r.reference_assets || [],
       };
     },
+    saveAvailable() {
+      // an unsaved image the server still holds
+      const item = this.selectedItem;
+      return !!(item && !item.saved && !item.missing && item.unsaved_id);
+    },
+    iterateAvailable() {
+      const item = this.selectedItem;
+      return !!(item && !item.missing && (item.unsaved_id || item.asset_id));
+    },
     regenerateAvailable() {
       const genType = this.selectedItem && this.selectedItem.request && this.selectedItem.request.gen_type;
       if (!this.canGenerate) return false;
@@ -243,8 +260,31 @@ export default {
       this.internalSelectedIndex = idx;
       this.$emit('update:selected-index', idx);
     },
-    imageSrc(base64) {
-      return 'data:image/png;base64,' + base64;
+    previewSrc(item) {
+      return resolveImageUrl(item?.url, { w: PREVIEW_WIDTH });
+    },
+    fullSrc(item) {
+      return resolveImageUrl(item?.url) || '';
+    },
+    onImageError(index) {
+      // the server answers 404 for an image it no longer holds
+      if (index == null || !this.items[index] || this.items[index].missing) return;
+      this.$emit('missing', index);
+    },
+    // the inline reference the generate dialog shows and sends by id
+    referenceFor(item) {
+      return {
+        unsaved_id: item.unsaved_id || null,
+        asset_id: item.unsaved_id ? null : (item.asset_id || null),
+        src: this.previewSrc(item),
+      };
+    },
+    referenceFromRequest(request) {
+      const unsavedId = request?.inline_reference_unsaved_id || null;
+      const assetId = request?.inline_reference_asset_id || null;
+      if (!unsavedId && !assetId) return null;
+      const source = this.items.find((it) => (unsavedId && it.unsaved_id === unsavedId) || (assetId && it.asset_id === assetId));
+      return { unsaved_id: unsavedId, asset_id: assetId, src: source ? this.previewSrc(source) : null };
     },
     imagePreviewClass(item) {
       const fmt = item?.request?.format || FORMAT_TYPE.LANDSCAPE;
@@ -319,7 +359,7 @@ export default {
       // Remove instructions to ensure prompt mode is selected
       const { instructions, ...requestWithoutInstructions } = request;
       this.initialRequest = requestWithoutInstructions;
-      this.inlineReference = request.inline_reference || null;
+      this.inlineReference = this.referenceFromRequest(request);
       this.showGenerate = true;
     },
     onOpenGenerateTemplateWithInstructions() {
@@ -330,7 +370,7 @@ export default {
         ...request,
         instructions: request.instructions || '',
       };
-      this.inlineReference = request.inline_reference || null;
+      this.inlineReference = this.referenceFromRequest(request);
       this.showGenerate = true;
     },
     onOpenGenerateIterate() {
@@ -341,19 +381,21 @@ export default {
       // Do not carry over normal reference assets when iterating
       req.reference_assets = [];
       this.initialRequest = req;
-      // Prepare inline reference from current image
-      this.inlineReference = 'data:image/png;base64,' + (this.selectedItem.base64 || '');
+      // the current image is the inline reference; the server reads it by id
+      this.inlineReference = this.referenceFor(this.selectedItem);
       this.showGenerate = true;
     },
-    openGenerateIterate(base64, initialRequest = null) {
-      // Public method to open iterate dialogue with external base64 image
+    openGenerateIterate(reference, initialRequest = null) {
+      // Public method to open iterate dialogue on another image (a library
+      // asset): `reference` is { asset_id | unsaved_id, src }
       const req = initialRequest ? { ...initialRequest } : {};
       req.prompt = '';
       // Do not carry over normal reference assets when iterating
       req.reference_assets = [];
       this.initialRequest = req;
-      // Prepare inline reference from provided base64 image
-      this.inlineReference = base64 ? (base64.startsWith('data:') ? base64 : 'data:image/png;base64,' + base64) : null;
+      this.inlineReference = reference && (reference.unsaved_id || reference.asset_id)
+        ? { unsaved_id: reference.unsaved_id || null, asset_id: reference.asset_id || null, src: reference.src || null }
+        : null;
       this.showGenerate = true;
     },
     saveSelected() {
@@ -362,12 +404,12 @@ export default {
       this.$refs.assetNameInput.openDialog({ input: '' });
     },
     onSaveNameEntered(input) {
-      if (!this.selectedItem) return;
-      const dataUrl = 'data:image/png;base64,' + this.selectedItem.base64;
+      if (!this.saveAvailable) return;
+      // the server moves the unsaved image into the library
       const payload = {
         type: 'visual',
         action: 'save_image',
-        base64: dataUrl,
+        unsaved_id: this.selectedItem.unsaved_id,
         generation_request: this.selectedItem.request,
         name: (input || '').trim(),
       };
@@ -438,6 +480,10 @@ export default {
 
 .thumb-card {
   position: relative;
+}
+
+.img-missing {
+  height: 100px;
 }
 
 .saved-check {

@@ -152,8 +152,12 @@ class FakeImageServer:
 
 
 @pytest.fixture
-def visual(scene, monkeypatch):
+def visual(scene, monkeypatch, tmp_path):
     from talemate.game.engine.nodes.tools.analysis import ensure_registry_loaded
+    from talemate.tale_mate import Scene
+
+    # unsaved generated images are written under the scenes dir
+    monkeypatch.setattr(Scene, "scenes_dir", classmethod(lambda cls: str(tmp_path)))
 
     ensure_registry_loaded()
     agent = instance.get_agent("visual")
@@ -226,6 +230,12 @@ async def run_module(scene, references=None, prompt_only=False) -> dict:
     await execute_graph(scene, graph)
     for _ in range(20):
         await asyncio.sleep(0)
+    # a finished image is written to the unsaved store in a thread first
+    visual = instance.get_agent("visual")
+    for _ in range(200):
+        if not visual.running_generations:
+            break
+        await asyncio.sleep(0.01)
     return captured
 
 

@@ -12,6 +12,7 @@ from talemate.agents.base import (
     set_processing,
 )
 import talemate.emit.async_signals as async_signals
+from talemate import unsaved_images
 from talemate.config import get_config
 from talemate.emit import emit
 from talemate.context import active_scene
@@ -252,26 +253,73 @@ class GenerationMixin:
 
     def _drop_missing_references(self, request: GenerationRequest):
         scene = active_scene.get()
-        if not scene or not request.reference_assets:
+        if not scene:
             return
         missing = [
             asset_id
             for asset_id in request.reference_assets
             if not scene.assets.validate_asset_id(asset_id)
         ]
+        if request.reference_assets and missing:
+            request.reference_assets = [
+                asset_id
+                for asset_id in request.reference_assets
+                if asset_id not in missing
+            ]
+        # an inline reference by id can be gone too: pruned, discarded, deleted
+        if request.inline_reference_unsaved_id and not unsaved_images.locate(
+            scene, request.inline_reference_unsaved_id
+        ):
+            missing.append(request.inline_reference_unsaved_id)
+            request.inline_reference_unsaved_id = None
+        if request.inline_reference_asset_id and not scene.assets.validate_asset_id(
+            request.inline_reference_asset_id
+        ):
+            missing.append(request.inline_reference_asset_id)
+            request.inline_reference_asset_id = None
         if not missing:
             return
-        request.reference_assets = [
-            asset_id for asset_id in request.reference_assets if asset_id not in missing
-        ]
         log.warning("generate.missing_references_dropped", missing=missing)
         if (
             request.gen_type == GEN_TYPE.IMAGE_EDIT
             and not request.reference_assets
-            and not request.inline_reference
+            and not request.has_inline_reference
             and self.can_generate_images
         ):
             request.gen_type = GEN_TYPE.TEXT_TO_IMAGE
+
+    async def _attach_image_url(
+        self,
+        scene: "Scene | None",
+        response: GenerationResponse,
+        asset: "Asset | None",
+    ):
+        """
+        Point the response at where the page loads the image: the saved
+        asset, or else the image written to the unsaved store (the scenes dir
+        when no scene is loaded). The page never gets the bytes inline.
+        """
+        from talemate.server.image_http import NO_PROJECT, asset_url, unsaved_url
+
+        project = scene.project_name if scene else NO_PROJECT
+        if asset:
+            response.asset_id = asset.id
+            response.url = asset_url(project, asset.id)
+            return
+        if not response.generated:
+            return
+        try:
+            response.unsaved_id = await asyncio.to_thread(
+                unsaved_images.write,
+                unsaved_images.project_dir_for(scene),
+                response.generated,
+            )
+        except Exception as e:
+            log.error(
+                "unsaved image write failed", error=str(e), request_id=response.id
+            )
+            return
+        response.url = unsaved_url(project, response.unsaved_id)
 
     async def _generate(self, request: GenerationRequest) -> GenerationResponse:
         self._drop_missing_references(request)
@@ -316,15 +364,17 @@ class GenerationMixin:
                     await scene.assets.finish_generated_backdrop(
                         request.asset_attachment_context, asset.id
                     )
+                await self._attach_image_url(scene, response, asset)
                 log.debug(
                     "image_generated",
                     request=response.request.model_dump(exclude={"inline_reference"}),
                     base64=response.base64[:100] if response.base64 else None,
+                    url=response.url,
                 )
                 emit(
                     "image_generated",
                     websocket_passthrough=True,
-                    data=response.model_dump(),
+                    data=response.page_dump(),
                 )
                 if request.callback:
                     await request.callback(response=response)

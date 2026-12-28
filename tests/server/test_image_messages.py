@@ -241,3 +241,337 @@ def test_file_image_data_outside_scenes_is_error(handler, tmp_path, monkeypatch)
         assert "error" in message
         assert "url" not in message
         assert "image_data" not in message
+
+
+# image_generated: the generated image by URL, saved or not
+
+
+def noise_png(seed: int, size: int = 128) -> bytes:
+    """A PNG that does not compress: its base64 alone is far over 64 KB."""
+    import io
+    import random
+
+    from PIL import Image
+
+    rng = random.Random(seed)
+    image = Image.frombytes("RGB", (size, size), rng.randbytes(size * size * 3))
+    out = io.BytesIO()
+    image.save(out, "PNG")
+    return out.getvalue()
+
+
+class InstantBackend:
+    name = "instant"
+
+    def __init__(self):
+        self.images = []
+        self.requests = []
+        self.reference_bytes = []
+
+    async def generate(self, request, response):
+        self.requests.append(request)
+        self.reference_bytes.append(request.reference_bytes)
+        response.generated = self.images.pop(0)
+        return response
+
+    async def cancel_request(self):
+        pass
+
+
+@pytest.fixture
+def named(active):
+    active.name = "Image Messages"
+    return active
+
+
+@pytest.fixture
+def visual(named, monkeypatch):
+    import talemate.agents.visual.generation as generation_module
+    from talemate.agents.visual.agent import VisualAgent
+
+    generated = []
+
+    def record(typ, *args, **kwargs):
+        if typ == "image_generated":
+            generated.append(kwargs["data"])
+
+    monkeypatch.setattr(generation_module, "emit", record)
+    monkeypatch.setattr(VisualAgent, "can_generate_images", property(lambda s: True))
+    monkeypatch.setattr(VisualAgent, "can_edit_images", property(lambda s: True))
+    monkeypatch.setattr(VisualAgent, "backend", None, raising=False)
+    monkeypatch.setattr(VisualAgent, "backend_image_edit", None, raising=False)
+    agent = VisualAgent()
+    agent.backend = InstantBackend()
+    agent.backend_image_edit = agent.backend
+
+    async def nothing(*args, **kwargs):
+        pass
+
+    monkeypatch.setattr(agent, "finalize_prompt_request", nothing)
+    monkeypatch.setattr(agent, "emit_status", nothing)
+    agent.generated = generated
+    return agent
+
+
+async def generate(visual, request, image: bytes) -> dict:
+    import asyncio
+
+    before = len(visual.generated)
+    visual.backend.images.append(image)
+    await visual.generate(request)
+    for _ in range(50):
+        if len(visual.generated) > before:
+            break
+        await asyncio.sleep(0.01)
+    return visual.generated[-1]
+
+
+async def test_image_generated_unsaved_has_url(visual, named):
+    import hashlib
+
+    from talemate import unsaved_images
+    from talemate.agents.visual.schema import GenerationRequest
+    from talemate.server.image_http import unsaved_url
+
+    image = noise_png(1)
+    data = await generate(visual, GenerationRequest(prompt="dawn"), image)
+
+    image_id = hashlib.sha256(image).hexdigest()
+    assert "base64" not in data
+    assert data["saved"] is False
+    assert data["unsaved_id"] == image_id
+    assert data["asset_id"] is None
+    assert data["url"] == unsaved_url(named.project_name, image_id)
+    assert data["url"] == f"/img/unsaved/image-messages/{image_id}"
+    with open(unsaved_images.path_for(named.save_dir, image_id), "rb") as f:
+        assert f.read() == image
+    assert image_id not in named.assets.assets
+
+
+async def test_image_generated_without_scene_goes_to_no_project(visual, tmp_path):
+    import hashlib
+
+    from talemate import unsaved_images
+    from talemate.agents.visual.schema import GenerationRequest
+
+    image = noise_png(2)
+    token = active_scene.set(None)
+    try:
+        data = await generate(visual, GenerationRequest(prompt="dawn"), image)
+    finally:
+        active_scene.reset(token)
+
+    image_id = hashlib.sha256(image).hexdigest()
+    assert "base64" not in data
+    assert data["url"] == f"/img/unsaved/_/{image_id}"
+    assert unsaved_images.path_for(str(tmp_path), image_id)
+
+
+async def test_image_generated_saved_has_asset_url(visual, named):
+    import hashlib
+
+    from talemate.agents.visual.schema import AssetAttachmentContext, GenerationRequest
+
+    image = noise_png(3)
+    request = GenerationRequest(
+        prompt="cover",
+        asset_attachment_context=AssetAttachmentContext(scene_cover=True),
+    )
+    data = await generate(visual, request, image)
+
+    image_id = hashlib.sha256(image).hexdigest()
+    assert "base64" not in data
+    assert data["saved"] is True
+    assert data["asset_id"] == image_id
+    assert data["unsaved_id"] is None
+    assert data["url"] == asset_url(named.project_name, image_id)
+    assert image_id in named.assets.assets
+
+
+async def test_image_generated_request_carries_no_inline_image(visual, named):
+    import base64
+
+    from talemate.agents.visual.schema import GEN_TYPE, GenerationRequest
+
+    reference = noise_png(4)
+    request = GenerationRequest(
+        prompt="again",
+        gen_type=GEN_TYPE.IMAGE_EDIT,
+        inline_reference="data:image/png;base64,"
+        + base64.b64encode(reference).decode(),
+    )
+    data = await generate(visual, request, noise_png(5))
+
+    assert visual.backend.reference_bytes[-1] == [reference]
+    assert "inline_reference" not in data["request"]
+
+
+@pytest.fixture
+def visual_handler(named):
+    from talemate.agents.visual.websocket_handler import VisualWebsocketHandler
+
+    class WebsocketHandler:
+        scene = named
+        queued = []
+        requested = []
+
+        def queue_put(self, data):
+            self.queued.append(data)
+
+        def request_scene_assets(self, ids):
+            self.requested.extend(ids)
+
+    named.emit_status = lambda *args, **kwargs: None
+    return VisualWebsocketHandler(WebsocketHandler())
+
+
+async def test_save_image_by_unsaved_id(visual, visual_handler, named):
+    from talemate import unsaved_images
+    from talemate.agents.visual.schema import GenerationRequest
+
+    image = noise_png(6)
+    data = await generate(visual, GenerationRequest(prompt="dawn"), image)
+
+    await visual_handler.handle_save_image(
+        {
+            "unsaved_id": data["unsaved_id"],
+            "generation_request": data["request"],
+            "name": "Dawn",
+        }
+    )
+
+    asset = named.assets.get_asset(data["unsaved_id"])
+    assert asset.meta.name == "Dawn"
+    assert asset.meta.prompt == "dawn"
+    with open(named.assets.asset_path(asset.id), "rb") as f:
+        assert f.read() == image
+    assert unsaved_images.path_for(named.save_dir, data["unsaved_id"]) is None
+    assert visual_handler.websocket_handler.requested == [asset.id]
+
+
+async def test_save_image_needs_exactly_one_source(visual_handler):
+    import pydantic
+
+    request = {"prompt": "dawn"}
+    for payload in (
+        {"generation_request": request},
+        {
+            "generation_request": request,
+            "base64": "data:image/png;base64,AA==",
+            "unsaved_id": "a" * 64,
+        },
+    ):
+        with pytest.raises(pydantic.ValidationError):
+            await visual_handler.handle_save_image(payload)
+
+
+async def test_save_image_by_base64_still_works(visual_handler, named):
+    import base64
+    import hashlib
+
+    image = noise_png(7)
+    await visual_handler.handle_save_image(
+        {
+            "base64": "data:image/png;base64," + base64.b64encode(image).decode(),
+            "generation_request": {"prompt": "upload"},
+            "name": "Upload",
+        }
+    )
+    assert (
+        named.assets.get_asset(hashlib.sha256(image).hexdigest()).meta.name == "Upload"
+    )
+
+
+async def test_discard_unsaved_removes_the_file(visual, visual_handler, named):
+    from talemate import unsaved_images
+    from talemate.agents.visual.schema import GenerationRequest
+
+    data = await generate(visual, GenerationRequest(prompt="dawn"), noise_png(8))
+
+    await visual_handler.handle_discard_unsaved({"unsaved_id": data["unsaved_id"]})
+
+    assert unsaved_images.path_for(named.save_dir, data["unsaved_id"]) is None
+
+
+async def test_iterate_inline_reference_unsaved_id_resolves_bytes(visual, named):
+    from talemate.agents.visual.schema import GEN_TYPE, GenerationRequest
+
+    first = noise_png(9)
+    data = await generate(visual, GenerationRequest(prompt="dawn"), first)
+
+    request = GenerationRequest(
+        prompt="brighter",
+        gen_type=GEN_TYPE.IMAGE_EDIT,
+        inline_reference_unsaved_id=data["unsaved_id"],
+    )
+    again = await generate(visual, request, noise_png(10))
+
+    assert visual.backend.reference_bytes[-1] == [first]
+    assert again["request"]["inline_reference_unsaved_id"] == data["unsaved_id"]
+
+
+async def test_iterate_inline_reference_asset_id_resolves_bytes(visual, named):
+    from talemate.agents.visual.schema import GEN_TYPE, GenerationRequest
+
+    saved = noise_png(11)
+    asset = await named.assets.add_asset(saved, "png", "image/png")
+
+    request = GenerationRequest(
+        prompt="brighter",
+        gen_type=GEN_TYPE.IMAGE_EDIT,
+        inline_reference_asset_id=asset.id,
+        reference_assets=[],
+    )
+    await generate(visual, request, noise_png(12))
+
+    assert visual.backend.reference_bytes[-1] == [saved]
+
+
+async def test_iterate_on_a_pruned_image_falls_back_to_text_to_image(visual, named):
+    from talemate.agents.visual.schema import GEN_TYPE, GenerationRequest
+
+    request = GenerationRequest(
+        prompt="brighter",
+        gen_type=GEN_TYPE.IMAGE_EDIT,
+        inline_reference_unsaved_id="a" * 64,
+    )
+    await generate(visual, request, noise_png(13))
+
+    sent = visual.backend.requests[-1]
+    assert sent.gen_type == GEN_TYPE.TEXT_TO_IMAGE
+    assert sent.inline_reference_unsaved_id is None
+    assert visual.backend.reference_bytes[-1] == []
+
+
+async def test_resume_replay_carries_urls(visual, named):
+    import json
+
+    from talemate.agents.visual.schema import GenerationRequest
+    from talemate.server.session import SessionMemory
+
+    memory = SessionMemory()
+    for i in range(25):
+        data = await generate(
+            visual, GenerationRequest(prompt=f"p{i}"), noise_png(100 + i)
+        )
+        memory.record(
+            {"type": "image_generated", "message": None, "data": data, "meta": None}
+        )
+
+    replayed = memory.replay(False, set())
+
+    assert len(replayed) == 20
+    assert all("base64" not in m["data"] for m in replayed)
+    assert all(m["data"]["url"].startswith("/img/unsaved/") for m in replayed)
+    assert len(json.dumps(replayed)) < 64 * 1024
+
+
+async def test_save_image_of_a_gone_image_fails_without_an_asset(visual_handler, named):
+    await visual_handler.handle_save_image(
+        {"unsaved_id": "e" * 64, "generation_request": {"prompt": "dawn"}}
+    )
+
+    [reply] = visual_handler.websocket_handler.queued
+    assert reply["action"] == "operation_done"
+    assert "no longer available" in reply["error"]["message"]
+    assert "e" * 64 not in named.assets.assets

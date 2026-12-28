@@ -240,14 +240,17 @@ export function draftAfterKeyChange(prevKey, nextKey, current, stored) {
 // Whether an image_generated message carries an image the visual queue
 // doesn't hold yet. A reconnect replays the recent images, so the queue
 // must skip the ones it already has. `images` entries keep the request id
-// they came from as `requestId`; without an id, compare the picture itself.
+// they came from as `requestId`; without an id, compare the image's id (the
+// unsaved image's, or the asset's once saved: both are its content hash).
 export function isNewImage(images, message) {
     const data = message.data || {};
     const requestId = data.request?.id;
     if (requestId) {
         return !images.some((image) => image.requestId === requestId);
     }
-    return !images.some((image) => image.base64 === data.base64);
+    const imageId = data.unsaved_id || data.asset_id;
+    if (!imageId) return true;
+    return !images.some((image) => (image.unsaved_id || image.asset_id) === imageId);
 }
 
 // The playthrough a page was in, kept in sessionStorage (it survives a

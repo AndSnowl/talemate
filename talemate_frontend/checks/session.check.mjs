@@ -169,16 +169,16 @@ check('page_coming_back_connects_now_only_when_no_socket_is_open_or_opening', ()
 });
 
 check('replayed_image_is_new_only_when_its_request_id_is_unseen', () => {
-    const msg = (id, base64) => ({ data: { base64, request: id ? { id } : {} } });
-    const images = [{ requestId: 'r1', base64: 'AAA' }, { requestId: null, base64: 'BBB' }];
+    const msg = (id, unsaved_id) => ({ data: { unsaved_id, request: id ? { id } : {} } });
+    const images = [{ requestId: 'r1', unsaved_id: 'AAA' }, { requestId: null, unsaved_id: 'BBB' }];
     assert.equal(isNewImage(images, msg('r1', 'AAA')), false);
     assert.equal(isNewImage(images, msg('r2', 'CCC')), true);
-    // a different id wins over a matching payload
+    // a different id wins over a matching image
     assert.equal(isNewImage(images, msg('r2', 'AAA')), true);
-    // no id: fall back to the base64
+    // no request id: fall back to the image's id
     assert.equal(isNewImage(images, msg(null, 'BBB')), false);
     assert.equal(isNewImage(images, msg(null, 'DDD')), true);
-    assert.equal(isNewImage(images, { data: { base64: 'DDD' } }), true);
+    assert.equal(isNewImage(images, { data: { unsaved_id: 'DDD' } }), true);
     assert.equal(isNewImage([], msg('r1', 'AAA')), true);
 });
 

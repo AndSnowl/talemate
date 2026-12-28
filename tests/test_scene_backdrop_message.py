@@ -26,6 +26,7 @@ import talemate.scene_assets as scene_assets_module
 from talemate.config import get_config
 from talemate.scene_assets import Asset, AssetMeta, AssetSavedPayload, SceneAssets
 from talemate.world_state.snapshot_revision import SnapshotProvenance
+from talemate.tale_mate import Scene
 from talemate.scene_message import (
     NON_STORY_TYPES,
     NarratorMessage,
@@ -34,7 +35,9 @@ from talemate.scene_message import (
 
 
 @pytest.fixture
-def active(scene, monkeypatch):
+def active(scene, monkeypatch, tmp_path):
+    # a generation that is not saved writes its image under the scenes dir
+    monkeypatch.setattr(Scene, "scenes_dir", classmethod(lambda cls: str(tmp_path)))
     monkeypatch.setattr(SceneAssets, "validate_asset_id", lambda self, asset_id: True)
     scene.active = True
     token = active_scene.set(scene)

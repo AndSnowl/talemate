@@ -27,12 +27,12 @@
             <v-card-text>
                 <v-row>
                     <v-col cols="2" class="overflow-content">
-                        <v-img v-for="(image, idx) in images" :src="imageSource(image.base64)" :key="idx" @click.stop="selectImage(idx)" class="img-thumb"></v-img>
+                        <v-img v-for="(image, idx) in images" :src="imageSource(image, true)" :key="idx" @click.stop="selectImage(idx)" class="img-thumb"></v-img>
                     </v-col>
                     <v-col cols="10" class="overflow-content">
                         <v-row v-if="selectedImage != null">
                             <v-col :cols="selectedImage.context.format === 'portrait' ? 7 : 12">
-                                <v-img max-height="800" :src="imageSource(selectedImage.base64)" :class="imagePreviewClass()"></v-img>
+                                <v-img max-height="800" :src="imageSource(selectedImage)" :class="imagePreviewClass()"></v-img>
                             </v-col>
                             <v-col :cols="selectedImage.context.format === 'portrait' ? 5 : 12">
                                 <v-card elevation="3" density="compact">
@@ -86,6 +86,7 @@
 </template>
 <script>
 import { isNewImage } from "@/session.js";
+import { PREVIEW_WIDTH, resolveImageUrl } from "@/utils/imageUrl.js";
 
 
 export default {
@@ -120,10 +121,11 @@ export default {
 
         },
         setCharacterCoverImage() {
+            if(!this.selectedImage.unsaved_id) return;
             this.getWebsocket().send(JSON.stringify({
                 "type": "visual",
                 "action": "cover_image",
-                "base64": "data:image/png;base64,"+this.selectedImage.base64,
+                "unsaved_id": this.selectedImage.unsaved_id,
                 "context": this.selectedImage.context,
             }));
         },
@@ -141,8 +143,8 @@ export default {
         selectImage(index) {
             this.selectedImage = this.images[index];
         },
-        imageSource(base64) {
-            return "data:image/png;base64,"+base64;
+        imageSource(image, preview = false) {
+            return resolveImageUrl(image.url, preview ? { w: PREVIEW_WIDTH } : {});
         },
         open() {
             this.dialog = true;
@@ -155,7 +157,9 @@ export default {
                     return;
                 }
                 let image = {
-                    "base64": message.data.base64,
+                    "url": message.data.url || null,
+                    "unsaved_id": message.data.unsaved_id || null,
+                    "asset_id": message.data.asset_id || null,
                     "context": message.data.context,
                     "requestId": message.data.request?.id || null,
                 }

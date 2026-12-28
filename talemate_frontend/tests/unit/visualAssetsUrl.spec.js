@@ -124,20 +124,20 @@ describe('the image view', () => {
 });
 
 describe('Iterate from the scene library', () => {
-    it('hands the generator the bytes it fetches from the asset URL', async () => {
+    it('hands the generator the asset id and its preview, no bytes', async () => {
         const fetched = [];
-        vi.stubGlobal('fetch', async (url) => {
-            fetched.push(url);
-            return { ok: true, blob: async () => new Blob(['png'], { type: 'image/png' }) };
-        });
+        vi.stubGlobal('fetch', async (url) => { fetched.push(url); });
         const iterated = [];
         const { host, deliver } = mount(VisualLibraryScene, { scene: scene(), selectedId: ID, onOpenIterate: (payload) => iterated.push(payload) });
         await deliver(ASSET_MESSAGE);
         [...host.querySelectorAll('button')].find((b) => b.textContent.includes('Iterate')).click();
-        await vi.waitFor(() => expect(iterated).toHaveLength(1));
+        await nextTick();
         vi.unstubAllGlobals();
-        expect(fetched).toEqual([FULL]);
-        expect(iterated[0].base64).toBe(`data:image/png;base64,${btoa('png')}`);
+        expect(fetched).toEqual([]);
+        expect(iterated).toHaveLength(1);
+        expect(iterated[0].reference).toEqual({ asset_id: ID, src: PREVIEW });
+        expect(iterated[0]).not.toHaveProperty('base64');
+        expect(iterated[0].initialRequest.vis_type).toBe('SCENE_BACKGROUND');
     });
 });
 

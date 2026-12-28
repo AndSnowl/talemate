@@ -32,23 +32,6 @@ export function resolveImageUrl(path, { w } = {}) {
 // Width of the previews grids, thumbnails and pickers show.
 export const PREVIEW_WIDTH = 512;
 
-// The image at `url` as a data URL, for the places that still hand the server
-// an image's bytes (Iterate). The endpoint allows any origin, so this works
-// with the page and the backend on different ports.
-export async function fetchImageDataUrl(url) {
-    const response = await fetch(url);
-    if (!response.ok) {
-        throw new Error(`${response.status} ${url}`);
-    }
-    const blob = await response.blob();
-    return await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(reader.error);
-        reader.readAsDataURL(blob);
-    });
-}
-
 // A CSS url() of `url`, quoted so any character in it is safe.
 export function cssUrl(url) {
     return `url("${String(url).replace(/["\\\n]/g, (c) => (c === '\n' ? '\\a ' : `\\${c}`))}")`;

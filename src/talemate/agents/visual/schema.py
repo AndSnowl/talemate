@@ -387,6 +387,10 @@ class GenerationRequest(pydantic.BaseModel):
     automatic_source: str | None = None
 
     inline_reference: str | None = pydantic.Field(default=None, exclude=False)
+    # the inline reference by id instead of bytes: an unsaved generated image
+    # (Iterate in the queue) or a saved scene asset (Iterate in the library)
+    inline_reference_unsaved_id: str | None = None
+    inline_reference_asset_id: str | None = None
 
     callback: Callable | None = pydantic.Field(default=None, exclude=True)
 
@@ -406,11 +410,36 @@ class GenerationRequest(pydantic.BaseModel):
         asset_bytes: list[bytes] = scene.assets.get_asset_bytes_many(
             self.reference_assets
         )
-        if self.inline_reference:
-            asset_bytes.insert(
-                0, scene.assets.bytes_from_image_data(self.inline_reference)
-            )
+        inline = self.inline_reference_bytes(scene)
+        if inline:
+            asset_bytes.insert(0, inline)
         return asset_bytes
+
+    @property
+    def has_inline_reference(self) -> bool:
+        return bool(
+            self.inline_reference
+            or self.inline_reference_unsaved_id
+            or self.inline_reference_asset_id
+        )
+
+    def inline_reference_bytes(self, scene: "Scene") -> bytes | None:
+        """The inline reference's bytes, None if there is none or it is gone."""
+        if self.inline_reference:
+            return scene.assets.bytes_from_image_data(self.inline_reference)
+        if self.inline_reference_unsaved_id:
+            from talemate import unsaved_images
+
+            path = unsaved_images.locate(scene, self.inline_reference_unsaved_id)
+            if not path:
+                return None
+            with open(path, "rb") as f:
+                return f.read()
+        if self.inline_reference_asset_id:
+            if not scene.assets.validate_asset_id(self.inline_reference_asset_id):
+                return None
+            return scene.assets.get_asset_bytes(self.inline_reference_asset_id)
+        return None
 
     @pydantic.model_validator(mode="after")
     def extract_tags_from_prompt(self) -> "GenerationRequest":
@@ -441,6 +470,11 @@ class GenerationResponse(pydantic.BaseModel):
     backend_name: str | None = None
     saved: bool = False
     refused: bool = False
+    # where the page loads the image: the saved asset, or the unsaved image
+    # (talemate.unsaved_images) when it was not saved
+    url: str | None = None
+    asset_id: str | None = None
+    unsaved_id: str | None = None
 
     @pydantic.computed_field
     @property
@@ -448,6 +482,12 @@ class GenerationResponse(pydantic.BaseModel):
         if not self.generated:
             return None
         return base64.b64encode(self.generated).decode("utf-8")
+
+    def page_dump(self) -> dict:
+        """What the page gets in `image_generated`: no image bytes, by URL only."""
+        return self.model_dump(
+            exclude={"base64": True, "request": {"inline_reference": True}}
+        )
 
     @property
     def image_data(self) -> str | None:

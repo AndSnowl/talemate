@@ -635,13 +635,13 @@ class Backend(backends.Backend):
             log.debug(
                 "comfyui.references.start",
                 num_assets=len(request.reference_assets),
-                has_inline_reference=bool(request.inline_reference),
+                has_inline_reference=request.has_inline_reference,
                 total_bytes=len(reference_bytes),
             )
             uploaded_paths: list[str] = []
             # Create a list of identifiers for each reference (asset_id for saved assets, None for inline)
             reference_ids = []
-            if request.inline_reference:
+            if request.has_inline_reference:
                 # Inline reference is always first in reference_bytes
                 reference_ids.append(None)
             # Add asset IDs for saved assets

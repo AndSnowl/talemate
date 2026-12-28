@@ -127,6 +127,7 @@
                   @discard="onDiscard"
                   @discard-all="onDiscardAll"
                   @saved="onSaved"
+                  @missing="onMissing"
                 />
               </v-window-item>
               <v-window-item value="pending_queue">
@@ -409,7 +410,6 @@ export default {
     handleMessage(message) {
       if (message.type === 'image_generated') {
         const req = message.data?.request || null;
-        const base64 = message.data?.base64 || null;
         const saved = !!message.data?.saved;
 
         // a reconnect replays the recent images: skip the ones already here
@@ -418,7 +418,13 @@ export default {
         }
 
         const img = {
-          base64: base64,
+          // where the image loads from: the unsaved image, or the asset
+          // when the backend saved it
+          url: message.data?.url || null,
+          unsaved_id: message.data?.unsaved_id || null,
+          asset_id: message.data?.asset_id || null,
+          // set when the image fails to load (pruned, discarded elsewhere)
+          missing: false,
           request: req,
           requestId: req?.id || null,
           backend_name: message.data.backend_name,
@@ -447,9 +453,19 @@ export default {
     isOkStatus(status) {
       return status === BACKEND_STATUS.OK;
     },
+    discardUnsaved(item) {
+      // an image the user never saved: its file on the server goes too
+      if (!item?.unsaved_id || item.saved) return;
+      this.getWebsocket().send(JSON.stringify({
+        type: 'visual',
+        action: 'discard_unsaved',
+        unsaved_id: item.unsaved_id,
+      }));
+    },
     onDiscard(index) {
       if (index == null || index < 0 || index >= this.items.length) return;
-      this.items.splice(index, 1);
+      const [item] = this.items.splice(index, 1);
+      this.discardUnsaved(item);
       if (this.items.length === 0) {
         this.selectedIndex = null;
         this.newImages = false;
@@ -458,6 +474,9 @@ export default {
       }
     },
     onDiscardAll() {
+      for (const item of this.items) {
+        this.discardUnsaved(item);
+      }
       this.items = [];
       this.selectedIndex = null;
       this.newImages = false;
@@ -469,6 +488,10 @@ export default {
       if (index == null || index < 0 || index >= this.items.length) return;
       // Mark the item as saved to provide UI feedback and disable re-saving
       this.items[index].saved = true;
+    },
+    onMissing(index) {
+      if (index == null || index < 0 || index >= this.items.length) return;
+      this.items[index].missing = true;
     },
     onOpenGenerateFromScene(payload) {
       this.activeTab = 'review_queue';
@@ -483,10 +506,10 @@ export default {
     onOpenIterateFromScene(payload) {
       this.activeTab = 'review_queue';
       this.$nextTick(() => {
-        const base64 = payload && payload.base64 ? payload.base64 : null;
+        const reference = payload && payload.reference ? payload.reference : null;
         const initialReq = payload && payload.initialRequest ? payload.initialRequest : null;
         if (this.$refs.reviewQueue && typeof this.$refs.reviewQueue.openGenerateIterate === 'function') {
-          this.$refs.reviewQueue.openGenerateIterate(base64, initialReq);
+          this.$refs.reviewQueue.openGenerateIterate(reference, initialReq);
         }
       });
     },
@@ -558,6 +581,8 @@ export default {
           character_name: item.character_name,
           reference_assets: item.reference_assets || [],
           inline_reference: item.inline_reference || null,
+          inline_reference_unsaved_id: item.inline_reference_unsaved_id || null,
+          inline_reference_asset_id: item.inline_reference_asset_id || null,
           asset_attachment_context: item.asset_attachment_context || undefined,
         },
       };
