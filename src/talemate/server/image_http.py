@@ -24,6 +24,7 @@ from websockets.http11 import Response
 
 from PIL import Image
 
+from talemate import unsaved_images
 from talemate.scene_assets import get_media_type_from_file_path
 from talemate.server.image_previews import (
     ensure_preview,
@@ -190,13 +191,37 @@ def _resolve_asset(
         return None
     if real is None:
         return None
+    return _serve_by_id(real, project, asset_id, query, headers)
+
+
+def _serve_by_id(
+    real: str, project: str, image_id: str, query: dict[str, list[str]], headers
+) -> ImageResult:
+    """An asset or unsaved image: immutable, previews keyed by its id."""
     width = _preview_width(query, real)
     if width is None:
         return _ok(real, IMMUTABLE, None, headers)
     preview = ensure_preview(
-        real, preview_path_for_asset(project_dir(project), asset_id, width), width
+        real, preview_path_for_asset(project_dir(project), image_id, width), width
     )
     return _ok(preview, IMMUTABLE, None, headers, "image/webp")
+
+
+def _resolve_unsaved(
+    project: str, image_id: str, query: dict[str, list[str]], headers
+) -> ImageResult | None:
+    if not _valid_project(project) or not ASSET_ID_RE.match(image_id):
+        return None
+    try:
+        path = unsaved_images.path_for(project_dir(project), image_id)
+        real = _safe_real_path(path) if path else None
+    except (OSError, ValueError):
+        return None
+    if real is None:
+        # saved since the URL was handed out (a replayed message): the asset
+        # has the same id and bytes
+        return _resolve_asset(project, image_id, query, headers)
+    return _serve_by_id(real, project, image_id, query, headers)
 
 
 def _resolve_file(query: dict[str, list[str]], headers) -> ImageResult | None:
@@ -250,6 +275,10 @@ def resolve_request(
     kind = segments[2]
     if kind == "asset" and len(segments) == 5:
         result = _resolve_asset(
+            unquote(segments[3]), unquote(segments[4]), query, headers
+        )
+    elif kind == "unsaved" and len(segments) == 5:
+        result = _resolve_unsaved(
             unquote(segments[3]), unquote(segments[4]), query, headers
         )
     elif kind == "file" and len(segments) == 3:

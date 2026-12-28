@@ -14,6 +14,7 @@ import structlog
 
 import talemate.instance as instance
 from talemate import Actor, Character, Player, Scene
+from talemate import unsaved_images
 from talemate.knowledge.intro import initialize_intro_audience
 from talemate.knowledge.perspective_models import SourcePerspectives
 from talemate.character import (
@@ -561,6 +562,8 @@ async def load_scene_from_data(
     # Clean up cover images and message avatars that reference non-existent assets
     scene.assets.cleanup_cover_images()
     scene.assets.cleanup_message_avatars()
+    # generated images never saved: drop the old ones
+    unsaved_images.prune(unsaved_images.project_dir_for(scene))
 
     loading_status("Initializing long-term memory...")
 

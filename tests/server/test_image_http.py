@@ -188,3 +188,97 @@ def test_run_server_passes_process_request():
     ]
     assert serve_calls
     assert any(k.arg == "process_request" for k in serve_calls[0].keywords)
+
+
+# /img/unsaved/: generated images not saved yet (talemate.unsaved_images)
+
+
+def wide_png(width=600, height=300) -> bytes:
+    import io
+
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new("RGB", (width, height), (200, 80, 40)).save(out, "PNG")
+    return out.getvalue()
+
+
+def test_unsaved_route_serves_png(scenes):
+    from talemate import unsaved_images
+    from talemate.server.image_http import unsaved_url
+
+    image_id = unsaved_images.write(str(scenes / "demo"), PNG)
+    result = get(unsaved_url("demo", image_id))
+    assert result.status == 200
+    assert pathlib.Path(result.body_path).read_bytes() == PNG
+    assert result.headers["Content-Type"] == "image/png"
+    assert result.headers["Cache-Control"] == image_http.IMMUTABLE
+    assert result.headers["Access-Control-Allow-Origin"] == "*"
+
+
+def test_unsaved_route_no_project(scenes):
+    from talemate import unsaved_images
+    from talemate.server.image_http import unsaved_url
+
+    image_id = unsaved_images.write(str(scenes), PNG)
+    assert unsaved_url("", image_id) == f"/img/unsaved/_/{image_id}"
+    assert get(unsaved_url("", image_id)).status == 200
+
+
+def test_unsaved_route_preview(scenes):
+    from talemate import unsaved_images
+    from talemate.server.image_previews import preview_path_for_asset
+
+    image_id = unsaved_images.write(str(scenes / "demo"), wide_png())
+    result = get(f"/img/unsaved/demo/{image_id}?w=256")
+    assert result.status == 200
+    assert result.headers["Content-Type"] == "image/webp"
+    assert result.headers["Cache-Control"] == image_http.IMMUTABLE
+    assert result.body_path == preview_path_for_asset(
+        str(scenes / "demo"), image_id, 256
+    )
+
+    unsaved_images.discard(str(scenes / "demo"), image_id)
+    assert not os.path.exists(result.body_path)
+
+
+def test_unsaved_route_gone_is_404(scenes):
+    from talemate import unsaved_images
+
+    image_id = unsaved_images.write(str(scenes / "demo"), PNG)
+    unsaved_images.discard(str(scenes / "demo"), image_id)
+    assert get(f"/img/unsaved/demo/{image_id}").status == 404
+    assert get(f"/img/unsaved/demo/{'b' * 64}").status == 404
+
+
+def test_unsaved_route_after_save_serves_the_asset(scenes):
+    # a replayed message still names the unsaved URL of an image saved since
+    unsaved_dir = scenes / "demo" / "assets" / ".unsaved"
+    unsaved_dir.mkdir()
+    result = get(f"/img/unsaved/demo/{ASSET_ID}")
+    assert result.status == 200
+    assert pathlib.Path(result.body_path).read_bytes() == PNG
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/img/unsaved/../" + "c" * 64,
+        "/img/unsaved/%2e%2e/" + "c" * 64,
+        "/img/unsaved/demo%2F..%2Fdemo/" + "c" * 64,
+        "/img/unsaved/demo/" + "C" * 64,
+        "/img/unsaved/demo/..%2Flibrary",
+        "/img/unsaved/demo",
+    ],
+)
+def test_unsaved_route_bad_paths_are_404(scenes, path):
+    assert get(path).status == 404
+
+
+def test_unsaved_symlink_escape_is_404(scenes, tmp_path):
+    outside = tmp_path / "outside.png"
+    outside.write_bytes(PNG)
+    unsaved_dir = scenes / "demo" / "assets" / ".unsaved"
+    unsaved_dir.mkdir(parents=True)
+    (unsaved_dir / f"{'d' * 64}.png").symlink_to(outside)
+    assert get(f"/img/unsaved/demo/{'d' * 64}").status == 404
