@@ -647,6 +647,7 @@ import { buildNameKeyedPayload, hasOwnName } from '../utils/nameKeyedMap.js';
 import { themePickerGroups } from '../utils/themePicker.js';
 import { pinnedPanelClient } from '../utils/inferencePresets.js';
 import { forwardsScrollKey, forwardsWheel, offsetAtBottom, scrollByKey, scrollByWheel, setBottomOffset } from '../utils/sceneScroll.js';
+import { setBackendWebsocketUrl } from '../utils/imageUrl.js';
 
 export default {
   components: {
@@ -1491,6 +1492,8 @@ export default {
         }
       }
 
+
+      setBackendWebsocketUrl(websocketUrl);
 
       // each handler is bound to its own socket: events from a socket that
       // was replaced (a late onclose, an error) must not touch the new one
