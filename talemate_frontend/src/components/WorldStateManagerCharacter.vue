@@ -798,6 +798,16 @@ export default {
     min-width: 0;
 }
 
+/* beside the cover image it takes the space left over. Spelled out because
+   Vuetify's grid picks the column's size through custom-property toggles, and
+   Firefox resolved this one to cols-12's full row width, past the card. */
+@media (min-width: 960px) {
+    .character-main-col {
+        flex: 1 1 0%;
+        max-width: none;
+    }
+}
+
 .character-thumb {
     width: 96px;
 }
