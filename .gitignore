@@ -51,3 +51,6 @@ talemate_frontend/eslint.config.cjs
 .mypy_cache/
 .test-artifacts/
 .superpowers/
+
+# local git worktrees
+.worktrees/
