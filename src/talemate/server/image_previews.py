@@ -11,12 +11,13 @@ import hashlib
 import os
 import uuid
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 __all__ = [
     "PREVIEW_WIDTHS",
     "PREVIEWS_DIR",
     "snap_width",
+    "shown_width",
     "preview_path_for_asset",
     "preview_path_for_file",
     "ensure_preview",
@@ -37,6 +38,27 @@ def snap_width(w: int, original_width: int) -> int | None:
     if snapped is None or snapped >= original_width:
         return None
     return snapped
+
+
+# EXIF orientations that turn the picture a quarter turn
+_QUARTER_TURNS = {5, 6, 7, 8}
+
+
+def shown_width(im: Image.Image) -> int:
+    """Width of `im` as shown, after its EXIF orientation."""
+    try:
+        orientation = im.getexif().get(0x0112)
+    except Exception:
+        orientation = None
+    return im.height if orientation in _QUARTER_TURNS else im.width
+
+
+def _preview_mode(im: Image.Image) -> str:
+    if im.mode in ("RGBA", "LA", "PA") or (
+        im.mode == "P" and "transparency" in im.info
+    ):
+        return "RGBA"
+    return "RGB"
 
 
 def preview_path_for_asset(project_dir: str, asset_id: str, w: int) -> str:
@@ -61,9 +83,13 @@ def ensure_preview(src: str, dest: str, w: int) -> str:
     tmp = f"{dest}.{uuid.uuid4().hex}.tmp"
     try:
         with Image.open(src) as im:
+            # phone photos are stored sideways with an orientation tag
+            im = ImageOps.exif_transpose(im)
+            mode = _preview_mode(im)
+            if im.mode != mode:
+                # before resizing, so the alpha of LA / P images survives
+                im = im.convert(mode)
             im.thumbnail((w, 1_000_000))
-            if im.mode not in ("RGB", "RGBA"):
-                im = im.convert("RGBA" if "transparency" in im.info else "RGB")
             im.save(tmp, "WEBP", quality=QUALITY)
         os.replace(tmp, dest)
     finally:

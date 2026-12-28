@@ -193,3 +193,50 @@ async def test_process_request_makes_preview_off_loop(scenes):
     assert resp.status_code == 200
     assert resp.headers["Content-Type"] == "image/webp"
     assert resp.body[:4] == b"RIFF"
+
+
+def test_preview_applies_exif_orientation(tmp_path):
+    # stored wide; orientation 6 means it is shown rotated a quarter turn (tall)
+    src = tmp_path / "phone.jpg"
+    im = Image.new("RGB", (1200, 600), (200, 30, 30))
+    exif = Image.Exif()
+    exif[0x0112] = 6
+    im.save(src, "JPEG", exif=exif)
+    dest = tmp_path / "p.webp"
+    ensure_preview(str(src), str(dest), 256)
+    with Image.open(dest) as out:
+        assert out.width == 256
+        assert out.height == 512
+
+
+def test_route_snaps_against_the_shown_width(scenes):
+    # 1200 wide as stored but 600 wide as shown: w=1024 is the original
+    src = scenes / "demo" / "phone.jpg"
+    im = Image.new("RGB", (1200, 600), (200, 30, 30))
+    exif = Image.Exif()
+    exif[0x0112] = 6
+    im.save(src, "JPEG", exif=exif)
+    result = resolve_request("/img/file?path=demo/phone.jpg&w=1024", {})
+    assert result.headers["Content-Type"] == "image/jpeg"
+    result = resolve_request("/img/file?path=demo/phone.jpg&w=512", {})
+    with Image.open(result.body_path) as out:
+        assert (out.width, out.height) == (512, 1024)
+
+
+@pytest.mark.parametrize("mode", ["LA", "P"])
+def test_preview_keeps_transparency(tmp_path, mode):
+    src = tmp_path / f"{mode}.png"
+    im = Image.new("LA", (800, 400), (120, 255))
+    im.paste((120, 0), (0, 0, 400, 400))  # left half transparent
+    if mode == "P":
+        im = im.convert("RGBA").convert("P")
+        im.info["transparency"] = im.getpixel((0, 0))
+    im.save(src, "PNG")
+    with Image.open(src) as check:
+        assert check.mode == mode
+    dest = tmp_path / "p.webp"
+    ensure_preview(str(src), str(dest), 256)
+    with Image.open(dest) as out:
+        assert out.mode == "RGBA"
+        assert out.getpixel((10, 64))[3] == 0
+        assert out.getpixel((250, 64))[3] == 255

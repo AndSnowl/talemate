@@ -30,6 +30,7 @@ from talemate.server.image_previews import (
     ensure_preview,
     preview_path_for_asset,
     preview_path_for_file,
+    shown_width,
     snap_width,
 )
 from talemate.tale_mate import Scene
@@ -147,7 +148,7 @@ def _preview_width(query: dict[str, list[str]], real: str) -> int | None:
         return None
     try:
         with Image.open(real) as im:
-            return snap_width(w, im.width)
+            return snap_width(w, shown_width(im))
     except (OSError, ValueError):
         return None
 
