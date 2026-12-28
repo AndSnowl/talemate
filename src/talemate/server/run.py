@@ -160,6 +160,7 @@ def run_server(args):
     from talemate.emit.base import emit
     import talemate.agents.tts.voice_library as voice_library
     from talemate.scene_assets import migrate_scene_assets_to_library
+    from talemate import unsaved_images
     from talemate.decisions.slot import configure_decision_service
 
     # import node libraries
@@ -218,6 +219,10 @@ def run_server(args):
 
     # migrate scene assets to unified library.json files
     migrate_scene_assets_to_library()
+
+    # unsaved generated images of projects that are never reopened (only a
+    # listing per project; never fatal)
+    unsaved_images.prune_all()
 
     # start task to unstall punkt
     loop.create_task(ensure_punkt())

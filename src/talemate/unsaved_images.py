@@ -31,6 +31,7 @@ __all__ = [
     "write",
     "path_for",
     "prune",
+    "prune_all",
     "discard",
     "project_dir_for",
     "locate",
@@ -130,6 +131,29 @@ def prune(project_dir: str, keep: int = KEEP, max_age_days: int = MAX_AGE_DAYS) 
             removed += _remove(project_dir, path, image_id)
     if removed:
         log.debug("unsaved images pruned", project_dir=project_dir, removed=removed)
+    return removed
+
+
+def prune_all() -> int:
+    """
+    Prune every project's unsaved images and those made without a scene, so
+    a project never reopened does not keep them past `MAX_AGE_DAYS`. Run once
+    at server start; a folder that fails is logged and skipped.
+    """
+    from talemate.tale_mate import Scene
+
+    root = Scene.scenes_dir()
+    try:
+        folders = [root] + [entry.path for entry in os.scandir(root) if entry.is_dir()]
+    except OSError as exc:
+        log.warning("unsaved images: cannot list scenes", root=root, error=str(exc))
+        return 0
+    removed = 0
+    for folder in folders:
+        try:
+            removed += prune(folder)
+        except Exception as exc:
+            log.warning("unsaved images: prune failed", folder=folder, error=str(exc))
     return removed
 
 

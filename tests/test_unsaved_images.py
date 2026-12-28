@@ -173,3 +173,61 @@ async def test_scene_load_prunes_unsaved_images(persistence_scene_factory):
 
     assert unsaved_images.path_for(fresh.save_dir, old) is None
     assert unsaved_images.path_for(fresh.save_dir, recent)
+
+
+def _old_and_recent(project_dir) -> tuple[str, str]:
+    old = unsaved_images.write(str(project_dir), png(1))
+    recent = unsaved_images.write(str(project_dir), png(2))
+    age(unsaved_images.path_for(str(project_dir), old), 8)
+    return old, recent
+
+
+def test_prune_all_prunes_every_project_and_no_project(tmp_path, monkeypatch):
+    monkeypatch.setattr(Scene, "scenes_dir", classmethod(lambda cls: str(tmp_path)))
+    folders = [tmp_path, tmp_path / "never-reopened", tmp_path / "other"]
+    for folder in folders[1:]:
+        folder.mkdir()
+    (tmp_path / "loose-file.json").write_text("{}")
+    made = [_old_and_recent(folder) for folder in folders]
+
+    assert unsaved_images.prune_all() == 3
+
+    for folder, (old, recent) in zip(folders, made):
+        assert unsaved_images.path_for(str(folder), old) is None
+        assert unsaved_images.path_for(str(folder), recent)
+
+
+def test_prune_all_failures_are_logged_not_raised(tmp_path, monkeypatch):
+    monkeypatch.setattr(Scene, "scenes_dir", classmethod(lambda cls: str(tmp_path)))
+    (tmp_path / "broken").mkdir()
+    (tmp_path / "fine").mkdir()
+    old, _ = _old_and_recent(tmp_path / "fine")
+    real_prune = unsaved_images.prune
+
+    def prune(project_dir, *args, **kwargs):
+        if project_dir.endswith("broken"):
+            raise PermissionError("nope")
+        return real_prune(project_dir, *args, **kwargs)
+
+    monkeypatch.setattr(unsaved_images, "prune", prune)
+
+    assert unsaved_images.prune_all() == 1
+    assert unsaved_images.path_for(str(tmp_path / "fine"), old) is None
+
+
+def test_prune_all_without_scenes_dir_is_a_no_op(tmp_path, monkeypatch):
+    missing = tmp_path / "missing"
+    monkeypatch.setattr(Scene, "scenes_dir", classmethod(lambda cls: str(missing)))
+    assert unsaved_images.prune_all() == 0
+
+
+def test_run_server_prunes_unsaved_images_at_start():
+    import ast
+    import pathlib
+
+    import talemate.server.run as run
+
+    tree = ast.parse(pathlib.Path(run.__file__).read_text())
+    calls = [ast.unparse(n.func) for n in ast.walk(tree) if isinstance(n, ast.Call)]
+    assert "migrate_scene_assets_to_library" in calls
+    assert "unsaved_images.prune_all" in calls
