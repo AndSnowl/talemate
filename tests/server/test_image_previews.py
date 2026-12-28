@@ -26,7 +26,13 @@ def make_png(path, size=(832, 1216)):
 
 @pytest.mark.parametrize(
     "w,orig,expected",
-    [(100, 2000, 256), (256, 2000, 256), (300, 2000, 512), (1500, 2000, None), (512, 400, None)],
+    [
+        (100, 2000, 256),
+        (256, 2000, 256),
+        (300, 2000, 512),
+        (1500, 2000, None),
+        (512, 400, None),
+    ],
 )
 def test_snap_width(w, orig, expected):
     assert snap_width(w, orig) == expected
@@ -183,9 +189,7 @@ async def test_process_request_makes_preview_off_loop(scenes):
 
     from talemate.server.image_http import process_request
 
-    req = SimpleNamespace(
-        path=asset_url("demo", ASSET_ID) + "?w=256", headers={}
-    )
+    req = SimpleNamespace(path=asset_url("demo", ASSET_ID) + "?w=256", headers={})
     resp = await process_request(None, req)
     assert resp.status_code == 200
     assert resp.headers["Content-Type"] == "image/webp"

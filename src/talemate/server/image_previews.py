@@ -28,7 +28,6 @@ PREVIEWS_DIR = ".previews"
 QUALITY = 80
 
 
-
 def snap_width(w: int, original_width: int) -> int | None:
     """
     Round `w` up to the next preview width. None when the original should be
