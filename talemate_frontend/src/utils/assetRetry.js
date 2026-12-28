@@ -12,6 +12,21 @@ export function createAssetRetry(request) {
     };
 }
 
+// Whether the image at `url` is really gone: the image endpoint answers 404
+// for an image it no longer holds, while an <img> error alone may just be an
+// interrupted transfer (a phone backgrounding the page, a network change).
+// Only a 404 counts; a failed request or any other status is not proof.
+// Bypasses the HTTP cache, which may still hold an image deleted since.
+export async function confirmGone(url, fetchFn = globalThis.fetch) {
+    if (!url) return false;
+    try {
+        const response = await fetchFn(url, { cache: 'no-store' });
+        return response?.status === 404;
+    } catch {
+        return false;
+    }
+}
+
 // The map without `key`; a retried image drops its URL so the one the server
 // sends back renders anew, even when it is the same.
 export function without(map, key) {

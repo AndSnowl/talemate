@@ -67,7 +67,7 @@
                   <div v-if="it.missing" class="img-thumb img-missing d-flex align-center justify-center">
                     <v-icon color="muted">mdi-image-off-outline</v-icon>
                   </div>
-                  <v-img v-else :src="previewSrc(it)" class="img-thumb" height="100" cover @error="onImageError(idx)"></v-img>
+                  <v-img v-else :key="imageKey(it)" :src="previewSrc(it)" class="img-thumb" height="100" cover @error="onImageError(idx)"></v-img>
                   <v-icon v-if="it.saved" class="saved-check" size="18" color="success">mdi-check-circle</v-icon>
                 </v-card>
               </v-slide-group-item>
@@ -79,6 +79,7 @@
             </v-alert>
             <VisualImageView
               v-if="selectedItem && !selectedItem.missing"
+              :key="imageKey(selectedItem)"
               :src="fullSrc(selectedItem)"
               @image-error="onImageError(internalSelectedIndex)"
               :meta="selectedMeta"
@@ -131,6 +132,7 @@ import VisualImageView from './VisualImageView.vue';
 import RequestInput from './RequestInput.vue';
 import { VIS_TYPE, FORMAT_TYPE, GEN_TYPE } from '@/constants/visual';
 import { PREVIEW_WIDTH, resolveImageUrl } from '@/utils/imageUrl.js';
+import { confirmGone, createAssetRetry } from '@/utils/assetRetry.js';
 
 
 export default {
@@ -197,6 +199,9 @@ export default {
   emits: ['discard', 'discard-all', 'update:selected-index', 'saved', 'missing'],
   data() {
     return {
+      // image id -> times reloaded after a transient load failure
+      reloads: {},
+      checking: new Set(),
       internalSelectedIndex: this.selectedIndex,
       showGenerate: false,
       initialRequest: null,
@@ -266,16 +271,45 @@ export default {
     fullSrc(item) {
       return resolveImageUrl(item?.url) || '';
     },
-    onImageError(index) {
-      // the server answers 404 for an image it no longer holds
-      if (index == null || !this.items[index] || this.items[index].missing) return;
-      this.$emit('missing', index);
+    imageId(item) {
+      return item?.unsaved_id || item?.asset_id || null;
+    },
+    imageKey(item) {
+      // bumped to load an image again after a transient failure
+      const id = this.imageId(item);
+      return `${id}-${this.reloads[id] || 0}`;
+    },
+    async onImageError(index) {
+      const item = index == null ? null : this.items[index];
+      const id = this.imageId(item);
+      if (!item || item.missing || !id || this.checking.has(id)) return;
+      // an <img> error may be an interrupted transfer: only the server's 404
+      // (asked with a small preview) marks the image as gone
+      this.checking.add(id);
+      let gone;
+      try {
+        gone = await confirmGone(resolveImageUrl(item.url, { w: 256 }));
+      } finally {
+        this.checking.delete(id);
+      }
+      if (gone) {
+        const current = this.items.indexOf(item);
+        if (current !== -1) this.$emit('missing', current);
+        return;
+      }
+      // still there: load it once more
+      this._reloadRetry ??= createAssetRetry(([retryId]) => {
+        this.reloads = { ...this.reloads, [retryId]: (this.reloads[retryId] || 0) + 1 };
+      });
+      this._reloadRetry(id);
     },
     // the inline reference the generate dialog shows and sends by id
     referenceFor(item) {
+      // once saved, the image is a library asset (same id)
+      const assetId = item.asset_id || null;
       return {
-        unsaved_id: item.unsaved_id || null,
-        asset_id: item.unsaved_id ? null : (item.asset_id || null),
+        unsaved_id: assetId ? null : (item.unsaved_id || null),
+        asset_id: assetId,
         src: this.previewSrc(item),
       };
     },

@@ -267,7 +267,7 @@ class GenerationMixin:
                 if asset_id not in missing
             ]
         # an inline reference by id can be gone too: pruned, discarded, deleted
-        if request.inline_reference_unsaved_id and not unsaved_images.locate(
+        if request.inline_reference_unsaved_id and not unsaved_images.reference_path(
             scene, request.inline_reference_unsaved_id
         ):
             missing.append(request.inline_reference_unsaved_id)

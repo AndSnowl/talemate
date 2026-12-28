@@ -575,3 +575,28 @@ async def test_save_image_of_a_gone_image_fails_without_an_asset(visual_handler,
     assert reply["action"] == "operation_done"
     assert "no longer available" in reply["error"]["message"]
     assert "e" * 64 not in named.assets.assets
+
+
+async def test_iterate_on_an_image_saved_since_stays_an_image_edit(
+    visual, visual_handler, named
+):
+    from talemate.agents.visual.schema import GEN_TYPE, GenerationRequest
+
+    first = noise_png(14)
+    data = await generate(visual, GenerationRequest(prompt="dawn"), first)
+    await visual_handler.handle_save_image(
+        {"unsaved_id": data["unsaved_id"], "generation_request": data["request"]}
+    )
+
+    # a page that still names the image by its unsaved id
+    request = GenerationRequest(
+        prompt="brighter",
+        gen_type=GEN_TYPE.IMAGE_EDIT,
+        inline_reference_unsaved_id=data["unsaved_id"],
+    )
+    await generate(visual, request, noise_png(15))
+
+    sent = visual.backend.requests[-1]
+    assert sent.gen_type == GEN_TYPE.IMAGE_EDIT
+    assert sent.inline_reference_unsaved_id == data["unsaved_id"]
+    assert visual.backend.reference_bytes[-1] == [first]

@@ -430,7 +430,9 @@ class GenerationRequest(pydantic.BaseModel):
         if self.inline_reference_unsaved_id:
             from talemate import unsaved_images
 
-            path = unsaved_images.locate(scene, self.inline_reference_unsaved_id)
+            path = unsaved_images.reference_path(
+                scene, self.inline_reference_unsaved_id
+            )
             if not path:
                 return None
             with open(path, "rb") as f:

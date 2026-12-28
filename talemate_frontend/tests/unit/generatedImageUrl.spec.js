@@ -139,20 +139,80 @@ describe('the review queue', () => {
         expect(vm().inlineReference).toEqual({ unsaved_id: ID, asset_id: null, src: PREVIEW });
     });
 
-    it('a replayed image whose file is gone shows no longer available, with Save disabled', async () => {
-        const items = reactive([queueItem()]);
-        const { host } = mount(VisualLibraryQueue, {
-            items,
-            selectedIndex: 0,
-            onMissing: (index) => { items[index].missing = true; },
-        });
-        await settle();
+    const failFull = async (host) => {
         const img = [...host.querySelectorAll('img')].find((i) => i.getAttribute('src') === FULL);
         img.dispatchEvent(new Event('error'));
         await settle();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        await settle();
+    };
+
+    const mountWithItems = () => {
+        const items = reactive([queueItem()]);
+        const missing = [];
+        const mountedQueue = mount(VisualLibraryQueue, {
+            items,
+            selectedIndex: 0,
+            onMissing: (index) => { missing.push(index); items[index].missing = true; },
+        });
+        return { ...mountedQueue, items, missing };
+    };
+
+    const saveButton = (host) => [...host.querySelectorAll('button')].find((b) => b.textContent.includes('Save'));
+
+    it('a replayed image whose file is gone (a confirmed 404) shows no longer available, with Save disabled', async () => {
+        const fetched = [];
+        vi.stubGlobal('fetch', async (url, options) => { fetched.push([url, options]); return { status: 404 }; });
+        const { host, missing } = mountWithItems();
+        await settle();
+        await failFull(host);
+        vi.unstubAllGlobals();
+        expect(fetched).toEqual([[`${FULL}?w=256`, { cache: 'no-store' }]]);
+        expect(missing).toEqual([0]);
         expect(host.textContent).toContain('no longer available');
-        const save = [...host.querySelectorAll('button')].find((b) => b.textContent.includes('Save'));
-        expect(save.disabled).toBe(true);
+        expect(saveButton(host).disabled).toBe(true);
+    });
+
+    for (const [label, answer] of [
+        ['the check fails (network)', async () => { throw new TypeError('Failed to fetch'); }],
+        ['the server answers something else', async () => ({ status: 503 })],
+        ['the image is there after all', async () => ({ status: 200 })],
+    ]) {
+        it(`an image that fails to load while ${label} stays, Save enabled, and loads once more`, async () => {
+            vi.stubGlobal('fetch', answer);
+            const { host, missing, vm } = mountWithItems();
+            await settle();
+            await failFull(host);
+            vi.unstubAllGlobals();
+            expect(missing).toEqual([]);
+            expect(host.textContent).not.toContain('no longer available');
+            expect(saveButton(host).disabled).toBe(false);
+            expect(vm().imageKey(queueItem())).toBe(`${ID}-1`);
+            // the preview in the strip is still shown
+            const srcs = [...host.querySelectorAll('img')].map((img) => img.getAttribute('src'));
+            expect(srcs).toContain(PREVIEW);
+        });
+    }
+
+    it('reloads a failing image only once', async () => {
+        vi.stubGlobal('fetch', async () => ({ status: 503 }));
+        const { host, vm } = mountWithItems();
+        await settle();
+        await failFull(host);
+        await failFull(host);
+        vi.unstubAllGlobals();
+        expect(vm().imageKey(queueItem())).toBe(`${ID}-1`);
+    });
+
+    it('Iterate on an image saved since names the asset', async () => {
+        const items = reactive([queueItem()]);
+        const library = { items };
+        VisualLibrary.methods.onSaved.call(library, 0);
+        expect(items[0]).toMatchObject({ saved: true, unsaved_id: ID, asset_id: ID });
+        const { vm } = mount(VisualLibraryQueue, { items, selectedIndex: 0 });
+        await settle();
+        vm().onOpenGenerateIterate();
+        expect(vm().inlineReference).toEqual({ unsaved_id: null, asset_id: ID, src: PREVIEW });
     });
 });
 

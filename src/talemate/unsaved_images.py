@@ -34,6 +34,7 @@ __all__ = [
     "discard",
     "project_dir_for",
     "locate",
+    "reference_path",
     "discard_for_scene",
     "promote",
 ]
@@ -165,6 +166,19 @@ def locate(scene: "Scene | None", image_id: str) -> str | None:
         path = path_for(folder, image_id)
         if path:
             return path
+    return None
+
+
+def reference_path(scene: "Scene | None", image_id: str) -> str | None:
+    """
+    The file an unsaved id names as a generation reference: the unsaved
+    image, or the asset it was saved as since (same id, same bytes).
+    """
+    path = locate(scene, image_id)
+    if path or scene is None or not isinstance(image_id, str):
+        return path
+    if scene.assets.validate_asset_id(image_id):
+        return scene.assets.asset_path(image_id)
     return None
 
 

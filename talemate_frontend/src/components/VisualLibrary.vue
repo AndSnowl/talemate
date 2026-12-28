@@ -488,6 +488,9 @@ export default {
       if (index == null || index < 0 || index >= this.items.length) return;
       // Mark the item as saved to provide UI feedback and disable re-saving
       this.items[index].saved = true;
+      // the server moved it into the library under the same id: later
+      // references (Iterate) name the asset
+      this.items[index].asset_id = this.items[index].asset_id || this.items[index].unsaved_id;
     },
     onMissing(index) {
       if (index == null || index < 0 || index >= this.items.length) return;
