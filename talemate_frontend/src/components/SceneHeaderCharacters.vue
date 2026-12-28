@@ -9,7 +9,7 @@
                     :style="circleStyle(character)"
                     :aria-label="`Open ${character.name} in the World Editor`"
                     @click="open(character.name)">
-                    <img v-if="portraitSrc(character)" :src="portraitSrc(character)" alt="" class="scene-header-characters__portrait" />
+                    <img v-if="portraitSrc(character)" :src="portraitSrc(character)" alt="" loading="lazy" decoding="async" class="scene-header-characters__portrait" @error="onAssetImageError(character.avatar)" />
                     <span v-else aria-hidden="true">{{ character.initial }}</span>
                 </button>
             </template>
@@ -32,7 +32,7 @@
                 <v-list-item v-for="character in hidden" :key="character.name" :title="character.name" @click="open(character.name)">
                     <template v-slot:prepend>
                         <span class="scene-header-characters__circle scene-header-characters__circle--list mr-3" :style="circleStyle(character)" aria-hidden="true">
-                            <img v-if="portraitSrc(character)" :src="portraitSrc(character)" alt="" class="scene-header-characters__portrait" />
+                            <img v-if="portraitSrc(character)" :src="portraitSrc(character)" alt="" loading="lazy" decoding="async" class="scene-header-characters__portrait" @error="onAssetImageError(character.avatar)" />
                             <span v-else>{{ character.initial }}</span>
                         </span>
                     </template>
@@ -97,7 +97,7 @@ export default {
     methods: {
         mergeProps,
         portraitSrc(character) {
-            return character.avatar ? this.getAssetSrc(character.avatar) : '';
+            return character.avatar ? this.getAssetSrc(character.avatar, { preview: true }) : '';
         },
         circleStyle(character) {
             if (this.portraitSrc(character)) return {};

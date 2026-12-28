@@ -1163,6 +1163,13 @@ class SceneAssets:
 
         return base64.b64encode(bytes).decode("utf-8")
 
+    def asset_url(self, asset_id: str) -> str:
+        """Server-relative URL the page loads the asset from."""
+        # Import here to avoid circular import
+        from talemate.server.image_http import asset_url
+
+        return asset_url(self.scene.project_name, asset_id)
+
     def cleanup_cover_images(self) -> bool:
         """
         Checks character cover images, the scene cover image and the scene
@@ -1204,7 +1211,7 @@ class SceneAssets:
                 websocket_passthrough=True,
                 kwargs={
                     "asset_id": None,
-                    "asset": None,
+                    "url": None,
                     "media_type": None,
                 },
             )
@@ -1230,7 +1237,7 @@ class SceneAssets:
                     websocket_passthrough=True,
                     kwargs={
                         "asset_id": None,
-                        "asset": None,
+                        "url": None,
                         "media_type": None,
                         "character": character_name,
                     },
@@ -1304,7 +1311,7 @@ class SceneAssets:
                     websocket_passthrough=True,
                     kwargs={
                         "asset_id": None,
-                        "asset": None,
+                        "url": None,
                         "media_type": None,
                         "character": character_name,
                     },
@@ -1330,7 +1337,7 @@ class SceneAssets:
                     websocket_passthrough=True,
                     kwargs={
                         "asset_id": None,
-                        "asset": None,
+                        "url": None,
                         "media_type": None,
                         "character": character_name,
                     },
@@ -1900,6 +1907,7 @@ class SceneAssets:
             websocket_passthrough=True,
             kwargs={
                 "asset_id": asset_id,
+                "url": self.asset_url(asset_id),
                 "media_type": asset.media_type,
             },
         )
@@ -1923,6 +1931,7 @@ class SceneAssets:
             websocket_passthrough=True,
             kwargs={
                 "asset_id": asset_id,
+                "url": self.asset_url(asset_id),
                 "media_type": asset.media_type,
                 "character": character.name,
             },
@@ -1948,7 +1957,7 @@ class SceneAssets:
             websocket_passthrough=True,
             kwargs={
                 "asset_id": asset_id,
-                "asset": self.get_asset_bytes_as_base64(asset_id),
+                "url": self.asset_url(asset_id),
                 "media_type": asset.media_type,
                 "character": character.name,
             },

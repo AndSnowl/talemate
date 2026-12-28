@@ -6,6 +6,7 @@
       cover 
       :class="assetImageClass"
       @click="handleClick"
+      @error="assetImageFailed?.(assetId)"
       style="cursor: pointer;"
     ></v-img>
     <div 
@@ -42,6 +43,7 @@
 
 <script>
 import AssetView from './AssetView.vue';
+import { resolveImageUrl } from '@/utils/imageUrl.js';
 import ReferenceCandidateControl from './ReferenceCandidateControl.vue';
 import { referenceState, referenceStatusVisible } from '@/utils/referenceCandidate';
 import { isPrimaryModifier } from '@/utils/keyboardModifiers';
@@ -89,19 +91,21 @@ export default {
       default: false,
     },
   },
-  inject: [
-    'requestSceneAssets',
-    'getAssetFromCache',
-    'getWebsocket',
-    'showAssetMenu',
-    'isAssetProcessing',
-    'markAssetProcessing',
-    'getAssetMeta',
-    'getReferenceProgress',
-    'getReferenceTargets',
-    'markAsReference',
-    'isFeedLocked',
-  ],
+  inject: {
+    requestSceneAssets: {},
+    getAssetFromCache: {},
+    getWebsocket: {},
+    showAssetMenu: {},
+    isAssetProcessing: {},
+    markAssetProcessing: {},
+    getAssetMeta: {},
+    getReferenceProgress: {},
+    getReferenceTargets: {},
+    markAsReference: {},
+    isFeedLocked: {},
+    // SceneMessages: asks for an asset whose image failed to load once more
+    assetImageFailed: { default: null },
+  },
   data() {
     return {
       showAssetView: false,
@@ -120,10 +124,7 @@ export default {
       return this.getAssetFromCache(this.assetId);
     },
     imageSrc() {
-      if (this.cachedAsset) {
-        return `data:${this.cachedAsset.mediaType};base64,${this.cachedAsset.base64}`;
-      }
-      return null;
+      return resolveImageUrl(this.cachedAsset?.url ?? null);
     },
     // Mark as reference started from this image's menu; a backdrop entry
     // shows it on its row instead

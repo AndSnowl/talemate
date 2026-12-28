@@ -18,6 +18,7 @@
             @dragover="onDragOver"
             @dragleave="onDragLeave"
             @drop="onDrop"
+            @image-error="onAssetImageError"
         >
             <template #empty>
                 <p class="mt-2">No cover images found for {{ character.name }}</p>
@@ -115,7 +116,8 @@
             v-model:selected-reference-id="selectedReferenceAssetId"
             :reference-asset-ids="referenceAssetIds"
             :assets-map="assetsMap"
-            :base64-by-id="base64ById"
+            :url-by-id="urlById"
+            @image-error="onAssetImageError"
             aspect="portrait"
             :is-generating="isGenerating"
             :can-generate="canGenerate"
@@ -278,7 +280,7 @@ export default {
         },
         assets: {
             handler(assets) {
-                // Request base64 for new assets
+                // Request the URLs of new assets
                 const assetIds = assets.map(a => a.id);
                 this.loadAssets(assetIds);
 
@@ -474,9 +476,9 @@ export default {
                     // Update local reactive reference
                     this.currentCoverImageId = data.asset_id || null;
                     this.selectedAssetId = data.asset_id || null;
-                    if (data.asset && data.asset_id) {
-                        this.base64ById = { ...this.base64ById, [data.asset_id]: data.asset };
-                    } else if (data.asset_id && !this.base64ById[data.asset_id]) {
+                    if (data.url && data.asset_id) {
+                        this.urlById = { ...this.urlById, [data.asset_id]: data.url };
+                    } else if (data.asset_id && !this.urlById[data.asset_id]) {
                         // Request asset if not already loaded
                         this.loadAssets([data.asset_id]);
                     }

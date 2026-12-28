@@ -647,7 +647,7 @@ import { buildNameKeyedPayload, hasOwnName } from '../utils/nameKeyedMap.js';
 import { themePickerGroups } from '../utils/themePicker.js';
 import { pinnedPanelClient } from '../utils/inferencePresets.js';
 import { forwardsScrollKey, forwardsWheel, offsetAtBottom, scrollByKey, scrollByWheel, setBottomOffset } from '../utils/sceneScroll.js';
-import { setBackendWebsocketUrl } from '../utils/imageUrl.js';
+import { cssUrl, setBackendWebsocketUrl } from '../utils/imageUrl.js';
 
 export default {
   components: {
@@ -1098,7 +1098,7 @@ export default {
       if (!this.sceneBackdropSrc) {
         return {};
       }
-      return { '--scene-backdrop-image': `url(${this.sceneBackdropSrc})` };
+      return { '--scene-backdrop-image': cssUrl(this.sceneBackdropSrc) };
     },
     creativeMode() {
       // a replay is read, not authored: the graph column collapses and the

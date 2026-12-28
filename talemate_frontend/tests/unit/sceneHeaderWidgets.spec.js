@@ -209,10 +209,10 @@ describe('the header portrait row', () => {
         expect(requested).toEqual(['a1', 'a3']);
         expect(circles()[0].querySelector('img')).toBeNull();
 
-        deliver({ type: 'scene_asset', asset_id: 'a1', asset: 'QUJD' });
+        deliver({ type: 'scene_asset', asset_id: 'a1', url: '/img/asset/p/a1', media_type: 'image/webp' });
         await nextTick();
         const img = circles()[0].querySelector('img');
-        expect(img.getAttribute('src')).toBe('data:image/webp;base64,QUJD');
+        expect(img.getAttribute('src')).toBe('/img/asset/p/a1?w=512');
         expect(circles()[0].style.backgroundColor).toBe('');
     });
 

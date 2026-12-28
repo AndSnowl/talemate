@@ -16,7 +16,7 @@ function mount({ progress = null, reference = [], backdrop = false, messageId = 
         render: () => h(MessageAssetImage, { asset_id: 'portrait', asset_type: 'avatar', message_id: messageId, backdrop }),
     });
     app.provide('requestSceneAssets', () => {});
-    app.provide('getAssetFromCache', () => ({ base64: 'aW1n', mediaType: 'image/png' }));
+    app.provide('getAssetFromCache', () => ({ url: '/img/asset/p/a', mediaType: 'image/png' }));
     app.provide('getWebsocket', () => ({ send() {} }));
     app.provide('showAssetMenu', () => {});
     app.provide('isAssetProcessing', () => false);

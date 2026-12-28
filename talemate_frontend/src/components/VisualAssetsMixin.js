@@ -1,6 +1,6 @@
 /**
  * Shared mixin for components that need to load and display visual assets from scenes
- * Provides common functionality for asset loading, base64 handling, and message processing
+ * Provides common functionality for asset loading, asset URLs, and message processing
  * 
  * Requirements:
  * - Component must have a `scene` prop
@@ -12,10 +12,12 @@
  * - For confirmDelete/onDeleteConfirmed: Component must have a ConfirmActionPrompt with ref="deleteConfirm"
  * 
  * Provides:
- * - base64ById: data property for caching loaded asset base64 data
+ * - urlById: data property for caching the URLs of loaded assets
  * - assetsMap: computed property for accessing scene assets
  * - isDragging: data property for drag state
- * - getAssetSrc(assetId): method to generate data URL for an asset
+ * - getAssetSrc(assetId, { preview }): the asset's image URL; preview asks for
+ *   the 512px preview (grids, thumbnails)
+ * - onAssetImageError(assetId): an image failed to load; asks for the asset once more
  * - loadAssets(assetIds): method to request missing asset data
  * - handleSceneAssetMessage(data): method to process scene_asset websocket messages
  * - onDragOver(e): drag handler method
@@ -36,6 +38,8 @@
 import { newUuid } from '@/utils/uuid';
 import ImagePasteTargetMixin from './ImagePasteTargetMixin.js';
 import { resyncGenerationWatch } from '@/session.js';
+import { PREVIEW_WIDTH, resolveImageUrl } from '@/utils/imageUrl.js';
+import { createAssetRetry, without } from '@/utils/assetRetry.js';
 
 /**
  * Creates a scene assets requester that batches and debounces asset requests.
@@ -121,7 +125,7 @@ export default {
     },
     data() {
         return {
-            base64ById: {},
+            urlById: {},
             isDragging: false,
         }
     },
@@ -134,16 +138,21 @@ export default {
         },
     },
     methods: {
-        getAssetSrc(assetId) {
-            const base64 = this.base64ById[assetId];
-            if (!base64) return '';
-            const asset = this.assetsMap[assetId];
-            const mediaType = asset?.media_type || 'image/png';
-            return `data:${mediaType};base64,${base64}`;
+        getAssetSrc(assetId, { preview } = {}) {
+            const url = this.urlById[assetId];
+            if (!url) return '';
+            return resolveImageUrl(url, { w: preview ? PREVIEW_WIDTH : undefined });
+        },
+
+        onAssetImageError(assetId) {
+            this._assetRetry ??= createAssetRetry((ids) => this.requestSceneAssets(ids));
+            if (this._assetRetry(assetId)) {
+                this.urlById = without(this.urlById, assetId);
+            }
         },
         
         loadAssets(assetIds) {
-            const missingIds = assetIds.filter(id => !this.base64ById[id]);
+            const missingIds = assetIds.filter(id => !this.urlById[id]);
             if (missingIds.length > 0) {
                 this.requestSceneAssets(missingIds);
             }
@@ -151,9 +160,9 @@ export default {
         
         handleSceneAssetMessage(data) {
             if (data.type === 'scene_asset') {
-                const { asset_id, asset } = data;
+                const { asset_id, url } = data;
                 if (asset_id) {
-                    this.base64ById = { ...this.base64ById, [asset_id]: asset };
+                    this.urlById = { ...this.urlById, [asset_id]: url };
                 }
             }
         },

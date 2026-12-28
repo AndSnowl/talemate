@@ -58,7 +58,7 @@
                             <span v-if="row.active" class="knowledge-marker-space"></span>
                             <v-icon v-if="characterSuggestions(row.name)" color="highlight5" class="mr-1">mdi-lightbulb-on</v-icon>
                             <div v-else-if="getCharacterAvatar(row.name)" class="character-avatar-square mr-1">
-                                <v-img :src="getCharacterAvatarSrc(row.name)" cover />
+                                <v-img :src="getCharacterAvatarSrc(row.name)" cover @error="onAssetImageError(getCharacterAvatar(row.name))" />
                             </div>
                             <v-icon v-else icon="mdi-account"></v-icon>
                         </template>
@@ -723,13 +723,7 @@ export default {
             if (!avatarId) {
                 return '';
             }
-            const base64 = this.base64ById[avatarId];
-            if (!base64) {
-                return '';
-            }
-            const asset = this.assetsMap[avatarId];
-            const mediaType = asset?.media_type || 'image/png';
-            return `data:${mediaType};base64,${base64}`;
+            return this.getAssetSrc(avatarId, { preview: true });
         },
         loadCharacterAvatars() {
             const avatarIds = [];
@@ -793,7 +787,9 @@ export default {
                 //this.onResize();
             } else if (data.type === 'scene_asset_character_avatar') {
                 // Handle avatar changes
-                if (data.asset_id) {
+                if (data.asset_id && data.url) {
+                    this.urlById = { ...this.urlById, [data.asset_id]: data.url };
+                } else if (data.asset_id) {
                     this.loadAssets([data.asset_id]);
                 }
             }

@@ -37,8 +37,9 @@
             :key="character.name"
             :character="character"
             :selected-name="selectedName"
-            :avatar-src="character.avatar ? getAssetSrc(character.avatar) : ''"
+            :avatar-src="character.avatar ? getAssetSrc(character.avatar, { preview: true }) : ''"
             @open="openCharacterEditor"
+            @avatar-error="onAssetImageError(character.avatar)"
         />
 
         <!-- Folders -->
@@ -71,8 +72,9 @@
                 :key="character.name"
                 :character="character"
                 :selected-name="selectedName"
-                :avatar-src="character.avatar ? getAssetSrc(character.avatar) : ''"
+                :avatar-src="character.avatar ? getAssetSrc(character.avatar, { preview: true }) : ''"
                 @open="openCharacterEditor"
+                @avatar-error="onAssetImageError(character.avatar)"
             />
         </v-list-group>
     </v-list>
@@ -367,7 +369,9 @@ export default {
 
             // Handle avatar changes - refresh character list to show updated avatars
             if (message.type === 'scene_asset_character_avatar') {
-                if (message.asset_id) {
+                if (message.asset_id && message.url) {
+                    this.urlById = { ...this.urlById, [message.asset_id]: message.url };
+                } else if (message.asset_id) {
                     this.loadAssets([message.asset_id]);
                 }
                 // Refresh character list to show updated avatar

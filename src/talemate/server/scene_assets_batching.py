@@ -1,4 +1,5 @@
 import asyncio
+import os
 import traceback
 
 import structlog
@@ -31,16 +32,16 @@ class SceneAssetsBatchingMixin:
 
         try:
             for asset_id in asset_ids:
-                asset = scene_assets.get_asset_bytes_as_base64(asset_id)
-                if not asset:
+                asset = scene_assets.assets.get(asset_id)
+                if not asset or not os.path.exists(scene_assets.asset_path(asset_id)):
                     continue
 
                 self.queue_put(
                     {
                         "type": "scene_asset",
                         "asset_id": asset_id,
-                        "asset": asset,
-                        "media_type": scene_assets.get_asset(asset_id).media_type,
+                        "url": scene_assets.asset_url(asset_id),
+                        "media_type": asset.media_type,
                     }
                 )
         except Exception:

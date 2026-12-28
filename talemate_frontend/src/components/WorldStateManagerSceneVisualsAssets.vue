@@ -54,6 +54,7 @@
             @dragover="onDragOver"
             @dragleave="onDragLeave"
             @drop="onDrop"
+            @image-error="onAssetImageError"
         >
             <template #empty>
                 <p class="mt-2">No {{ typeConfig.pluralLabel }} found for this scene</p>
@@ -150,7 +151,8 @@
             v-model:selected-reference-id="selectedReferenceAssetId"
             :reference-asset-ids="referenceAssetIds"
             :assets-map="assetsMap"
-            :base64-by-id="base64ById"
+            :url-by-id="urlById"
+            @image-error="onAssetImageError"
             :aspect="typeConfig.aspect"
             :is-generating="isGenerating"
             :can-generate="canGenerate"

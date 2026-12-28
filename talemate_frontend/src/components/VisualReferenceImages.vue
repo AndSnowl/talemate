@@ -28,6 +28,7 @@
                 :height="size"
                 rounded
                 cover
+                @error="onAssetImageError(refId)"
               />
               <v-skeleton-loader v-else type="image" :width="size" :height="size"></v-skeleton-loader>
               <v-btn v-if="editable" size="x-small" icon variant="tonal" color="delete" class="remove-btn" @click="removeRef(refId)">
@@ -72,7 +73,7 @@
               <v-row>
                 <v-col v-for="id in filteredIds" :key="id" cols="6">
                   <v-card :elevation="isSelected(id) ? 3 : 2" :color="isSelected(id) ? 'primary' : undefined" variant="tonal" class="pa-1" @click="toggleSelect(id)">
-                  <v-img :src="referenceImages[id]" height="200" cover @click.stop="toggleSelect(id)"></v-img>
+                  <v-img :src="referenceImages[id]" height="200" cover @click.stop="toggleSelect(id)" @error="onAssetImageError(id)"></v-img>
                     <div class="text-body-small mt-1">{{ availableAssetsMap?.[id]?.meta?.name?.trim() || id.slice(0,10) }}</div>
                   </v-card>
                 </v-col>
@@ -93,6 +94,8 @@
 <script>
 import VisualAssetsTree from './VisualAssetsTree.vue';
 import { VIS_TYPE } from '@/constants/visual';
+import { PREVIEW_WIDTH, resolveImageUrl } from '@/utils/imageUrl.js';
+import { createAssetRetry, without } from '@/utils/assetRetry.js';
 
 export default {
   name: 'VisualReferenceImages',
@@ -202,18 +205,11 @@ export default {
     handleMessage(message) {
       if (message.type === 'scene_asset') {
         const ids = this.referenceAssets || [];
-        if (ids && ids.includes(message.asset_id)) {
-          const mediaType = message.media_type || 'image/png';
+        if ((ids && ids.includes(message.asset_id)) ||
+            (this.availableIds && this.availableIds.includes(message.asset_id))) {
           this.referenceImages = {
             ...this.referenceImages,
-            [message.asset_id]: `data:${mediaType};base64,${message.asset}`,
-          };
-        }
-        if (this.availableIds && this.availableIds.includes(message.asset_id)) {
-          const mediaType = message.media_type || 'image/png';
-          this.referenceImages = {
-            ...this.referenceImages,
-            [message.asset_id]: `data:${mediaType};base64,${message.asset}`,
+            [message.asset_id]: resolveImageUrl(message.url, { w: PREVIEW_WIDTH }),
           };
         }
       }
@@ -268,7 +264,13 @@ export default {
     },
     resetCache() {
       this.referenceImages = {};
-    }
+    },
+    onAssetImageError(assetId) {
+      this._assetRetry ??= createAssetRetry((ids) => this.requestSceneAssets(ids));
+      if (this._assetRetry(assetId)) {
+        this.referenceImages = without(this.referenceImages, assetId);
+      }
+    },
   },
   watch: {
     referenceAssets: {

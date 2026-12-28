@@ -2,7 +2,7 @@
     <v-list-item :value="character.name" @click.stop="$emit('open', character)">
         <template v-slot:prepend>
             <div v-if="avatarSrc" class="character-avatar-square mr-2">
-                <v-img :src="avatarSrc" cover />
+                <v-img :src="avatarSrc" cover @error="$emit('avatar-error')" />
             </div>
             <v-icon v-else>mdi-account</v-icon>
         </template>
@@ -30,7 +30,7 @@ export default {
         selectedName: { type: String, default: null },
         avatarSrc: { type: String, default: '' },
     },
-    emits: ['open'],
+    emits: ['open', 'avatar-error'],
 }
 </script>
 

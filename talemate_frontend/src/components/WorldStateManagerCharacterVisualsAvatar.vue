@@ -19,6 +19,7 @@
             @dragover="onDragOver"
             @dragleave="onDragLeave"
             @drop="onDrop"
+            @image-error="onAssetImageError"
         >
             <template #empty>
                 <p class="mt-2">No portraits found for {{ character.name }}</p>
@@ -121,7 +122,8 @@
             v-model:selected-reference-id="selectedReferenceAssetId"
             :reference-asset-ids="referenceAssetIds"
             :assets-map="assetsMap"
-            :base64-by-id="base64ById"
+            :url-by-id="urlById"
+            @image-error="onAssetImageError"
             aspect="square"
             :is-generating="isGenerating"
             :can-generate="canGenerate"
@@ -310,7 +312,7 @@ export default {
         },
         assets: {
             handler(assets, oldAssets) {
-                // Request base64 for new assets
+                // Request the URLs of new assets
                 const assetIds = assets.map(a => a.id);
                 this.loadAssets(assetIds);
 
@@ -550,8 +552,8 @@ export default {
                     // Update local reactive reference to default avatar
                     this.defaultAvatarId = data.asset_id;
                     // Load the asset if provided
-                    if (data.asset) {
-                        this.base64ById = { ...this.base64ById, [data.asset_id]: data.asset };
+                    if (data.url) {
+                        this.urlById = { ...this.urlById, [data.asset_id]: data.url };
                     }
                     // Re-check reference assets since default avatar changed
                     this.checkReferenceAssets();
@@ -566,8 +568,8 @@ export default {
                     // Update local reactive reference to current avatar
                     this.currentAvatarId = data.asset_id;
                     // Load the asset if provided
-                    if (data.asset) {
-                        this.base64ById = { ...this.base64ById, [data.asset_id]: data.asset };
+                    if (data.url) {
+                        this.urlById = { ...this.urlById, [data.asset_id]: data.url };
                     }
                 }
             }

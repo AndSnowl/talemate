@@ -14,11 +14,12 @@
                     :model-value="selectedReferenceId"
                     :asset-ids="referenceAssetIds"
                     :assets-map="assetsMap"
-                    :base64-by-id="base64ById"
+                    :url-by-id="urlById"
                     :aspect="aspect"
                     :disabled="isGenerating"
                     class="mb-4"
                     @update:model-value="onReferenceUpdate"
+                    @image-error="$emit('image-error', $event)"
                 />
                 <div v-else-if="hasCheckedReferences" class="mb-4">
                     <v-alert
@@ -154,7 +155,7 @@ export default {
             default: () => [],
         },
         assetsMap: Object,
-        base64ById: Object,
+        urlById: Object,
         aspect: {
             type: String,
             required: true,
@@ -191,6 +192,7 @@ export default {
         'reference-changed',
         'generate',
         'close',
+        'image-error',
     ],
     methods: {
         onReferenceUpdate(newId) {

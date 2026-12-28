@@ -193,7 +193,8 @@
                     v-model="avatarSelectDialog.selectedAssetId"
                     :asset-ids="avatarSelectDialog.assetIds"
                     :assets-map="assetsMap"
-                    :base64-by-id="avatarSelectDialog.base64ById"
+                    :url-by-id="avatarSelectDialog.urlById"
+                    @image-error="onAssetImageError"
                     aspect="square"
                     label="Portrait:"
                 />
@@ -226,7 +227,8 @@
                     v-model="illustrationSelectDialog.selectedAssetId"
                     :asset-ids="illustrationSelectDialog.assetIds"
                     :assets-map="assetsMap"
-                    :base64-by-id="illustrationSelectDialog.base64ById"
+                    :url-by-id="illustrationSelectDialog.urlById"
+                    @image-error="onAssetImageError"
                     aspect="wide"
                     :label="illustrationSelectCopy.label"
                 />
@@ -259,7 +261,8 @@
                     v-model="cardSelectDialog.selectedAssetId"
                     :asset-ids="cardSelectDialog.assetIds"
                     :assets-map="assetsMap"
-                    :base64-by-id="cardSelectDialog.base64ById"
+                    :url-by-id="cardSelectDialog.urlById"
+                    @image-error="onAssetImageError"
                     aspect="square"
                     label="Card:"
                 />
@@ -501,7 +504,8 @@ import {
 import { isKnownSceneCharacter } from '@/utils/entityActions';
 import { parseCharacterMessage } from '@/utils/characterMessage.js';
 import { primaryModifierLabel } from '@/utils/keyboardModifiers';
-import { base64ToObjectUrl } from '@/utils/objectUrl.js';
+import { resolveImageUrl } from '@/utils/imageUrl.js';
+import { createAssetRetry, without } from '@/utils/assetRetry.js';
 import { chapterBoundaries, playthroughBackdrop, visibleMessages } from '@/utils/playthrough.js';
 import { newUuid } from '@/utils/uuid';
 import { assetTarget, enableSceneBackdropMessage, setAssetMessage } from '@/utils/assetTargets';
@@ -535,7 +539,7 @@ const ASSET_SELECT_TYPES = {
             dialog.messageId = null;
             dialog.assetIds = [];
             dialog.selectedAssetId = null;
-            dialog.base64ById = {};
+            dialog.urlById = {};
         },
     },
     scene_illustration: {
@@ -557,7 +561,7 @@ const ASSET_SELECT_TYPES = {
             dialog.messageId = null;
             dialog.assetIds = [];
             dialog.selectedAssetId = null;
-            dialog.base64ById = {};
+            dialog.urlById = {};
         },
     },
     scene_background: {
@@ -576,7 +580,7 @@ const ASSET_SELECT_TYPES = {
             dialog.messageId = null;
             dialog.assetIds = [];
             dialog.selectedAssetId = null;
-            dialog.base64ById = {};
+            dialog.urlById = {};
         },
     },
     card: {
@@ -598,7 +602,7 @@ const ASSET_SELECT_TYPES = {
             dialog.messageId = null;
             dialog.assetIds = [];
             dialog.selectedAssetId = null;
-            dialog.base64ById = {};
+            dialog.urlById = {};
         },
     },
 }
@@ -693,8 +697,9 @@ export default {
             lastEffectiveAssetIdByScope: {},
             // Debounce timer for reapplyMessageAssetCadence
             _reapplyDebounceTimer: null,
-            // Centralized cache for loaded asset data (base64 images)
-            // Keyed by asset_id -> { base64: string, mediaType: string }
+            // Centralized cache for loaded assets
+            // Keyed by asset_id -> { url: string, mediaType: string }, url being
+            // the image's path as the scene_asset message carries it
             assetCache: {},
             // Shared asset menu state
             assetMenu: {
@@ -727,7 +732,7 @@ export default {
                 messageId: null,
                 assetIds: [],
                 selectedAssetId: null,
-                base64ById: {},
+                urlById: {},
             },
             // Scene illustration selection dialog state
             illustrationSelectDialog: {
@@ -736,7 +741,7 @@ export default {
                 messageId: null,
                 assetIds: [],
                 selectedAssetId: null,
-                base64ById: {},
+                urlById: {},
             },
             // Card selection dialog state
             cardSelectDialog: {
@@ -745,7 +750,7 @@ export default {
                 messageId: null,
                 assetIds: [],
                 selectedAssetId: null,
-                base64ById: {},
+                urlById: {},
             },
             // Insert time passage dialog state
             insertTimePassageDialog: false,
@@ -763,7 +768,6 @@ export default {
             // cache (the asset may still be in flight when the dialog opens)
             assetViewShow: false,
             assetViewAssetId: null,
-            sceneBackdropObjectUrl: null,
             perspectives: null,
             // character -> ids of the messages whose view the user edited by
             // hand; the server counts the later views built on those with
@@ -809,7 +813,7 @@ export default {
             return this.appearanceConfig?.scene?.show_memory_pass ?? true;
         },
         assetViewSrc() {
-            return this.assetDataUrl(this.assetViewAssetId);
+            return this.assetImageUrl(this.assetViewAssetId);
         },
         sceneBackdrop() {
             // The scene object is the source of truth: assets.backdrop names
@@ -834,6 +838,9 @@ export default {
         sceneBackdropAsset() {
             const assetId = this.sceneBackdropAssetId;
             return assetId ? this.assetCache[assetId] || null : null;
+        },
+        sceneBackdropSrc() {
+            return this.assetImageUrl(this.sceneBackdropAssetId);
         },
         // Most recent message-attached scene background the scene-tools
         // "Immersive" chip could promote to a backdrop when none is set yet
@@ -945,6 +952,8 @@ export default {
             generateTTS: this.generateTTS,
             // Provide getter for centralized asset cache (used by MessageAssetImage)
             getAssetFromCache: (assetId) => this.assetCache[assetId] || null,
+            // MessageAssetImage: its image failed to load
+            assetImageFailed: this.onAssetImageError,
             // Provide method to show the shared asset menu
             showAssetMenu: this.showAssetMenu,
             // Provide method to check if asset is processing
@@ -1095,6 +1104,7 @@ export default {
             this.perspectiveEdited = {};
             this.lastEffectiveAssetIdByScope = {};
             this.assetCache = {};
+            this._assetRetry = null;
             this.processingAssetMessageIds.clear();
             // Clear any pending debounce timer
             if (this._reapplyDebounceTimer) {
@@ -1117,7 +1127,7 @@ export default {
                 this.assetCache = {
                     ...this.assetCache,
                     [data.asset_id]: {
-                        base64: data.asset,
+                        url: data.url,
                         mediaType: data.media_type || 'image/png',
                     }
                 };
@@ -1130,9 +1140,9 @@ export default {
                     }
                     const ids = dialog.assetIds || [];
                     if (Array.isArray(ids) && ids.includes(data.asset_id)) {
-                        dialog.base64ById = {
-                            ...(dialog.base64ById || {}),
-                            [data.asset_id]: data.asset,
+                        dialog.urlById = {
+                            ...(dialog.urlById || {}),
+                            [data.asset_id]: data.url,
                         };
                     }
                 });
@@ -1767,9 +1777,22 @@ export default {
          * Show the asset menu for a given image context.
          * Called by child MessageAssetImage components.
          */
-        assetDataUrl(assetId) {
+        assetImageUrl(assetId) {
             const cached = assetId ? this.assetCache[assetId] : null;
-            return cached ? `data:${cached.mediaType};base64,${cached.base64}` : null;
+            return cached ? resolveImageUrl(cached.url) : null;
+        },
+
+        // An image of a cached asset failed to load: ask for the asset once
+        // more, its URL dropped so the answer renders anew
+        onAssetImageError(assetId) {
+            this._assetRetry ??= createAssetRetry((ids) => this.requestSceneAssets(ids));
+            if (this._assetRetry(assetId)) {
+                this.assetCache = without(this.assetCache, assetId);
+                ASSET_SELECT_DIALOG_KEYS.forEach((dialogKey) => {
+                    const dialog = this[dialogKey];
+                    dialog.urlById = without(dialog.urlById || {}, assetId);
+                });
+            }
         },
 
         requestSceneBackdropAsset() {
@@ -1777,19 +1800,6 @@ export default {
             if (assetId && this.requestSceneAssets && !this.assetCache[assetId]) {
                 this.requestSceneAssets([assetId]);
             }
-        },
-
-        /**
-         * Swap in the backdrop's object URL, revoking the one it replaces.
-         * The backdrop reaches the DOM as a CSS custom property, and chromium
-         * silently drops custom property values over 2 MiB — which a scene
-         * image as a base64 data URL almost always exceeds.
-         */
-        setSceneBackdropObjectUrl(url) {
-            if (this.sceneBackdropObjectUrl) {
-                URL.revokeObjectURL(this.sceneBackdropObjectUrl);
-            }
-            this.sceneBackdropObjectUrl = url;
         },
 
         showAssetMenu(event, context) {
@@ -2059,15 +2069,15 @@ export default {
             dialog.assetIds = assetIds;
             dialog.selectedAssetId = assetIds.includes(ctx.asset_id) ? ctx.asset_id : (assetIds[0] || null);
 
-            // Load base64 for items already in cache
-            const base64ById = {};
+            // URLs of the items already in cache
+            const urlById = {};
             assetIds.forEach(assetId => {
                 const cached = this.assetCache[assetId];
-                if (cached?.base64) {
-                    base64ById[assetId] = cached.base64;
+                if (cached?.url) {
+                    urlById[assetId] = cached.url;
                 }
             });
-            dialog.base64ById = base64ById;
+            dialog.urlById = urlById;
 
             // Request any missing assets
             const missingIds = assetIds.filter(id => !this.assetCache[id]);
@@ -2509,6 +2519,7 @@ export default {
                 this.perspectiveEdited = {};
                 this.lastEffectiveAssetIdByScope = {};
                 this.assetCache = {};
+                this._assetRetry = null;
                 this.processingAssetMessageIds.clear();
                 this.visualizingMessageIds.clear();
                 // Clear UX interaction tracking
@@ -2586,6 +2597,7 @@ export default {
                 this.messages = [];
                 this.lastEffectiveAssetIdByScope = {};
                 this.assetCache = {};
+                this._assetRetry = null;
                 this.processingAssetMessageIds.clear();
                 this.visualizingMessageIds.clear();
                 return;
@@ -2885,9 +2897,6 @@ export default {
         sceneBackdropAsset: {
             immediate: true,
             handler(asset) {
-                this.setSceneBackdropObjectUrl(
-                    asset ? base64ToObjectUrl(asset.base64, asset.mediaType) : null
-                );
                 if (!asset) {
                     this.requestSceneBackdropAsset();
                 }
@@ -2895,7 +2904,7 @@ export default {
         },
         // The backdrop is painted by TalemateApp behind the whole scene
         // column, so hand the resolved image up
-        sceneBackdropObjectUrl: {
+        sceneBackdropSrc: {
             immediate: true,
             handler(src) {
                 this.$emit('scene-backdrop', src);
@@ -2920,7 +2929,6 @@ export default {
             this._reapplyDebounceTimer = null;
         }
         clearTimeout(this._perspectivesTimer);
-        this.setSceneBackdropObjectUrl(null);
     },
 }
 

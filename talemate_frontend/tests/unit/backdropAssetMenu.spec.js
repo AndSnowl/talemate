@@ -21,10 +21,10 @@ function menu(context) {
             dawn: { meta: { vis_type: VIS_TYPE.SCENE_BACKGROUND } },
             dusk: { meta: { vis_type: VIS_TYPE.SCENE_BACKGROUND } },
         },
-        assetCache: { dawn: { base64: 'ZGF3bg==' } },
+        assetCache: { dawn: { url: '/img/asset/p/dawn', mediaType: 'image/png' } },
         requested: [],
         requestSceneAssets(ids) { this.requested.push(...ids); },
-        illustrationSelectDialog: { show: false, assetType: 'scene_illustration', messageId: null, assetIds: [], selectedAssetId: null, base64ById: {} },
+        illustrationSelectDialog: { show: false, assetType: 'scene_illustration', messageId: null, assetIds: [], selectedAssetId: null, urlById: {} },
         getWebsocket: () => ({ send: (frame) => sent.push(JSON.parse(frame)) }),
         requestDeleteMessage: (id) => deleted.push(id),
     };
@@ -245,7 +245,7 @@ describe('Select background in the asset menu of a backdrop entry', () => {
         expect(vm.illustrationSelectDialog).toMatchObject({
             show: true, assetType: 'scene_background', messageId: 7, assetIds: ['dawn', 'dusk'], selectedAssetId: 'dawn',
         });
-        expect(vm.illustrationSelectDialog.base64ById).toEqual({ dawn: 'ZGF3bg==' });
+        expect(vm.illustrationSelectDialog.urlById).toEqual({ dawn: '/img/asset/p/dawn' });
         expect(vm.requested).toEqual(['dusk']);
         expect(SceneMessages.computed.illustrationSelectCopy.call(vm)).toMatchObject({ title: 'Select Scene Background', label: 'Background:' });
     });

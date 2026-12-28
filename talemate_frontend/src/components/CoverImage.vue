@@ -8,7 +8,7 @@
         :aria-label="allowUpdate ? 'Drop or paste an image to update the cover image' : undefined"
     >
         <div class="portrait-image-container" v-if="asset_id !== null" v-on:drop="onDrop" v-on:dragover.prevent>
-            <v-img cover @click="toggle()" :src="displaySrc" class="portrait-image"></v-img>
+            <v-img cover @click="toggle()" :src="displaySrc" class="portrait-image" @error="onImageError"></v-img>
         </div>
         <v-card class="empty-portrait" v-else :class="{ droppable: allowUpdate }" v-on:drop="onDrop" v-on:dragover.prevent v-bind="allowUpdate ? { onClick: openPicker } : {}">
             <v-img src="@/assets/logo-13.1-backdrop.png" cover height="100%" class="portrait-image"></v-img>
@@ -60,6 +60,8 @@
 import { VIS_TYPE } from '@/constants/visual';
 import ImagePasteTargetMixin from './ImagePasteTargetMixin.js';
 import { isTouch } from '@/mobile.js';
+import { resolveImageUrl } from '@/utils/imageUrl.js';
+import { createAssetRetry } from '@/utils/assetRetry.js';
 
 export default {
     name: 'CoverImage',
@@ -67,7 +69,8 @@ export default {
     data() {
         return {
             asset_id: null,
-            base64: null,
+            // the cover's image URL path, as the scene_asset messages carry it
+            url: null,
             media_type: null,
             expanded: true,
             touch: isTouch(),
@@ -114,8 +117,7 @@ export default {
             return (asset && asset.meta && asset.meta.cover_bbox) ? asset.meta.cover_bbox : null;
         },
         originalSrc() {
-            if (!this.base64 || !this.media_type) return null;
-            return `data:${this.media_type};base64,${this.base64}`;
+            return resolveImageUrl(this.url);
         },
         // the verb follows the pointer; drag and drop is a mouse thing
         uploadHint() {
@@ -193,14 +195,14 @@ export default {
                     }
                 } else {
                     this.asset_id = null;
-                    this.base64 = null;
+                    this.url = null;
                     this.media_type = null;
                 }
             }
 
             if(data.type === 'scene_asset') {
                 if(data.asset_id == this.asset_id) {
-                    this.base64 = data.asset;
+                    this.url = data.url;
                     this.media_type = data.media_type;
                 }
             }
@@ -208,10 +210,10 @@ export default {
                 if(this.type === 'character' && this.target && data.character === this.target.name) {
                     const oldAssetId = this.asset_id;
                     this.asset_id = data.asset_id;
-                    if(data.asset && data.asset_id) {
-                        this.base64 = data.asset;
+                    if(data.url && data.asset_id) {
+                        this.url = data.url;
                         this.media_type = data.media_type;
-                    } else if(data.asset_id && (data.asset_id !== oldAssetId || !this.base64)) {
+                    } else if(data.asset_id && (data.asset_id !== oldAssetId || !this.url)) {
                         // Request asset if not already loaded
                         this.requestSceneAssets([data.asset_id]);
                     }
@@ -224,10 +226,10 @@ export default {
                 if(this.type === 'scene') {
                     const oldAssetId = this.asset_id;
                     this.asset_id = data.asset_id;
-                    if(data.asset && data.asset_id) {
-                        this.base64 = data.asset;
+                    if(data.url && data.asset_id) {
+                        this.url = data.url;
                         this.media_type = data.media_type;
-                    } else if(data.asset_id && (data.asset_id !== oldAssetId || !this.base64)) {
+                    } else if(data.asset_id && (data.asset_id !== oldAssetId || !this.url)) {
                         // Request asset if not already loaded
                         this.requestSceneAssets([data.asset_id]);
                     }
@@ -235,6 +237,14 @@ export default {
                         this.media_type = data.media_type;
                     }
                 }
+            }
+        },
+
+        onImageError() {
+            if (!this.asset_id) return;
+            this._assetRetry ??= createAssetRetry((ids) => this.requestSceneAssets(ids));
+            if (this._assetRetry(this.asset_id)) {
+                this.url = null;
             }
         },
 
@@ -279,6 +289,9 @@ export default {
             return new Promise((resolve, reject) => {
                 try {
                     const img = new Image();
+                    // the image comes from the backend's port; without this
+                    // the canvas is tainted and toDataURL throws
+                    img.crossOrigin = 'anonymous';
                     img.onload = () => {
                         try {
                             const iw = img.naturalWidth || img.width;
@@ -334,7 +347,7 @@ export default {
             handler(value) {
                 if(!value) {
                     this.asset_id = null;
-                    this.base64 = null;
+                    this.url = null;
                     this.media_type = null;
                 } else if(this.type === 'scene' && value.data && value.data.assets.cover_image !== this.asset_id) {
                     this.asset_id = value.data.assets.cover_image;
@@ -346,12 +359,12 @@ export default {
                         this.requestSceneAssets([value.cover_image]);
                 } else if(this.type === 'character' && value.cover_image === null) {
                     this.asset_id = null;
-                    this.base64 = null;
+                    this.url = null;
                     this.media_type = null;
                 }
             }
         },
-        base64() {
+        url() {
             this.updateCroppedSrc();
         },
         media_type() {

@@ -6,13 +6,14 @@
             <CoverBBoxEditor
               v-if="editable && activeTab === 'cover_crop'"
               v-model="form.cover_bbox"
-              :src="imageSrc(base64)"
+              :src="shownSrc"
               :aspect="3/4"
             />
             <v-img
               v-else
-              :src="imageSrc(base64)"
+              :src="shownSrc"
               :class="imagePreviewClass(meta?.format)"
+              @error="$emit('image-error', assetId)"
             ></v-img>
           </v-card-text>
         </v-card>
@@ -243,6 +244,8 @@ export default {
   components: { VisualReferenceImages, CoverBBoxEditor },
   props: {
     base64: { type: String, required: false, default: '' },
+    // the image's URL (a scene asset); shown in place of base64
+    src: { type: String, required: false, default: '' },
     meta: { type: Object, required: false, default: null },
     requestId: { type: String, required: false, default: null },
     backendName: { type: String, required: false, default: null },
@@ -256,7 +259,7 @@ export default {
     mediaType: { type: String, required: false, default: 'image/png' },
   },
   inject: ['getWebsocket', 'registerMessageHandler', 'unregisterMessageHandler'],
-  emits: ['save-meta', 'set-scene-cover-image', 'set-character-cover-image'],
+  emits: ['save-meta', 'set-scene-cover-image', 'set-character-cover-image', 'image-error'],
   data() {
     return {
       form: this.createFormFromMeta(this.meta),
@@ -306,6 +309,11 @@ export default {
       }
       return Array.from(tagsSet).sort();
     },
+    shownSrc() {
+      if (this.src) return this.src;
+      if (!this.base64) return '';
+      return `data:${this.mediaType};base64,${this.base64}`;
+    },
     canSave() {
       if (!this.editable) return false;
       if (this.isCharacterVisType && !(this.form.character_name || '').trim()) return false;
@@ -334,10 +342,6 @@ export default {
     },
   },
   methods: {
-    imageSrc(base64) {
-      if (!base64) return '';
-      return `data:${this.mediaType};base64,${base64}`;
-    },
     imagePreviewClass(format) {
       const fmt = format || FORMAT_TYPE.LANDSCAPE;
       return fmt === FORMAT_TYPE.PORTRAIT ? 'img-preview-portrait' : (fmt === FORMAT_TYPE.SQUARE ? 'img-preview-square' : 'img-preview-wide');

@@ -43,6 +43,8 @@
 
 <script>
 import DirectorConsoleChatMessageMarkdown from './DirectorConsoleChatMessageMarkdown.vue';
+import { resolveImageUrl } from '@/utils/imageUrl.js';
+import { createAssetRetry } from '@/utils/assetRetry.js';
 
 export default {
     name: 'DirectorConsoleChatMessageAssetView',
@@ -109,14 +111,17 @@ export default {
         },
         handleMessage(message) {
             if (message.type === 'scene_asset' && message.asset_id === this.assetId) {
-                const mediaType = message.media_type || 'image/png';
-                if (message.asset) {
-                    this.assetImageSrc = `data:${mediaType};base64,${message.asset}`;
+                if (message.url) {
+                    this.assetImageSrc = resolveImageUrl(message.url);
                 }
             }
         },
         onImageError(e) {
             console.error('Image load error:', e);
+            this._assetRetry ??= createAssetRetry((ids) => this.requestSceneAssets(ids));
+            if (this._assetRetry(this.assetId)) {
+                this.assetImageSrc = null;
+            }
         },
     },
     watch: {

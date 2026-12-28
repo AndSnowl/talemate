@@ -99,7 +99,7 @@ describe('Select portrait', () => {
     it('shows the portrait on the message and makes it the current avatar in one request', () => {
         const sent = [];
         const vm = {
-            avatarSelectDialog: { show: true, characterName: 'Mara', messageId: 9, assetIds: ['mara-2'], selectedAssetId: 'mara-2', base64ById: {} },
+            avatarSelectDialog: { show: true, characterName: 'Mara', messageId: 9, assetIds: ['mara-2'], selectedAssetId: 'mara-2', urlById: {} },
             getWebsocket: () => ({ send: (frame) => sent.push(JSON.parse(frame)) }),
         };
         vm.closeAssetSelectDialog = SceneMessages.methods.closeAssetSelectDialog.bind(vm);

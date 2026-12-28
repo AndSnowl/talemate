@@ -11,6 +11,7 @@
               :src="selectedAssetSrc"
               cover
               class="reference-image"
+              @error="$emit('image-error', modelValue)"
             >
               <template #placeholder>
                 <div class="d-flex align-center justify-center fill-height">
@@ -71,6 +72,7 @@
               rounded
               cover
               class="thumbnail-image"
+              @error="$emit('image-error', assetId)"
             >
               <template #placeholder>
                 <v-skeleton-loader type="image" :width="thumbnailSize" :height="thumbnailSize"></v-skeleton-loader>
@@ -85,8 +87,11 @@
 </template>
 
 <script>
+import { PREVIEW_WIDTH, resolveImageUrl } from '@/utils/imageUrl.js';
+
 export default {
   name: 'VisualReferenceCarousel',
+  emits: ['update:modelValue', 'image-error'],
   props: {
     assetIds: {
       type: Array,
@@ -100,7 +105,8 @@ export default {
       type: Object,
       default: () => ({}),
     },
-    base64ById: {
+    // asset id -> image URL path, as scene_asset messages carry it
+    urlById: {
       type: Object,
       default: () => ({}),
     },
@@ -125,11 +131,7 @@ export default {
     },
     selectedAssetSrc() {
       if (!this.modelValue) return null;
-      const base64 = this.base64ById[this.modelValue];
-      if (!base64) return null;
-      const asset = this.selectedAsset;
-      const mediaType = asset?.media_type || 'image/png';
-      return `data:${mediaType};base64,${base64}`;
+      return this.getThumbnailSrc(this.modelValue);
     },
     selectedAssetName() {
       if (!this.selectedAsset) return '';
@@ -189,11 +191,7 @@ export default {
       this.$emit('update:modelValue', assetId);
     },
     getThumbnailSrc(assetId) {
-      const base64 = this.base64ById[assetId];
-      if (!base64) return null;
-      const asset = this.assetsMap[assetId];
-      const mediaType = asset?.media_type || 'image/png';
-      return `data:${mediaType};base64,${base64}`;
+      return resolveImageUrl(this.urlById[assetId] ?? null, { w: PREVIEW_WIDTH });
     },
   },
 };

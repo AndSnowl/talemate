@@ -49,9 +49,10 @@
                         >
                             <div class="asset-image-container">
                                 <v-img
-                                    :src="getSrc(asset.id)"
+                                    :src="getSrc(asset.id, { preview: true })"
                                     cover
                                     class="asset-image"
+                                    @error="$emit('image-error', asset.id)"
                                 >
                                     <template #placeholder>
                                         <div class="d-flex align-center justify-center fill-height">
@@ -103,6 +104,8 @@ export default {
         },
         isDragging: Boolean,
         // Function props sourced from VisualAssetsMixin / AssetViewMixin in the parent.
+        // getSrc(id, { preview }) is asked for the preview: a v-img loads only
+        // once it scrolls into view.
         getSrc: {
             type: Function,
             required: true,
@@ -124,7 +127,7 @@ export default {
         // Lets card-overlay badges hang off the card edge (see VisualAssetBadge bottom-overhang).
         overflowVisible: Boolean,
     },
-    emits: ['dragover', 'dragleave', 'drop'],
+    emits: ['dragover', 'dragleave', 'drop', 'image-error'],
     data() {
         return { touch: isTouch() };
     },

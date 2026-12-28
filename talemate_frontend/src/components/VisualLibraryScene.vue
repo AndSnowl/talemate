@@ -97,7 +97,7 @@
         </div>
         <VisualImageView
           ref="visualImageView"
-          :base64="selectedBase64"
+          :src="selectedSrc"
           :meta="selectedMeta"
           :media-type="selectedAsset?.media_type || 'image/png'"
           :backend-name="null"
@@ -111,6 +111,7 @@
           :initial-tab="initialTab"
           @save-meta="onSaveMeta"
           @set-scene-cover-image="onSetSceneCoverImage"
+          @image-error="onAssetImageError"
         />
       </div>
       <div v-else class="text-medium-emphasis text-body-small">Select an asset to view</div>
@@ -179,6 +180,8 @@ import { debounce } from 'lodash';
 import TouchVariantButton from './TouchVariantButton.vue';
 import { isPrimaryModifier, primaryModifierLabel, PRIMARY_MODIFIER_EVENT } from '@/utils/keyboardModifiers';
 import { VIS_TYPE, FORMAT_TYPE } from '@/constants/visual';
+import { fetchImageDataUrl, resolveImageUrl } from '@/utils/imageUrl.js';
+import { createAssetRetry, without } from '@/utils/assetRetry.js';
 
 export default {
   name: 'VisualLibraryScene',
@@ -198,7 +201,7 @@ export default {
     return {
       primaryModifierLabel,
       PRIMARY_MODIFIER_EVENT,
-      base64ById: {},
+      urlById: {},
       assetSearchInput: '',
       assetSearch: '',
       showAnalyzeDialog: false,
@@ -252,8 +255,8 @@ export default {
     selectedMeta() {
       return this.selectedAsset ? this.selectedAsset.meta : null;
     },
-    selectedBase64() {
-      return this.base64ById[this.selectedId] || null;
+    selectedSrc() {
+      return resolveImageUrl(this.urlById[this.selectedId] ?? null);
     },
     
     foldersToOpen() {
@@ -305,7 +308,7 @@ export default {
       if (id && this.assetsMap[id]) {
         this.$emit('update:selected-id', id);
         this.$emit('update:active-nodes', active);
-        if (!this.base64ById[id]) {
+        if (!this.urlById[id]) {
           this.requestSceneAssets([id]);
         }
       } else {
@@ -314,9 +317,9 @@ export default {
     },
     handleMessage(message) {
       if (message.type === 'scene_asset') {
-        const { asset_id, asset } = message;
+        const { asset_id, url } = message;
         if (asset_id) {
-          this.base64ById = { ...this.base64ById, [asset_id]: asset };
+          this.urlById = { ...this.urlById, [asset_id]: url };
         }
       }
       // Handle analysis completion messages
@@ -342,8 +345,22 @@ export default {
       };
       this.$emit('open-generate', { referenceAssets: refIds, initialRequest });
     },
-    onOpenIterate() {
-      if (!this.selectedId || !this.selectedBase64) return;
+    onAssetImageError(assetId) {
+      this._assetRetry ??= createAssetRetry((ids) => this.requestSceneAssets(ids));
+      if (this._assetRetry(assetId)) {
+        this.urlById = without(this.urlById, assetId);
+      }
+    },
+    async onOpenIterate() {
+      if (!this.selectedId || !this.selectedSrc) return;
+      // Iterate hands the image's bytes to the generator
+      let image;
+      try {
+        image = await fetchImageDataUrl(this.selectedSrc);
+      } catch (error) {
+        console.error('Iterate: could not load the image', error);
+        return;
+      }
       const meta = this.selectedMeta || {};
       const initialRequest = {
         prompt: '',
@@ -353,7 +370,7 @@ export default {
         character_name: meta.character_name || '',
         reference_assets: [],
       };
-      this.$emit('open-iterate', { base64: this.selectedBase64, initialRequest });
+      this.$emit('open-iterate', { base64: image, initialRequest });
     },
     onDeleteConfirmed(params) {
       const id = params && params.id ? params.id : this.selectedId;
@@ -498,7 +515,7 @@ export default {
       }
     },
     selectedId(newId) {
-      if (newId && this.assetsMap[newId] && !this.base64ById[newId]) {
+      if (newId && this.assetsMap[newId] && !this.urlById[newId]) {
         this.requestSceneAssets([newId]);
       }
       this.$nextTick(() => {
@@ -522,7 +539,7 @@ export default {
   mounted() {
     this.registerMessageHandler(this.handleMessage);
     // Load image for selected asset if it exists but image isn't loaded yet
-    if (this.selectedId && this.assetsMap[this.selectedId] && !this.base64ById[this.selectedId]) {
+    if (this.selectedId && this.assetsMap[this.selectedId] && !this.urlById[this.selectedId]) {
       this.requestSceneAssets([this.selectedId]);
     }
     // Set up interval to check canSave status and analyzing state

@@ -105,10 +105,10 @@ describe('scene backdrop message', () => {
         await nextTick();
         expect(first.requested).toEqual(['night']);
 
-        const cached = mount({}, { cached: { base64: 'aW1n', mediaType: 'image/png' } });
+        const cached = mount({}, { cached: { url: '/img/asset/p/night', mediaType: 'image/png' } });
         cached.host.querySelector('.v-chip').click();
         await nextTick();
-        expect(cached.host.querySelector('img').getAttribute('src')).toBe('data:image/png;base64,aW1n');
+        expect(cached.host.querySelector('img').getAttribute('src')).toBe('/img/asset/p/night');
     });
 
     it('removes the change through the delete confirmation', () => {
@@ -125,10 +125,10 @@ describe('scene backdrop message', () => {
     });
 
     it('shows the image full width in the story while Immersive is off', () => {
-        const { host, requested } = mount({}, { immersive: false, cached: { base64: 'aW1n', mediaType: 'image/png' } });
+        const { host, requested } = mount({}, { immersive: false, cached: { url: '/img/asset/p/night', mediaType: 'image/png' } });
         const inline = host.querySelector('.backdrop-inline .scene-illustration-big');
         expect(inline).not.toBeNull();
-        expect(inline.querySelector('img').getAttribute('src')).toBe('data:image/png;base64,aW1n');
+        expect(inline.querySelector('img').getAttribute('src')).toBe('/img/asset/p/night');
         expect(host.querySelector('.v-chip').classList.contains('clickable')).toBe(false);
         expect(requested).toEqual([]);
     });
@@ -144,7 +144,7 @@ describe('scene backdrop message', () => {
     });
 
     it('uses the Scene Background display size for the inline image', () => {
-        const { host } = mount({}, { immersive: false, displaySize: 'medium', cached: { base64: 'aW1n', mediaType: 'image/png' } });
+        const { host } = mount({}, { immersive: false, displaySize: 'medium', cached: { url: '/img/asset/p/night', mediaType: 'image/png' } });
         const inline = host.querySelector('.backdrop-inline .message-asset-container');
         expect(inline.classList.contains('scene-illustration-big')).toBe(false);
         expect(inline.style.getPropertyValue('--asset-width')).toBe('350px');
@@ -167,7 +167,7 @@ describe('scene backdrop message', () => {
     });
 
     describe('mark as reference', () => {
-        const cached = { base64: 'aW1n', mediaType: 'image/png' };
+        const cached = { url: '/img/asset/p/night', mediaType: 'image/png' };
         const reference = ['SCENE_BACKGROUND', 'SCENE_ILLUSTRATION', 'CHARACTER_CARD'];
 
         it('offers the action as a hover control beside the remove button', () => {
