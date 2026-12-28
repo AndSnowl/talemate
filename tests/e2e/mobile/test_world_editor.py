@@ -4,7 +4,14 @@ import re
 
 from playwright.sync_api import expect
 
-from e2e.seed import inject_frontend_message, open_scene, seed_scene_without_world
+from e2e.seed import (
+    SOCKET_HOOK_JS,
+    close_scene,
+    dismiss_onboarding,
+    inject_frontend_message,
+    open_scene,
+    seed_scene_without_world,
+)
 
 TITLE = "e2e-world-editor"
 TIMEOUT_MS = 30_000
@@ -348,3 +355,61 @@ def test_character_menu_suggests_with_instructions(app, phone_page):
         page.locator(".v-overlay--active .v-card", has_text="Suggest Changes")
     ).to_be_visible(timeout=10_000)
     expect(page.locator(".v-overlay--active textarea").first).to_be_visible()
+
+
+# the character page's card: its content wider than the card (clipped, or
+# scrolled sideways by a focused tab), and the tabs column past the card
+CHARACTER_CARD_JS = """
+() => {
+  const col = document.querySelector('main.v-main .character-main-col');
+  const row = col.closest('.v-row');
+  const card = row.closest('.v-card');
+  return {
+    cardScroll: card.scrollWidth,
+    cardWidth: card.clientWidth,
+    cardScrollLeft: card.scrollLeft,
+    colRight: Math.round(col.getBoundingClientRect().right),
+    cardRight: Math.round(card.getBoundingClientRect().right),
+  };
+}
+"""
+
+
+def test_character_subpages_fit_desktop(app, browser):
+    """Desktop: no character subpage (Visuals, Actor, ...) runs off the card."""
+    context = browser.new_context(viewport={"width": 1400, "height": 1000})
+    context.add_init_script(SOCKET_HOOK_JS)
+    page = context.new_page()
+    try:
+        page.goto(app.frontend_url)
+        dismiss_onboarding(page)
+        _scene(app, page)
+        main = page.locator("main.v-main")
+        page.locator("header.v-app-bar .v-tab", has_text="World Editor").click()
+        expect(main).to_have_attribute("data-tab", "world", timeout=TIMEOUT_MS)
+        main.get_by_role("tab", name="Characters", exact=True).click()
+        page.get_by_test_id("drawer-scene").get_by_text("Elara").locator(
+            "visible=true"
+        ).first.click()
+        expect(main.locator(".cover-image[aria-label]")).to_be_visible(timeout=TIMEOUT_MS)
+        failures = []
+        for name in ("Description", "Attributes", "Details", "States", "Actor", "Visuals", "Knowledge"):
+            tab = main.locator(".character-main-col").get_by_role("tab", name=name, exact=True)
+            if not tab.count():
+                continue
+            tab.click()
+            page.wait_for_timeout(800)  # let the tab window finish sliding
+            res = page.evaluate(CHARACTER_CARD_JS)
+            if (
+                res["cardScroll"] > res["cardWidth"] + 1
+                or res["cardScrollLeft"]
+                or res["colRight"] > res["cardRight"] + 1
+            ):
+                failures.append((name, res))
+        assert failures == [], failures
+    finally:
+        try:
+            close_scene(page, timeout_ms=5_000)
+        except Exception:
+            pass
+        context.close()

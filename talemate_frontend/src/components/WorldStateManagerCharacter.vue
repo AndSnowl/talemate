@@ -266,7 +266,7 @@
                             </v-list>
                         </div>
                     </v-col>
-                    <v-col cols="12" md="">
+                    <v-col cols="12" md="" class="character-main-col">
                             <v-card>
 
                                 <v-tabs v-model="page" color="primary" density="compact" show-arrows>
@@ -790,6 +790,12 @@ export default {
     display: inline-block;
     width: 220px;
     vertical-align: middle;
+}
+
+/* the tabs column shrinks to the space beside the cover image instead of
+   growing to its content's width and running off the card */
+.character-main-col {
+    min-width: 0;
 }
 
 .character-thumb {
