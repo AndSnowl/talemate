@@ -31,6 +31,7 @@
       :label="inputHint"
       rows="1"
       auto-grow
+      :max-rows="phone ? PHONE_MAX_ROWS : undefined"
       outlined
       ref="textarea"
       @keydown.enter="onEnterKey"
@@ -82,6 +83,9 @@ import { createAutocompleteField } from '@/utils/autocompleteField';
 import { isTouch } from '@/mobile.js';
 
 const INPUT_HISTORY_MAX = 10;
+// phone: a long prompt scrolls inside the box past this many rows, so the
+// pinned controls never grow taller than the screen (with the keyboard up)
+const PHONE_MAX_ROWS = 5;
 
 // shared tail of the keyboard hint: what the two action prefixes do
 const PREFIX_HINT = "'@' writes out an action (e.g., '@look at the door'), '~' directs the character's turn.";
@@ -216,6 +220,10 @@ export default {
     },
   },
   computed: {
+    PHONE_MAX_ROWS: () => PHONE_MAX_ROWS,
+    phone() {
+      return this.$vuetify.display.smAndDown;
+    },
     // v-model indirection: read from the prop, write through the emit so the
     // parent stays the source of truth for the textarea's value.
     inputValue: {

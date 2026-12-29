@@ -523,3 +523,57 @@ def test_editing_an_earlier_message_with_the_keyboard_open(app, phone_page):
         timeout=TIMEOUT_MS,
     )
     expect(controls).to_be_visible()
+
+
+INPUT_BOX = ".scene-message-input-root textarea.v-field__input:not(.v-textarea__sizer)"
+
+
+def test_long_prompt_scrolls_inside_the_box(app, phone_page):
+    # a long prompt scrolls inside its box instead of growing the pinned
+    # controls past the screen, where a swipe moved the hidden story and a
+    # tap to place the caret threw the view to the bottom
+    page = phone_page
+    _scene(app, page, narration="The rain falls. " * 30)
+    box = page.locator(INPUT_BOX).first
+    box.tap()
+    page.keyboard.type("\n".join(f"Prompt line {n} of the plan." for n in range(1, 41)))
+    page.set_viewport_size({"width": 412, "height": 915 - 340})
+    page.wait_for_timeout(500)
+    # where the story sits while you write: at its end
+    page.evaluate(
+        "() => { const s = document.querySelector('.scene-scroller');"
+        " s.scrollTop = s.scrollHeight; }"
+    )
+    page.wait_for_timeout(300)
+
+    scroller = page.locator(".scene-scroller").bounding_box()
+    controls = page.locator(".scene-controls").bounding_box()
+    assert controls["y"] >= scroller["y"], (controls, scroller)
+    assert controls["y"] + controls["height"] <= scroller["y"] + scroller["height"] + 1
+    assert box.evaluate("(t) => t.scrollHeight > t.clientHeight")
+
+    # scrolling over the text scrolls the prompt itself (headless Chromium
+    # drops synthetic touch scrolls, so the gesture is a mouse one; the
+    # target that scrolls is the same)
+    before = box.evaluate("(t) => t.scrollTop")
+    area = box.bounding_box()
+    cdp = page.context.new_cdp_session(page)
+    cdp.send(
+        "Input.synthesizeScrollGesture",
+        {
+            "x": area["x"] + area["width"] / 2,
+            "y": area["y"] + 20,
+            "yDistance": 120,
+            "speed": 800,
+            "gestureSourceType": "mouse",
+        },
+    )
+    page.wait_for_timeout(400)
+    assert box.evaluate("(t) => t.scrollTop") < before
+
+    # placing the caret where you tap leaves the box where it is
+    area = box.bounding_box()
+    page.touchscreen.tap(area["x"] + 60, area["y"] + 30)
+    page.wait_for_timeout(500)
+    assert abs(box.bounding_box()["y"] - area["y"]) <= 2
+    assert 0 < box.evaluate("(t) => t.selectionStart") < len(box.input_value())
