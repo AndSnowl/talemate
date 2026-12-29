@@ -403,7 +403,7 @@ def _card(page, name):
     card = page.locator(".asset-card", has_text=name)
     expect(card).to_be_visible(timeout=TIMEOUT_MS)
     expect(card.locator("img")).to_have_attribute(
-        "src", re.compile("^data:image/"), timeout=TIMEOUT_MS
+        "src", re.compile("/img/asset/"), timeout=TIMEOUT_MS
     )
     return card
 

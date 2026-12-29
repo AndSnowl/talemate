@@ -70,7 +70,7 @@ def _pick_character(page):
 
 def _shown(cover):
     img = cover.locator(".v-img__img").first
-    expect(img).to_have_attribute("src", re.compile("^data:image/"), timeout=TIMEOUT_MS)
+    expect(img).to_have_attribute("src", re.compile("/img/asset/"), timeout=TIMEOUT_MS)
     return img.get_attribute("src")
 
 
