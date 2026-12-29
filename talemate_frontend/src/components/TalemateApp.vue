@@ -3100,6 +3100,16 @@ html.story-shown body {
   scrollbar-color: auto;
 }
 
+/* phone: while a message in the story is being edited, the pinned controls
+   step aside. With the keyboard up (the page shrinks, interactive-widget=
+   resizes-content) they would otherwise cover most of what is left, hiding
+   the text being edited. They come back when the editor loses focus. */
+@media (max-width: 959.98px) {
+  .scene-view:has(textarea:focus) + .scene-controls {
+    display: none;
+  }
+}
+
 /* dialogs opt into this while the help chat drawer is open - shifts them
    left so the drawer stays visible and usable next to them */
 .v-overlay__content.yield-to-help-drawer {

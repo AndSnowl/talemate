@@ -476,3 +476,50 @@ def test_desktop_has_no_touch_variant_buttons(app, page):
     expect(page.get_by_text("Progress Story")).to_be_visible()
     assert page.get_by_test_id("touch-variant").count() == 0
     assert page.get_by_test_id("regenerate-more").count() == 0
+
+
+EARLIER = " ".join(
+    f"Sentence {n} of a long earlier passage the player goes back to fix."
+    for n in range(1, 25)
+)
+
+
+def test_editing_an_earlier_message_with_the_keyboard_open(app, phone_page):
+    # the keyboard shrinks the page (interactive-widget=resizes-content); the
+    # pinned controls step aside while a message is edited, so the text being
+    # edited isn't hidden behind them
+    page = phone_page
+    _scene(app, page, narration=EARLIER)
+    for n in range(3):
+        inject_frontend_message(
+            page,
+            {"type": "narrator", "id": 9100 + n, "message": f"Later message {n}. " * 12},
+        )
+    page.get_by_text("Later message 2.").first.wait_for(timeout=TIMEOUT_MS)
+    controls = page.locator(".scene-controls")
+    expect(controls).to_be_visible()
+
+    page.get_by_test_id("message-actions").first.tap()
+    page.locator(".v-overlay--active .v-list").get_by_text("Edit", exact=True).tap()
+    editor = page.locator(
+        ".narrator-editor textarea.v-field__input:not(.v-textarea__sizer)"
+    )
+    expect(editor).to_be_focused()
+    page.set_viewport_size({"width": 412, "height": 915 - 340})
+    page.wait_for_timeout(500)
+
+    expect(controls).to_be_hidden()
+    scroller = page.locator(".scene-scroller").bounding_box()
+    assert scroller["height"] >= 400, scroller
+
+    # Save, below the editor, is still reachable and works; the controls
+    # come back after it
+    _hook_sends(page)
+    save = page.get_by_test_id("edit-save")
+    save.scroll_into_view_if_needed()
+    save.tap()
+    page.wait_for_function(
+        "() => window.__sent.some((d) => d.includes('\"edit\"'))",
+        timeout=TIMEOUT_MS,
+    )
+    expect(controls).to_be_visible()
