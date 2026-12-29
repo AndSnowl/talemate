@@ -1,10 +1,10 @@
 <template>
     <v-row floating>
-        <v-col cols="3">
+        <v-col cols="3" class="d-none d-md-flex">
         </v-col>
-        <v-col cols="3"></v-col>
-        <v-col cols="2"></v-col>
-        <v-col cols="4">
+        <v-col cols="3" class="d-none d-md-flex"></v-col>
+        <v-col cols="2" class="d-none d-md-flex"></v-col>
+        <v-col cols="12" md="4">
             <v-text-field v-model="newQuestion"
                 label="New state" append-inner-icon="mdi-plus"
                 class="mr-1 mb-1 mt-1" variant="underlined" density="compact"
@@ -14,7 +14,7 @@
     </v-row>
     <v-divider></v-divider>
     <v-row>
-        <v-col cols="5" style="max-height: 60vh; overflow: auto" class="mt-4">
+        <v-col cols="12" md="5" style="max-height: 60vh; overflow: auto" class="mt-4">
             <v-list density="compact" slim v-model:opened="groupsOpen">
                 <v-list-group value="templates" fluid>
                     <template v-slot:activator="{ props }">
@@ -56,7 +56,7 @@
                 </v-list-item>
             </v-list>
         </v-col>
-        <v-col cols="7">
+        <v-col cols="12" md="7">
             <div v-if="selected && character.reinforcements[selected] !== undefined">
                 <v-textarea rows="5" auto-grow max-rows="15"
                     :label="selected"
@@ -68,7 +68,7 @@
                 </v-textarea>
 
                 <v-row>
-                    <v-col cols="6">
+                    <v-col cols="12" sm="6">
                         <v-number-input
                             v-model="character.reinforcements[selected].interval"
                             label="Re-inforce / Update detail every N turns"
@@ -80,7 +80,7 @@
                             control-variant="hidden"
                             :color="dirty ? 'dirty' : ''"></v-number-input>
                     </v-col>
-                    <v-col cols="6">
+                    <v-col cols="12" sm="6">
                         <v-select
                             v-model="character.reinforcements[selected].insert"
                             :items="insertionModes"
@@ -116,7 +116,7 @@
                 </v-checkbox>
 
                 <v-row class="mt-4">
-                    <v-col cols="6">
+                    <v-col cols="12" sm="6">
                         <div
                             v-if="removeConfirm === false">
                             <v-btn rounded="sm" prepend-icon="mdi-close-box-outline"
@@ -142,7 +142,7 @@
                             </v-btn>
                         </div>
                     </v-col>
-                    <v-col cols="6" class="text-right flex">
+                    <v-col cols="12" sm="6" class="text-right flex">
                         <v-btn rounded="sm" prepend-icon="mdi-refresh"
                             @click.stop="run(selected)"
                             :disabled="working"

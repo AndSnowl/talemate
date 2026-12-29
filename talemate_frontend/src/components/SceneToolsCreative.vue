@@ -81,7 +81,7 @@
             <v-card-text>
 
                 <v-row>
-                    <v-col cols="5">
+                    <v-col cols="12" md="5">
                         <div class="text-body-small text-uppercase text-muted"><v-icon>mdi-cube-scan</v-icon> Templates ({{ introduceCharacterTemplateCount }})</div>
                         <WorldStateManagerTemplateApplicator
                             ref="templateApplicator"
@@ -93,16 +93,16 @@
                             @selected="(templates) => { newIntroduction.templates = templates }"/>
 
                     </v-col>
-                    <v-col cols="7">
+                    <v-col cols="12" md="7">
                         <div class="text-body-small text-uppercase text-muted"><v-icon>mdi-cog</v-icon> Options</div>
                         <v-row>
-                            <v-col cols="4">
+                            <v-col cols="12" sm="4">
                                 <v-checkbox v-model="newIntroduction.determine_name" label="Determine name" color="primary" hint="Try to determine an explicit name for the character."></v-checkbox>
                             </v-col>
-                            <v-col cols="4">    
+                            <v-col cols="12" sm="4">    
                                 <v-checkbox v-model="newIntroduction.active" label="Active" color="primary" hint="Make the character an active participant in the scene."></v-checkbox>
                             </v-col>
-                            <v-col cols="4" v-if="newIntroduction.active">
+                            <v-col cols="12" sm="4" v-if="newIntroduction.active">
                                 <v-checkbox v-model="newIntroduction.narrate_entry" label="Narrate entry" color="primary" hint="Narrate the character's entry into the scene."></v-checkbox>
                             </v-col>
                         </v-row>

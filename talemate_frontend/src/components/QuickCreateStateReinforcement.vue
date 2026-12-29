@@ -24,7 +24,7 @@
                 ></v-text-field>
 
                 <v-row>
-                    <v-col cols="6">
+                    <v-col cols="12" sm="6">
                         <v-number-input
                             v-model="interval"
                             label="Update every N turns"
@@ -33,7 +33,7 @@
                             :step="1"
                         ></v-number-input>
                     </v-col>
-                    <v-col cols="6">
+                    <v-col cols="12" sm="6">
                         <v-select
                             v-model="insert"
                             :items="availableInsertionModes"

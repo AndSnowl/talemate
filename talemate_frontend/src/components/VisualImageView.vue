@@ -1,6 +1,6 @@
 <template>
   <v-row>
-    <v-col cols="7">
+    <v-col cols="12" md="7">
         <v-card elevation="3" color="surface-light" variant="outlined">
           <v-card-text>
             <CoverBBoxEditor
@@ -18,7 +18,7 @@
           </v-card-text>
         </v-card>
     </v-col>
-    <v-col cols="5">
+    <v-col cols="12" md="5">
       <v-card elevation="3">
         <v-card-title>Metadata</v-card-title>
         <v-divider></v-divider>

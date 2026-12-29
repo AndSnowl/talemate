@@ -92,12 +92,12 @@
                         </v-col>
                     </v-row>
                     <v-row>
-                        <v-col cols="3">
+                        <v-col cols="12" sm="3">
                             <v-select v-model="newEntry.metaKey" :items="metaKeys"
                                 label="Meta key" class="mr-1 mb-1" variant="underlined" single-line
                                 hide-details density="compact"></v-select>
                         </v-col>
-                        <v-col cols="3">
+                        <v-col cols="12" sm="3">
                             <v-select
                                 v-if="newEntry.metaKey !== null && metaValuesByType[newEntry.metaKey]"
                                 v-model="newEntry.metaValue"
@@ -108,7 +108,7 @@
                                 class="mr-1 mb-1" variant="underlined" single-line hide-details
                                 density="compact"></v-text-field>
                         </v-col>
-                        <v-col cols="3">
+                        <v-col cols="12" sm="3">
                             <v-btn rounded="sm" color="primary" prepend-icon="mdi-plus"
                                 @click.stop="handleNew" variant="text">
                                 Add meta

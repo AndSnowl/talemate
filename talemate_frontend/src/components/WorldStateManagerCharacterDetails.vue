@@ -1,11 +1,11 @@
 <template>
     <v-row floating>
-        <v-col cols="3">
+        <v-col cols="3" class="d-none d-md-flex">
 
         </v-col>
-        <v-col cols="3"></v-col>
-        <v-col cols="2"></v-col>
-        <v-col cols="4">
+        <v-col cols="3" class="d-none d-md-flex"></v-col>
+        <v-col cols="2" class="d-none d-md-flex"></v-col>
+        <v-col cols="12" md="4">
             <v-text-field v-model="newName"
                 label="New detail" append-inner-icon="mdi-plus"
                 class="mr-1 mb-1 mt-1" variant="underlined" density="compact"
@@ -16,7 +16,7 @@
     <v-divider></v-divider>
 
     <v-row>
-        <v-col cols="4" style="max-height: 60vh; overflow: auto" class="mt-4">
+        <v-col cols="12" md="4" style="max-height: 60vh; overflow: auto" class="mt-4">
             <v-list density="compact" slim v-model:opened="groupsOpen">
                 <v-list-group value="templates" fluid>
                     <template v-slot:activator="{ props }">
@@ -53,7 +53,7 @@
                 </v-list-item>
             </v-list>
         </v-col>
-        <v-col cols="8">
+        <v-col cols="12" md="8">
 
 
             <v-card v-if="selected && character.details[selected] !== undefined">

@@ -31,7 +31,7 @@
           elevation="0"
         >
           <v-row>
-            <v-col cols="5">
+            <v-col cols="12" sm="5">
               <v-autocomplete
                 v-model="entry.id"
                 :items="availableVoices"
@@ -42,7 +42,7 @@
                 hide-details
               />
             </v-col>
-            <v-col cols="4">
+            <v-col cols="12" sm="4">
               <v-slider
                 v-model="entry.weight"
                 :min="0.1"
@@ -54,7 +54,7 @@
                 @update:modelValue="adjustWeight(index, $event)"
               />
             </v-col>
-            <v-col cols="3" class="d-flex align-center justify-end">
+            <v-col cols="12" sm="3" class="d-flex align-center justify-end">
               <v-chip :color="entry.weight > 0 ? 'primary' : ''" class="mr-2">
                 {{ entry.weight.toFixed(1) }}
               </v-chip>

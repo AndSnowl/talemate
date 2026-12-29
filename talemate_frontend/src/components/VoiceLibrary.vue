@@ -40,7 +40,7 @@
       <v-card-text>
         <v-row>
           <!-- Voices table / Character Manager -->
-          <v-col :cols="scope === 'characters' ? 12 : 7">
+          <v-col cols="12" :md="scope === 'characters' ? 12 : 7">
 
             <v-tabs v-model="scope" density="compact" color="primary" class="mb-2">
               <v-tab value="global">Global</v-tab>
@@ -108,7 +108,7 @@
           </v-col>
 
           <!-- Edit / Add form -->
-          <v-col v-if="scope !== 'characters'" cols="5">
+          <v-col v-if="scope !== 'characters'" cols="12" md="5">
             <!-- Tabs controlling window -->
             <v-tabs v-model="activeTab" density="compact" class="mb-2" color="primary">
               <v-tab value="details" prepend-icon="mdi-pencil">Voice</v-tab>

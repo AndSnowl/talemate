@@ -36,7 +36,7 @@
             />
 
             <v-row class="mt-2">
-              <v-col cols="6">
+              <v-col cols="12" sm="6">
                 <v-select
                   v-model="visType"
                   :items="visTypeOptions"
@@ -44,7 +44,7 @@
                   :disabled="generating"
                 />
               </v-col>
-              <v-col cols="6">
+              <v-col cols="12" sm="6">
                 <v-select
                   v-model="format"
                   :items="formatOptions"

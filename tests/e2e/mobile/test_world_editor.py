@@ -5,6 +5,7 @@ import re
 import pytest
 from playwright.sync_api import expect
 
+from e2e.mobile.squeeze import squeezed
 from e2e.seed import (
     SOCKET_HOOK_JS,
     close_scene,
@@ -432,3 +433,18 @@ def test_character_subpages_fit_desktop(app, browser, width):
         except Exception:
             pass
         context.close()
+
+
+@pytest.mark.parametrize("tab_name", ["Attributes", "Details", "States"])
+def test_character_list_tabs_readable(app, phone_page, tab_name):
+    # the item list and its editor stack on a phone instead of sharing the
+    # width, so no label is split mid-word
+    page = phone_page
+    _scene(app, page)
+    main = _pick_character(page)
+    tab = main.get_by_role("tab", name=tab_name, exact=True).first
+    tab.scroll_into_view_if_needed()
+    tab.click()
+    expect(tab).to_have_attribute("aria-selected", "true", timeout=TIMEOUT_MS)
+    page.wait_for_timeout(500)
+    assert squeezed(page, "main.v-main") == []

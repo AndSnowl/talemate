@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import expect
 
+from e2e.mobile.squeeze import squeezed
 from e2e.mobile.test_playthrough import _playthrough
 from e2e.seed import (
     SOCKET_HOOK_JS,
@@ -157,6 +158,21 @@ def test_no_horizontal_overflow(app, browser, viewport, screen):
         _screenshot(page, f"{viewport}-{screen}")
         res = _overflow(page)
         assert res["scroll"] <= res["w"], res
+
+
+PORTRAIT = [name for name, (w, h) in PHONES.items() if w < h]
+
+
+@pytest.mark.parametrize("screen", SCREENS)
+@pytest.mark.parametrize("viewport", PORTRAIT)
+def test_no_squeezed_text(app, browser, viewport, screen):
+    """No label is squeezed into a column a few pixels wide (fixed grid
+    columns that never stack, say), which overflow alone doesn't catch."""
+    width, height = PHONES[viewport]
+    with _context(browser, app, width, height, phone=True) as page:
+        _scene(app, page)
+        _open_phone_screen(page, screen)
+        assert squeezed(page) == []
 
 
 def test_no_horizontal_overflow_desktop(app, browser):

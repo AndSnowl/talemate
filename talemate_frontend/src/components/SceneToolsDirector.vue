@@ -89,7 +89,7 @@
                     auto-grow
                 ></v-textarea>
 
-                <div class="d-flex ga-4 align-center mt-4">
+                <div class="d-flex flex-wrap ga-4 align-center mt-4">
                     <v-slider
                         v-model="scenePlanBeats"
                         label="Number of turns"
@@ -98,7 +98,7 @@
                         :step="1"
                         thumb-label="always"
                         color="primary"
-                        class="flex-grow-1"
+                        class="flex-grow-1 long-progress-slider"
                     ></v-slider>
                     <v-slider
                         v-model="scenePlanDialogueRatio"
@@ -108,13 +108,13 @@
                         :step="10"
                         thumb-label="always"
                         color="primary"
-                        class="flex-grow-1"
+                        class="flex-grow-1 long-progress-slider"
                     >
                         <template v-slot:thumb-label="{ modelValue }">{{ modelValue }}%</template>
                     </v-slider>
                 </div>
 
-                <div class="d-flex align-center ga-4 mb-2">
+                <div class="d-flex flex-wrap align-center ga-4 mb-2">
                     <v-btn-toggle
                         v-model="scenePlanMode"
                         mandatory
@@ -386,3 +386,10 @@ export default {
 }
 
 </script>
+
+<style scoped>
+/* label plus a usable track; narrower than this, each slider takes its own row */
+.long-progress-slider {
+    min-width: 260px;
+}
+</style>
