@@ -11,6 +11,16 @@ from e2e.seed import (
 )
 
 TITLE = "e2e-scene-layout"
+# the e2e app has no AI client: make the page count as ready so the scene
+# menu's toggles are enabled
+_READY_JS = """
+() => {
+    let c = document.querySelector('.scene-message-input-root').__vueParentComponent;
+    while (c && !('ready' in (c.data || {}))) c = c.parent;
+    c.ctx.configurationRequired = () => false;
+    c.proxy.ready = true;
+}
+"""
 TIMEOUT_MS = 30_000
 ACTIVE = re.compile(r"v-navigation-drawer--active")
 LONG = (
@@ -108,12 +118,37 @@ def test_tools_one_row(app, phone_page):
     assert controls["height"] <= 72, controls
 
 
-def test_quick_chips_tappable(app, phone_page):
+def test_quick_settings_in_one_menu(app, phone_page):
     _scene(app, phone_page)
-    for label in ("Auto Save", "Auto Progress"):
-        chip = phone_page.locator(".v-chip", has_text=label).first
-        expect(chip).to_be_visible()
-        assert _box(chip)["height"] >= 40, label
+    chip = phone_page.get_by_test_id("scene-quick-menu")
+    expect(chip).to_be_visible()
+    assert _box(chip)["height"] >= 40
+    # the toggles are not chips of their own on a phone
+    expect(phone_page.locator(".scene-quick-settings .v-chip", has_text="Auto Save")).to_have_count(0)
+    phone_page.evaluate(_READY_JS)
+    chip.click()
+    menu = phone_page.get_by_test_id("scene-quick-menu-list")
+    expect(menu).to_be_visible()
+    progress = menu.get_by_role("menuitemcheckbox", name="Auto Progress")
+    expect(progress).to_be_visible()
+    expect(progress).to_be_enabled(timeout=TIMEOUT_MS)
+    # waits for the menu's opening animation to settle before measuring
+    progress.click(trial=True)
+    assert _box(progress)["height"] >= 44
+    before = progress.get_attribute("aria-checked")
+    progress.click()
+    # a toggle flips in place and the menu stays open for the next one
+    expect(progress).not_to_have_attribute("aria-checked", before)
+    expect(menu).to_be_visible()
+    expect(menu.get_by_role("menuitemcheckbox", name="Auto Save")).to_be_visible()
+
+
+def test_quick_settings_one_line(app, phone_page):
+    _scene(app, phone_page)
+    row = phone_page.locator(".scene-quick-settings")
+    expect(phone_page.get_by_test_id("scene-quick-menu")).to_be_visible()
+    # one row of 40 px chips however many notices it holds; the rest scroll
+    assert _box(row)["height"] <= 56, _box(row)
 
 
 def test_header_compact(app, phone_page):
