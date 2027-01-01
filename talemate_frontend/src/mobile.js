@@ -55,3 +55,10 @@ const BAR_TABS = ['main', 'world', 'settings'];
 export function moreTabs(availableTabValues) {
   return availableTabValues.filter((value) => !BAR_TABS.includes(value));
 }
+
+// The phone's scene menu chip says how many of its toggles are on. An option
+// marked `action` (Replay) is not a setting, and a status that is a warning
+// string (auto-save before the first manual save) is not "on".
+export function quickToggleCount(options) {
+  return options.filter((option) => !option.action && option.status() === true).length;
+}

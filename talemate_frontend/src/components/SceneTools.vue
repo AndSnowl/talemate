@@ -1,8 +1,56 @@
 <template>
 
-    <v-sheet color="transparent" class="mb-2 scene-quick-settings">
-        <v-spacer></v-spacer>
+    <v-sheet color="transparent" class="mb-2 scene-quick-settings" :class="{ 'scene-quick-settings--phone': phone }">
+        <v-spacer v-if="!phone"></v-spacer>
+        <!-- phone: the toggles, Replay, Perspective and Settings are one menu
+             chip, so the row stays one line -->
+        <v-menu v-if="phone" v-model="quickMenuOpen" :close-on-content-click="false" location="top start">
+            <template v-slot:activator="{ props }">
+                <v-chip size="x-small" v-bind="props" data-testid="scene-quick-menu"
+                    :color="quickOnCount ? 'success' : 'muted'"
+                    class="ma-1">
+                    <v-icon class="mr-1">mdi-tune-variant</v-icon>
+                    Scene · {{ quickOnCount }} on
+                    <v-icon class="ml-1">mdi-menu-down</v-icon>
+                </v-chip>
+            </template>
+            <v-list density="compact" class="scene-quick-menu" data-testid="scene-quick-menu-list" min-width="280">
+                <v-list-subheader>This scene</v-list-subheader>
+                <template v-for="option in visibleQuickSettings" :key="option.value">
+                    <v-list-item v-if="option.action" role="menuitem"
+                        :prepend-icon="option.icon" :title="option.title"
+                        :disabled="appBusy || !appReady"
+                        @click="quickMenuOpen = false; toggleQuickSetting(option.value)">
+                    </v-list-item>
+                    <v-list-item v-else role="menuitemcheckbox"
+                        :aria-checked="option.status() === true ? 'true' : 'false'"
+                        :prepend-icon="option.icon" :title="option.title"
+                        :subtitle="typeof option.status() === 'string' ? option.status() : undefined"
+                        :disabled="appBusy || !appReady"
+                        @click="toggleQuickSetting(option.value)">
+                        <template v-slot:append>
+                            <v-switch :model-value="option.status() === true" color="success"
+                                inset hide-details density="compact" readonly
+                                tabindex="-1" aria-hidden="true" class="ml-2"></v-switch>
+                        </template>
+                    </v-list-item>
+                </template>
+                <v-list-group v-if="perspectivesActive" value="perspective">
+                    <template v-slot:activator="{ props }">
+                        <v-list-item v-bind="props" prepend-icon="mdi-eye-outline" title="Perspective"
+                            :subtitle="perspectiveCharacter || 'None'"></v-list-item>
+                    </template>
+                    <v-list-item :active="!perspectiveCharacter" title="None"
+                        @click="$emit('update:perspectiveCharacter', null)"></v-list-item>
+                    <v-list-item v-for="name in activeCharacters" :key="name" :title="name"
+                        :active="name === perspectiveCharacter"
+                        @click="$emit('update:perspectiveCharacter', name)"></v-list-item>
+                </v-list-group>
+                <SceneToolsSettings embedded :app-busy="appBusy" :app-ready="appReady" @picked="quickMenuOpen = false" />
+            </v-list>
+        </v-menu>
         <!-- quick settings as v-chips -->
+        <template v-else>
         <v-tooltip v-for="(option, index) in visibleQuickSettings" :key="index" :text="option.description" location="top">
             <template v-slot:activator="{ props: tooltipProps }">
                 <v-chip size="x-small" v-bind="tooltipProps" @click="toggleQuickSetting(option.value)"
@@ -20,8 +68,9 @@
                 </v-chip>
             </template>
         </v-tooltip>
+        </template>
 
-        <v-menu v-if="perspectivesActive">
+        <v-menu v-if="perspectivesActive && !phone">
             <template v-slot:activator="{ props: menuProps }">
                 <v-tooltip text="Show what one character noticed of each message, beside the message." location="top">
                     <template v-slot:activator="{ props: tooltipProps }">
@@ -49,7 +98,7 @@
 
         <KnowledgeSyncIndicator v-if="perspectivesActive" :sync="scene?.data?.knowledge_sync" :disabled="appBusy || !appReady" />
 
-        <SceneToolsSettings :app-busy="appBusy" :app-ready="appReady" />
+        <SceneToolsSettings v-if="!phone" :app-busy="appBusy" :app-ready="appReady" />
 
         <v-tooltip v-if="sceneHelp" :text="sceneHelp" class="pre-wrap">
             <template v-slot:activator="{ props }">
@@ -319,7 +368,7 @@ import SceneToolsTime from './SceneToolsTime.vue';
 import SceneToolShortcutModal from './SceneToolShortcutModal.vue';
 import RequestInput from './RequestInput.vue';
 import { mergeProps } from 'vue';
-import { isTouch } from '@/mobile';
+import { isTouch, quickToggleCount } from '@/mobile';
 import { isPrimaryModifier, primaryModifierLabel } from '@/utils/keyboardModifiers';
 import { applyShortcutTemplateMessage } from '@/utils/sceneToolShortcuts';
 import { playthroughAvailable } from '@/utils/playthrough';
@@ -421,6 +470,14 @@ export default {
             return this.quickSettings.filter(option => !option.condition || option.condition());
         },
 
+        phone() {
+            return this.$vuetify.display.smAndDown;
+        },
+
+        quickOnCount() {
+            return quickToggleCount(this.visibleQuickSettings);
+        },
+
         sceneToolShortcuts() {
             return this.appConfig()?.shortcuts?.scene_tools || {};
         },
@@ -465,11 +522,12 @@ export default {
             agentMessages: {},
             messageHighlights: {},
             pendingDirectedRegen: null,
+            quickMenuOpen: false,
             quickSettings: [
                 {"value": "toggleAutoSave", "title": "Auto Save", "icon": "mdi-content-save", "description": "Automatically save after each game-loop", "status": () => { return this.canAutoSave ? this.autoSave : "Manually save scene for auto-save to be available"; }},
                 {"value": "toggleAutoProgress", "title": "Auto Progress", "icon": "mdi-robot", "description": "AI automatically progresses after player turn.", "status": () => { return this.autoProgress }},
                 {"value": "toggleImmersive", "title": "Immersive", "icon": "mdi-image-area", "description": "Render the scene backdrop image behind the scene", "condition": () => { return !!(this.sceneBackdropAssetId || this.sceneBackdropCandidate) }, "status": () => { return this.immersiveActive }},
-                {"value": "togglePlaythrough", "title": "Replay", "icon": "mdi-play-box-outline", "description": "Replay the scene from the beginning, one message at a time.", "condition": () => { return playthroughAvailable(this.scene?.data?.history_stats) }, "status": () => { return this.isPlaythroughActive() }},
+                {"value": "togglePlaythrough", "action": true, "title": "Replay", "icon": "mdi-play-box-outline", "description": "Replay the scene from the beginning, one message at a time.", "condition": () => { return playthroughAvailable(this.scene?.data?.history_stats) }, "status": () => { return this.isPlaythroughActive() }},
             ],
         }
     },
@@ -864,6 +922,24 @@ export default {
         min-height: 40px;
         height: 40px;
         font-size: 0.8125rem;
+    }
+
+    /* one line that scrolls sideways, like the tool row below it */
+    .scene-quick-settings--phone {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+    }
+
+    .scene-quick-settings--phone > * {
+        flex: none;
+    }
+
+    .scene-quick-menu .v-list-item {
+        min-height: 48px;
     }
 }
 

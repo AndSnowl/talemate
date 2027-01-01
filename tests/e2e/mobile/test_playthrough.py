@@ -42,8 +42,10 @@ def _playthrough(app, page):
         state="visible", timeout=TIMEOUT_MS
     )
     page.evaluate(_READY_JS)
-    replay = page.locator(".v-chip", has_text="Replay").first
-    expect(replay).not_to_have_class(re.compile("v-chip--disabled"), timeout=TIMEOUT_MS)
+    # on a phone Replay is in the scene menu
+    page.get_by_test_id("scene-quick-menu").click()
+    replay = page.get_by_test_id("scene-quick-menu-list").get_by_role("menuitem", name="Replay")
+    expect(replay).not_to_have_class(re.compile("v-list-item--disabled"), timeout=TIMEOUT_MS)
     replay.click()
     tools = page.locator(".playthrough-tools")
     tools.wait_for(state="visible", timeout=TIMEOUT_MS)

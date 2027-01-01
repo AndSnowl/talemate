@@ -1,5 +1,22 @@
 <template>
-    <v-menu>
+    <!-- embedded: a group inside another list (the phone's scene menu) -->
+    <v-list-group v-if="embedded" value="settings">
+        <template v-slot:activator="{ props }">
+            <v-list-item v-bind="props" prepend-icon="mdi-cog" title="Settings"
+                :disabled="appBusy || !appReady"></v-list-item>
+        </template>
+        <template v-for="(group, index) in settingsGroups" :key="index">
+            <v-list-subheader v-if="group.subheader">{{ group.subheader }}</v-list-subheader>
+            <v-list-item
+                v-for="(item, itemIndex) in group.items"
+                :key="itemIndex"
+                :prepend-icon="item.icon"
+                :title="item.title"
+                @click="pick(item)"
+            ></v-list-item>
+        </template>
+    </v-list-group>
+    <v-menu v-else>
         <template v-slot:activator="{ props }">
             <v-chip
                 size="x-small"
@@ -44,6 +61,17 @@ export default {
         appReady: {
             type: Boolean,
             default: true
+        },
+        embedded: {
+            type: Boolean,
+            default: false
+        }
+    },
+    emits: ['picked'],
+    methods: {
+        pick(item) {
+            this.$emit('picked');
+            item.action();
         }
     },
     inject: [

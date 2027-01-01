@@ -6,6 +6,7 @@ import {
     bottomNavItems,
     navTarget,
     moreTabs,
+    quickToggleCount,
 } from "@/mobile";
 
 describe("mobile helpers", () => {
@@ -51,5 +52,15 @@ describe("mobile helpers", () => {
         expect(isTouch({ matchMedia: () => ({ matches: false }) })).toBe(false);
         expect(isTouch({})).toBe(false);
         expect(isTouch(undefined)).toBe(false);
+    });
+
+    it("quickToggleCount counts toggles that are on, not actions or warnings", () => {
+        const opt = (status, action = false) => ({ status: () => status, action });
+        expect(quickToggleCount([])).toBe(0);
+        expect(quickToggleCount([opt(true), opt(false), opt(true)])).toBe(2);
+        // a warning string is not "on"
+        expect(quickToggleCount([opt("Manually save scene first"), opt(true)])).toBe(1);
+        // Replay is an action: a running replay does not count as a setting that is on
+        expect(quickToggleCount([opt(true, true), opt(false)])).toBe(0);
     });
 });
